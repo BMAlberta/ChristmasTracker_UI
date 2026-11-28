@@ -46,10 +46,10 @@ or the synced Docs files.
   and the scope-creep halt are defined in the agent files. Honor them.
 
 ## Behavior gates
-- Branch rule: base is master (the rewrite was promoted onto it; the 4.4 release is the
+- Branch rule: base is main (the rewrite was promoted onto it; the 4.4 release is the
   tag 4.4 and the branch legacy/4.4); run git branch --show-current before branching;
-  branch feat/<slug> or fix/<slug> from master; open PRs with gh pr create --base master;
-  never push to master or main directly.
+  branch feat/<slug> or fix/<slug> from main; open PRs with gh pr create --base main;
+  never push to main directly.
 - Plain -m commits, one commit per story. Never push; the human pushes.
 - Run scripts/verify.sh before reporting done and paste its raw summary.
 - Report each story in Docs/reports/<package>-<story>.md: what changed, commands and raw

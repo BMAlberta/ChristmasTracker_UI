@@ -67,8 +67,8 @@ Options:
   --build N           Build number (integer >= 500, strictly > ledger)
   --dry-run           Print commands without executing side-effectful steps
   --yes               Confirm destructive operations (required for upload)
-  --allow-branch NAME Allow running on branch NAME instead of master
-  --allow-unpushed    Allow HEAD not matching origin/master
+  --allow-branch NAME Allow running on branch NAME instead of main
+  --allow-unpushed    Allow HEAD not matching origin/main
   --skip-verify       Skip scripts/verify.sh in preflight (UNSAFE)
   --ipa PATH          IPA file path for standalone verify-ipa
   --verbose           Extra output
@@ -384,7 +384,7 @@ cmd_preflight() {
     # 3. Git: branch check
     local current_branch
     current_branch="$("${RELEASE_GIT}" -C "${REPO_ROOT}" branch --show-current)"
-    local required_branch="${ALLOW_BRANCH:-master}"
+    local required_branch="${ALLOW_BRANCH:-main}"
     if [ "$current_branch" != "$required_branch" ]; then
         die "Must be on branch '$required_branch' to release (current: '$current_branch'). Use --allow-branch NAME to override."
     fi
