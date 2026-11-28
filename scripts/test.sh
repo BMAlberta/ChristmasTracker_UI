@@ -5,6 +5,21 @@
 cd "$(dirname "$0")/.." || exit 1
 source "scripts/lib/destination.sh"
 DEST="$(resolve_destination)" || exit 1
+
+# Pre-boot the simulator so Xcode does not cold-boot it inside the test run.
+# The device is left booted afterwards so later runs (and UI tests) start fast.
+# Set SKIP_PREBOOT=1 to turn this off. Only applies when DEST names a device id.
+UDID="$(echo "$DEST" | sed -n 's/.*id=\([0-9A-Fa-f-]\{36\}\).*/\1/p')"
+if [ -n "$UDID" ] && [ -z "${SKIP_PREBOOT:-}" ]; then
+  PREBOOT_START=$(date +%s)
+  xcrun simctl boot "$UDID" 2>/dev/null || true   # already-booted is fine
+  if xcrun simctl bootstatus "$UDID" -b > /tmp/ct-bootstatus.log 2>&1; then
+    echo "--- simulator $UDID ready in $(( $(date +%s) - PREBOOT_START ))s ---"
+  else
+    echo "WARNING: bootstatus failed for $UDID (see /tmp/ct-bootstatus.log); continuing"
+  fi
+fi
+
 LOG="/tmp/ct-test.log"
 RESULT="/tmp/ct-results-$(date +%s).xcresult"
 ONLY=()
@@ -36,6 +51,7 @@ PASSED=$(echo "$SUMMARY" | jq -r '.passedTests // 0')
 FAILED=$(echo "$SUMMARY" | jq -r '.failedTests // 0')
 SKIPPED=$(echo "$SUMMARY" | jq -r '.skippedTests // 0')
 echo "--- tests: $PASSED passed, $FAILED failed, $SKIPPED skipped ---"
+echo "$SUMMARY" | jq -r '"--- test run: \(((.finishTime // 0) - (.startTime // 0)) | floor)s of test execution ---"' 2>/dev/null
 echo "$SUMMARY" | jq -r '.testFailures[]? | "FAIL \(.testIdentifierString): \(.failureText)"' | head -30
 if [ $((PASSED + FAILED)) -eq 0 ]; then
   echo "WARNING: no tests ran"

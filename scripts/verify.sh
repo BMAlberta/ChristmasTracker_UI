@@ -1,31 +1,74 @@
 #!/bin/bash
 # Gate: build, unit tests, and no prohibited frameworks in changed lines.
+#
+# Usage:
+#   scripts/verify.sh                       full gate (run before merge)
+#   scripts/verify.sh --quick [Class ...]   fast loop for agents while iterating:
+#                                           skips the configuration check, release
+#                                           script tests and destination script tests.
+#                                           Optional test classes/tests are passed to
+#                                           test.sh, e.g. ChristmasTrackerTests/ListServiceTests
+#                                           (no classes = the whole unit suite).
+#                                           A --quick pass is NOT a substitute for the
+#                                           full gate before merge.
 cd "$(dirname "$0")/.." || exit 1
 FAIL=0
+QUICK=0
+if [ "${1:-}" = "--quick" ]; then
+  QUICK=1
+  shift
+fi
+TEST_ARGS=("$@")
+TOTAL_START=$(date +%s)
+TIMINGS=()
+
+# step <label> <command...>: run, record duration, return the command's status.
+step() {
+  local label="$1"; shift
+  local start; start=$(date +%s)
+  "$@"
+  local status=$?
+  TIMINGS+=("$(printf '%4ss  %s' "$(( $(date +%s) - start ))" "$label")")
+  return "$status"
+}
+
+print_timings() {
+  echo "=== verify: step timings ==="
+  printf '%s\n' "${TIMINGS[@]}"
+  echo "$(printf '%4ss  %s' "$(( $(date +%s) - TOTAL_START ))" "total")"
+}
 
 echo "=== verify: derived spec ==="
-scripts/make-client-spec.sh --check || { echo "=== verify: DERIVED SPEC OUT OF DATE — run scripts/make-client-spec.sh ==="; exit 1; }
+step "derived spec" scripts/make-client-spec.sh --check || { echo "=== verify: DERIVED SPEC OUT OF DATE — run scripts/make-client-spec.sh ==="; print_timings; exit 1; }
 
 echo "=== verify: build ==="
-scripts/build.sh || { echo "=== verify: BUILD FAILED ==="; exit 1; }
+step "build" scripts/build.sh || { echo "=== verify: BUILD FAILED ==="; print_timings; exit 1; }
 
-echo "=== verify: configuration check ==="
-scripts/check-config.sh || { echo "=== verify: CONFIG CHECK FAILED ==="; FAIL=1; }
+if [ "$QUICK" -eq 0 ]; then
+  echo "=== verify: configuration check ==="
+  step "configuration check" scripts/check-config.sh || { echo "=== verify: CONFIG CHECK FAILED ==="; FAIL=1; }
+else
+  echo "=== verify: configuration check SKIPPED (--quick) ==="
+fi
 
 echo "=== verify: unit tests ==="
-scripts/test.sh || { echo "=== verify: TESTS FAILED ==="; FAIL=1; }
+step "unit tests" scripts/test.sh "${TEST_ARGS[@]}" || { echo "=== verify: TESTS FAILED ==="; FAIL=1; }
 
 echo "=== verify: TrackerAPI package tests ==="
-swift test --package-path "LocalPackages/TrackerAPI" || { echo "=== verify: PACKAGE TESTS FAILED ==="; FAIL=1; }
+step "TrackerAPI package tests" swift test --package-path "LocalPackages/TrackerAPI" || { echo "=== verify: PACKAGE TESTS FAILED ==="; FAIL=1; }
 
 echo "=== verify: TrackerAPI import audit ==="
-scripts/check-package-imports.sh || { echo "=== verify: IMPORT AUDIT FAILED ==="; FAIL=1; }
+step "import audit" scripts/check-package-imports.sh || { echo "=== verify: IMPORT AUDIT FAILED ==="; FAIL=1; }
 
-echo "=== verify: release script tests ==="
-scripts/test-release.sh || { echo "=== verify: RELEASE SCRIPT TESTS FAILED ==="; FAIL=1; }
+if [ "$QUICK" -eq 0 ]; then
+  echo "=== verify: release script tests ==="
+  step "release script tests" scripts/test-release.sh || { echo "=== verify: RELEASE SCRIPT TESTS FAILED ==="; FAIL=1; }
 
-echo "=== verify: destination script tests ==="
-scripts/test-destination.sh || { echo "=== verify: DESTINATION SCRIPT TESTS FAILED ==="; FAIL=1; }
+  echo "=== verify: destination script tests ==="
+  step "destination script tests" scripts/test-destination.sh || { echo "=== verify: DESTINATION SCRIPT TESTS FAILED ==="; FAIL=1; }
+else
+  echo "=== verify: release and destination script tests SKIPPED (--quick) ==="
+fi
 
 echo "=== verify: prohibited frameworks in changed lines ==="
 if git rev-parse --verify master > /dev/null 2>&1; then
@@ -37,5 +80,10 @@ else
   echo "WARNING: no local master branch; skipped this check"
 fi
 
-if [ "$FAIL" -eq 0 ]; then echo "=== verify: OK ==="; else echo "=== verify: FAILED ==="; fi
+print_timings
+if [ "$FAIL" -eq 0 ]; then
+  if [ "$QUICK" -eq 1 ]; then echo "=== verify: OK (quick mode, run the full gate before merge) ==="; else echo "=== verify: OK ==="; fi
+else
+  echo "=== verify: FAILED ==="
+fi
 exit "$FAIL"
