@@ -43,8 +43,8 @@ struct MembersChildrenViewScanTests {
     private static let membershipRolePattern = #"\.role\b"#
 
     private static let identifierPatterns: [(name: String, pattern: String)] = [
-        ("accessibilityIdentifier with interpolation", #"accessibilityIdentifier\([^\n]*\\\("#),
-        ("accessibilityIdentifier with concatenation", #"accessibilityIdentifier\([^\n)]*\+"#)
+        ("accessibilityIdentifier with interpolation", AccessibilityIDScanPatterns.interpolation),
+        ("accessibilityIdentifier with concatenation", AccessibilityIDScanPatterns.concatenation)
     ]
 
     private static let loggingPatterns: [(name: String, pattern: String)] = [

@@ -40,11 +40,12 @@ actor MockItemRepository: ItemRepository {
         capabilities: @escaping @Sendable (_ listId: String) -> ListCapabilities = { _ in
             MockItemRepository.ownerCapabilities
         },
-        currentUser: ListItemPerson = MockItemRepository.defaultUser
+        currentUser: ListItemPerson = MockItemRepository.defaultUser,
+        seed: [ListItem]? = nil
     ) {
         self.capabilitiesForList = capabilities
         self.currentUser = currentUser
-        self.items = MockItemSeed.items
+        self.items = seed ?? MockItemSeed.items
     }
 
     // MARK: - ItemRepository

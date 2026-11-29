@@ -26,6 +26,8 @@ struct DashboardView: View {
                 content
             }
             .background(Color.backgroundPrimaryColor)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("dashboard.root")
                 .navigationTitle("Dashboard")
                 .navigationDestination(item: $selectedListId) { listId in
                     ListDetailView(listId: listId)

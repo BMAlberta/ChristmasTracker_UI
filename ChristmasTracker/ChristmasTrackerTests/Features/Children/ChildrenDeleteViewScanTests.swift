@@ -30,7 +30,8 @@ struct ChildrenDeleteViewScanTests {
     private static let loggingCallPattern =
         #"\b(?:Log(?:Debug|Info|Warning|Error|Critical)|print|debugPrint|NSLog|os_log|Logger)\s*\([^\n]*\\\("#
     private static let identifierCallPattern = #"accessibilityIdentifier\("#
-    private static let identifierLiteralPattern = #"accessibilityIdentifier\(\s*"[^"\\]*"\s*\)"#
+    // UT1b: a plain literal, or the one allowed dynamic form AccessibilityID.make("literal", id: ...).
+    private static let identifierLiteralPattern = AccessibilityIDScanPatterns.literalOrHelperCall
     private static let runCallPattern = #"\.run\s*\("#
     private static let stateAttributePattern = #"@State\b"#
     private static let oldConfirmationStatePattern = #"\b(?:pendingPlan|showsConfirmation)\b"#
@@ -202,6 +203,7 @@ struct ChildrenDeleteViewScanTests {
         for text in bad { #expect(try !Self.matches(Self.loggingCallPattern, in: text).isEmpty, "Expected: \(text)") }
         for text in good { #expect(try Self.matches(Self.loggingCallPattern, in: text).isEmpty, "Unexpected: \(text)") }
         #expect(try !Self.matches(Self.identifierLiteralPattern, in: #".accessibilityIdentifier("children.addButton")"#).isEmpty)
+        #expect(try !Self.matches(Self.identifierLiteralPattern, in: #".accessibilityIdentifier(AccessibilityID.make("children.row", id: child.id))"#).isEmpty)
         #expect(try Self.matches(Self.identifierLiteralPattern, in: #".accessibilityIdentifier("row-\(id)")"#).isEmpty)
         #expect(try Self.matches(Self.identifierLiteralPattern, in: #".accessibilityIdentifier(prefix + "x")"#).isEmpty)
     }
