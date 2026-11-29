@@ -16,6 +16,7 @@
 # build/ui-test-results/ (build/ is gitignored).
 cd "$(dirname "$0")/.." || exit 1
 source "scripts/lib/destination.sh"
+source "scripts/lib/sim-lock.sh"
 
 PLAN=""
 REPEAT=1
@@ -66,6 +67,7 @@ if [ "$PLAN" = "E2E" ]; then
   if [ -n "${E2E_REGISTRATION_CODE:-}" ]; then export TEST_RUNNER_E2E_REGISTRATION_CODE="$E2E_REGISTRATION_CODE"; fi
 fi
 
+acquire_sim_lock "ui-test.sh $PLAN"   # one test run per simulator; see scripts/lib/sim-lock.sh
 DEST="$(resolve_destination)" || exit 1
 
 # Pre-boot the simulator so the first run is not slowed by a cold boot.

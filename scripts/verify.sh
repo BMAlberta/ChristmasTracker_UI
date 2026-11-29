@@ -19,6 +19,9 @@ if [ "${1:-}" = "--quick" ]; then
   shift
 fi
 TEST_ARGS=("$@")
+# Hold the simulator lock for the whole run; test.sh and ui-test.sh see CT_SIM_LOCK_OWNER and skip it.
+source "scripts/lib/sim-lock.sh"
+acquire_sim_lock "verify.sh"
 TOTAL_START=$(date +%s)
 TIMINGS=()
 
@@ -74,8 +77,11 @@ if [ "$QUICK" -eq 0 ]; then
 
   echo "=== verify: destination script tests ==="
   step "destination script tests" scripts/test-destination.sh || { echo "=== verify: DESTINATION SCRIPT TESTS FAILED ==="; FAIL=1; }
+
+  echo "=== verify: simulator lock script tests ==="
+  step "simulator lock script tests" scripts/test-sim-lock.sh || { echo "=== verify: SIM LOCK SCRIPT TESTS FAILED ==="; FAIL=1; }
 else
-  echo "=== verify: release and destination script tests SKIPPED (--quick) ==="
+  echo "=== verify: release, destination and simulator lock script tests SKIPPED (--quick) ==="
 fi
 
 echo "=== verify: prohibited frameworks in changed lines ==="

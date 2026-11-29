@@ -129,6 +129,22 @@ count and the seconds of each run.
 The full `scripts/verify.sh` runs Smoke once (`--quick` skips it); the five-run flake check
 (`ui-test.sh <plan> --repeat 5`) stays a per-story requirement.
 
+## Never run two test runs at once
+
+Two runs on the same simulator (same derived data, same runner and app bundle ids) kill each
+other: the first run dies with `Test crashed with signal kill` or `Runner encountered an error`.
+`scripts/test.sh`, `scripts/ui-test.sh` and `scripts/verify.sh` therefore share a lock
+(`scripts/lib/sim-lock.sh`, directory `/tmp/ct-sim.lock`, override with `CT_SIM_LOCK_DIR`).
+
+- A second run exits 4 immediately with `another test run (<script>, pid <pid>) is using the
+  simulator; ...`. Wait for the first run to finish, then start yours.
+- `CT_SIM_LOCK_WAIT=<seconds>` makes a run wait (polling every 2s) up to that long instead of
+  failing fast.
+- A lock whose owner process is dead is cleared automatically.
+- `verify.sh` holds the lock for its whole run; the scripts it calls recognize that and do not
+  deadlock.
+- Humans and agents share the one lock. Never delete the lock directory to get around it.
+
 ## Adding a screen's tests
 
 1. Add the identifiers to the view and declare them in `UITestIdentifiers.swift`.

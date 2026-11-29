@@ -148,3 +148,48 @@ scripts/verify.sh        -> === verify: OK ===  (130s total; unit 5674 passed; u
 - The write test (E2EWriteListTests) is still never executed by agents (no registration code); the
   throwaway-user path remains unverified.
 - Real-server `listDetail.itemStatus` presence is still unchecked (only the mock positive control).
+
+## UT2-lock (simulator mutual-exclusion lock)
+
+### What changed
+- Cause: a write E2E test was SIGKILLed ("Test crashed with signal kill") when a second
+  `scripts/ui-test.sh` run (Smoke) started on the same simulator, derived data path, runner id and
+  app id. Solo runs pass.
+- New `scripts/lib/sim-lock.sh` (`acquire_sim_lock <name>`): atomic `mkdir` of `/tmp/ct-sim.lock`
+  (`CT_SIM_LOCK_DIR` overrides), owner pid and name stored inside, stale lock (dead pid) cleared,
+  live holder gives one stderr line and exit 4, optional `CT_SIM_LOCK_WAIT=<s>` (poll every 2s),
+  release by EXIT trap only by the owner (INT and TERM exit, which runs the trap).
+- Nesting: the holder exports `CT_SIM_LOCK_OWNER=<pid>`; a child skips acquiring and releasing only
+  if that pid is alive and is the pid stored in the lock dir.
+- Applied in `scripts/test.sh`, `scripts/ui-test.sh` (after argument parsing and the E2E
+  reachability check, so usage errors and exit 3 do not take the lock) and `scripts/verify.sh`
+  (once at the start, full and --quick). `build.sh` and the release scripts are untouched.
+- New `scripts/test-sim-lock.sh` (13 cases), run by verify.sh in the full run only, next to
+  `test-destination.sh`.
+- `Docs/process/ui-test-conventions.md`: new "Never run two test runs at once" section.
+
+### Commands and raw output
+- `scripts/test-sim-lock.sh`: `=== test-sim-lock.sh: 13 passed, 0 failed ===`
+- End to end: `scripts/ui-test.sh Smoke` in the background; a second `scripts/ui-test.sh Smoke`
+  while it ran printed
+  `another test run (ui-test.sh Smoke, pid 97547) is using the simulator; wait for it to finish (UI test plans must never run concurrently)`
+  and exited 4 immediately. The first finished undisturbed:
+  `run 1: pass, 1 passed, 0 failed, 0 skipped, 24s, exit 0` / `--- overall: pass ---`.
+- `scripts/test.sh` alone: `--- tests: 5674 passed, 0 failed, 0 skipped ---`; `ls /tmp/ct-sim.lock`
+  afterwards: No such file or directory.
+- Full `scripts/verify.sh`: unit tests 5674 passed, 0 failed; ui smoke pass;
+  `=== test-release.sh: 92 passed, 0 failed ===`, `=== test-destination.sh: 17 passed, 0 failed ===`,
+  `=== test-sim-lock.sh: 13 passed, 0 failed ===`, `=== verify: OK ===` (144s total).
+
+### Deviations
+- The lock is a plain directory with pid files, not `flock` (not available on stock macOS).
+- A lock directory with no pid file after about a second is treated as stale.
+- The verify.sh prohibited-framework check still warns "no local master branch".
+
+### Not done or partial
+- The lock only guards runs that go through these three scripts; a hand-run `xcodebuild test` or
+  Xcode itself can still collide with a script run.
+- The stale-lock takeover has a small theoretical race if two processes clear the same stale lock
+  at the same instant; not tested.
+- `CT_SIM_LOCK_WAIT` is verified only by the shell tests, not in a real UI run.
+- The write E2E test remains unexecuted by agents (unchanged from above).
