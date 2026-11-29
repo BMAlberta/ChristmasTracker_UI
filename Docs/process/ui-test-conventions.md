@@ -35,6 +35,7 @@ production environment.
 | `-uiTestAppearance <light or dark>` | Forces the color scheme. |
 | `-mockFixture <name>` | Selects the mock data set (below). |
 | `-mockVersionState <state>` | Update screens (existing flag). |
+| `-uiTestBaseURL <url>` | E2E lane. Real-mode API base URL: host only, `http(s)://host[:port]` (a trailing slash is dropped). A path, query, fragment, user info, empty host or missing scheme is rejected like the other bad values; the fail-fast message reports it as `-uiTestBaseURL=<invalid>` and never echoes the value (it may contain credentials). Used with `-apiModeOverride real`; the client appends `/tracker/v2` itself (contract rule C10). Ignored in production; Debug's default `http://localhost:3010` is untouched. |
 
 ### Bad values stop the app
 
@@ -62,9 +63,46 @@ production", not "mock mode".
 
 ## Lanes
 
-- Mock: app in mock mode with a fixture. Deterministic, no server. This is the only lane built so far.
-- Fixture: reserved for tests against recorded server responses.
-- E2E: reserved for tests against a real test server.
+| Lane | App mode | Server | Plan | In verify.sh |
+| --- | --- | --- | --- | --- |
+| Mock | `-apiModeOverride mock` + fixture | none | Smoke, Full | Smoke only |
+| Fixture | reserved (recorded responses) | none | none | no |
+| E2E | `-apiModeOverride real -uiTestBaseURL <url>` | local E2E instance, default `http://localhost:3011` | E2E | never (needs the instance) |
+
+## E2E lane
+
+Tests in `ChristmasTrackerUITests/E2E/` drive the real app against the real API. Plan `E2E.xctestplan`
+selects `E2EReadOnlyViewerTests` and `E2EWriteListTests`; `Full` also contains them, and they skip
+(never fail) when the instance is unreachable or the code is missing.
+
+Environment (exported by the human, forwarded by `scripts/ui-test.sh E2E` as `TEST_RUNNER_*`):
+
+- `E2E_BASE_URL`: default `http://localhost:3011`.
+- `E2E_REGISTRATION_CODE`: needed only by the write lane. It lives in `API_rewrite/.env.e2e`, outside
+  this repo; the human exports it in their shell. Never commit it, log it or put it in a report.
+
+Start the instance (human): `API_rewrite/scripts/e2e-up.sh up [--fresh]`, then `status`, later `down`.
+
+Rules:
+
+- Seed personas are read-only: log in, read, assert; never change them. Their password is in
+  `API_rewrite/Docs/local-development.md` section 7.
+- Write tests always register a throwaway user (unique email per run) and only touch its data.
+- Contract rule: if the server disagrees with the contract or docs, do not work around it. Add a row to
+  `Docs/contract-issues.md` (client "ios") and stop that item.
+- Do not test 429 here. The E2E instance limits are 100000, so it cannot occur.
+- `scripts/ui-test.sh E2E` exits 3 without building when `GET /livez` fails, records the API commit
+  (from `/tracker/v2/health`), the base URL and whether a code was provided (yes or no, never the code),
+  and exits 3 with `E2E: all tests skipped` when nothing executed.
+
+E2E identifiers (declared in `UITestIdentifiers.swift`):
+
+| Identifier | Where |
+| --- | --- |
+| `dashboard.listRow.<id>` | each list row on the dashboard |
+| `listDetail.root` | list detail scroll content, once loaded |
+| `listDetail.itemStatus` | an item row, only while its status marker is shown (viewers never see it) |
+| `listDetail.purchaseCount` | the Progress card, only when the stats card is shown |
 
 ## Rules
 
@@ -79,9 +117,10 @@ production", not "mock mode".
 scripts/ui-test.sh Smoke
 scripts/ui-test.sh Full
 scripts/ui-test.sh Smoke --repeat 5
+scripts/ui-test.sh E2E
 ```
 
-Plans are `ChristmasTracker/Smoke.xctestplan` (SignInSmokeUITests only), `Full.xctestplan` (all UI
+Plans are `ChristmasTracker/Smoke.xctestplan` (SignInSmokeUITests only), `E2E.xctestplan`, `Full.xctestplan` (all UI
 tests: the smoke test and the reset test; the Xcode template tests were deleted) and
 `Unit.xctestplan` (the default plan, unit tests). Results are written to
 `build/ui-test-results/` (gitignored), stamped with the commit, a dirty flag, the plan, the repeat

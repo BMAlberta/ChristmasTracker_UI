@@ -36,5 +36,16 @@ struct LoginScreen {
         passwordField.tap()
         passwordField.typeText(password)
         signInButton.tap()
+        dismissSavePasswordPromptIfPresent()
+    }
+
+    /// After a real sign-in iOS may show a "Save Password?" sheet that swallows the next tap.
+    /// It lives in the app's hierarchy. Waits a bounded time on the element (no sleeps) and
+    /// taps "Not Now" if it appears; absence (mock mode, or iOS skipped it) is not a failure.
+    private func dismissSavePasswordPromptIfPresent(timeout: TimeInterval = 3) {
+        let notNow = app.buttons["Not Now"]
+        if notNow.waitForExistence(timeout: timeout) {
+            notNow.tap()
+        }
     }
 }

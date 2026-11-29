@@ -283,4 +283,134 @@ struct UITestLaunchOptionsTests {
         #expect(options.isValid)
         #expect(options == .none)
     }
+
+    // MARK: Base URL override (UT2)
+
+    @Test("baseURL is nil by default and in none")
+    func baseURLDefaultsNil() {
+        #expect(UITestLaunchOptions.none.baseURL == nil)
+        #expect(parse([]).baseURL == nil)
+        #expect(parse(Self.combined).baseURL == nil)
+    }
+
+    @Test("an http or https URL with only scheme, host and port is accepted",
+          arguments: ["http://localhost:3011", "https://example.test", "http://127.0.0.1:3011"])
+    func baseURLAccepted(value: String) {
+        let options = parse(["-uiTestBaseURL", value])
+        #expect(options.baseURL?.absoluteString == value)
+        #expect(options.rejectedArguments.isEmpty)
+        #expect(options.isValid)
+    }
+
+    @Test("a trailing slash is normalized away")
+    func baseURLTrailingSlash() {
+        let options = parse(["-uiTestBaseURL", "http://localhost:3011/"])
+        #expect(options.baseURL?.absoluteString == "http://localhost:3011")
+        #expect(options.rejectedArguments.isEmpty)
+        #expect(options.isValid)
+    }
+
+    @Test("an unusable base URL is rejected as flag=<invalid> (never the raw value) and baseURL stays nil",
+          arguments: [
+            "localhost:3011",
+            "ftp://x",
+            "http://localhost:3011/tracker/v2",
+            "http://localhost:3011?x=1",
+            "http://localhost:3011/#frag",
+            "http://user:pw@localhost:3011",
+            "http://:3011",
+            "not a url"
+          ])
+    func baseURLRejected(value: String) {
+        let options = parse(["-uiTestBaseURL", value])
+        #expect(options.baseURL == nil)
+        #expect(options.rejectedArguments == ["-uiTestBaseURL=<invalid>"])
+        #expect(options.isValid == false)
+    }
+
+    @Test("an empty base URL value is rejected")
+    func baseURLEmptyString() {
+        let options = parse(["-uiTestBaseURL", ""])
+        #expect(options.baseURL == nil)
+        #expect(options.isValid == false)
+        #expect(options.rejectedArguments == ["-uiTestBaseURL=<invalid>"])
+    }
+
+    @Test("a user info base URL never leaks its credentials into any rejected entry")
+    func baseURLUserInfoDoesNotLeak() {
+        let options = parse(["-uiTestBaseURL", "http://user:pw@localhost:3011"])
+        #expect(options.baseURL == nil)
+        #expect(options.rejectedArguments.isEmpty == false)
+        for entry in options.rejectedArguments {
+            #expect(!entry.contains("user"))
+            #expect(!entry.contains("pw"))
+            #expect(!entry.contains("localhost"))
+        }
+    }
+
+    @Test("a missing base URL value at the end is rejected as <missing>")
+    func baseURLMissingAtEnd() {
+        let options = parse(["-uiTestBaseURL"])
+        #expect(options.baseURL == nil)
+        #expect(options.rejectedArguments == ["-uiTestBaseURL=<missing>"])
+        #expect(options.isValid == false)
+    }
+
+    @Test("a missing base URL value before another flag is rejected and the next flag still applies")
+    func baseURLMissingBeforeFlag() {
+        let options = parse(["-uiTestBaseURL", "-uiTestAnimationsOff", "-uiTestResetState"])
+        #expect(options.baseURL == nil)
+        #expect(options.rejectedArguments == ["-uiTestBaseURL=<missing>"])
+        #expect(options.animationsDisabled)
+        #expect(options.resetState)
+    }
+
+    @Test("base URL rejections are kept in argument order with the other flags")
+    func baseURLRejectionOrder() {
+        let options = parse([
+            "-mockFixture", "nope", "-uiTestBaseURL", "ftp://x", "-uiTestAppearance", "sepia"
+        ])
+        #expect(options.rejectedArguments == [
+            "-mockFixture=nope", "-uiTestBaseURL=<invalid>", "-uiTestAppearance=sepia"
+        ])
+        #expect(options.baseURL == nil)
+    }
+
+    @Test("a valid base URL alongside other valid flags is applied and keeps them")
+    func baseURLWithOtherFlags() {
+        let options = parse(["-apiModeOverride", "real", "-uiTestAnimationsOff", "-uiTestResetState",
+                             "-uiTestBaseURL", "http://localhost:3011"])
+        #expect(options.baseURL?.absoluteString == "http://localhost:3011")
+        #expect(options.animationsDisabled)
+        #expect(options.resetState)
+        #expect(options.isValid)
+    }
+
+    @Test("production ignores the base URL override, valid or not")
+    func baseURLProductionIgnored() {
+        let good = parse(["-uiTestBaseURL", "http://localhost:3011"], production: true)
+        #expect(good.baseURL == nil)
+        #expect(good.rejectedArguments.isEmpty)
+        #expect(good == .none)
+        let bad = parse(["-uiTestBaseURL", "ftp://x"], production: true)
+        #expect(bad.baseURL == nil)
+        #expect(bad.rejectedArguments.isEmpty)
+        #expect(bad == .none)
+    }
+
+    @Test("effectiveBaseURL returns the override when present")
+    func effectiveBaseURLOverride() throws {
+        let configured = try #require(URL(string: "https://api.example.com"))
+        let options = parse(["-uiTestBaseURL", "http://localhost:3011"])
+        #expect(options.effectiveBaseURL(configured: configured).absoluteString == "http://localhost:3011")
+    }
+
+    @Test("effectiveBaseURL returns the configured URL without an override or after a rejection")
+    func effectiveBaseURLConfigured() throws {
+        let configured = try #require(URL(string: "https://api.example.com"))
+        #expect(UITestLaunchOptions.none.effectiveBaseURL(configured: configured) == configured)
+        #expect(parse(["-uiTestBaseURL", "ftp://x"]).effectiveBaseURL(configured: configured) == configured)
+        #expect(parse(["-uiTestBaseURL", "http://localhost:3011"], production: true)
+            .effectiveBaseURL(configured: configured) == configured)
+    }
 }

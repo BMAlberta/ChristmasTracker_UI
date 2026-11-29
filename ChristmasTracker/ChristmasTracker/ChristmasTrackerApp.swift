@@ -330,7 +330,9 @@ struct ChristmasTrackerApp: App {
         // holds the service weakly and is populated after auth is created.
         let seams = makeClientSeams()
         let requestIDSeam = RequestIDSeam(isSentryEnabled: AppConfiguration.sentryDSN != nil)
-        let resolvedBaseURL: URL? = AppConfiguration.apiMode == .real ? AppConfiguration.apiBaseURL : nil
+        let resolvedBaseURL: URL? = AppConfiguration.apiMode == .real
+            ? uiTest.effectiveBaseURL(configured: AppConfiguration.apiBaseURL)
+            : nil
         let builtClient = buildGeneratedClient(
             mode: AppConfiguration.apiMode,
             serverURL: resolvedBaseURL,

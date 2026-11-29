@@ -40,6 +40,9 @@
          <TestPlanReference
             reference = "container:Full.xctestplan">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:E2E.xctestplan">
+         </TestPlanReference>
       </TestPlans>
       <Testables>
          <TestableReference

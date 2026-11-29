@@ -266,6 +266,8 @@ struct ListDetailView: View {
                 }
             }
             .padding(EdgeInsets.appScreenPadding)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("listDetail.root")
         }
     }
 
@@ -328,6 +330,8 @@ struct ListDetailView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .appCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("listDetail.purchaseCount")
     }
 
     private func membersSection(detail: ListDetail) -> some View {

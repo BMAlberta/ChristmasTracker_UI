@@ -288,7 +288,7 @@ struct DashboardView: View {
             rowLabel(state: state)
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("dashboard.listRow")
+        .accessibilityIdentifier(AccessibilityID.make("dashboard.listRow", id: list.id))
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if state.showsDeleteAction {
                 Button(role: .destructive) {

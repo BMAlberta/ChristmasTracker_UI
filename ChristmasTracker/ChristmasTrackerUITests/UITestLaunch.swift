@@ -21,6 +21,21 @@ enum UITestLaunch {
         return arguments
     }
 
+    /// UT2: the launch arguments of the E2E lane: the real API at `baseURL` instead of the mock.
+    static func e2e(baseURL: URL) -> [String] {
+        ["-apiModeOverride", "real", "-uiTestAnimationsOff", "-uiTestResetState",
+         "-uiTestBaseURL", baseURL.absoluteString]
+    }
+
+    /// UT2: a launched app in the E2E lane (real API at `baseURL`).
+    @MainActor
+    static func launchE2EApp(baseURL: URL) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = e2e(baseURL: baseURL)
+        app.launch()
+        return app
+    }
+
     /// A launched app in mock mode.
     @MainActor
     static func launchApp(fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil) -> XCUIApplication {
