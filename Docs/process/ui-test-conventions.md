@@ -87,6 +87,9 @@ tests: the smoke test and the reset test; the Xcode template tests were deleted)
 `build/ui-test-results/` (gitignored), stamped with the commit, a dirty flag, the plan, the repeat
 count and the seconds of each run.
 
+The full `scripts/verify.sh` runs Smoke once (`--quick` skips it); the five-run flake check
+(`ui-test.sh <plan> --repeat 5`) stays a per-story requirement.
+
 ## Adding a screen's tests
 
 1. Add the identifiers to the view and declare them in `UITestIdentifiers.swift`.
