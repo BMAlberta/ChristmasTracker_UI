@@ -14,19 +14,45 @@ struct E2ESession: Sendable {
     let accessToken: String
 }
 
-enum E2EAPIError: Error, LocalizedError, Sendable {
+/// Failures from the E2E helper. `serverCode` is only the numeric `error.code` from the documented error
+/// envelope (Docs/client-guide.md section 4); message text, bodies, codes, passwords, tokens and emails
+/// are never included. `description` is also provided because XCTest prints thrown errors with
+/// `String(describing:)`, which ignores `LocalizedError`.
+enum E2EAPIError: Error, LocalizedError, CustomStringConvertible, Sendable {
     case rateLimited(endpoint: String)
-    case unexpectedStatus(endpoint: String, status: Int)
+    case unexpectedStatus(endpoint: String, status: Int, serverCode: Int?)
     case malformedResponse(endpoint: String)
+
+    var description: String { errorDescription ?? "E2E helper error" }
 
     var errorDescription: String? {
         switch self {
         case .rateLimited(let endpoint):
             return "E2E request to \(endpoint) was rate limited (429); the E2E instance should have high limits"
-        case .unexpectedStatus(let endpoint, let status):
-            return "E2E request to \(endpoint) failed with HTTP status \(status)"
         case .malformedResponse(let endpoint):
             return "E2E response from \(endpoint) did not have the expected fields"
+        case .unexpectedStatus(let endpoint, let status, let serverCode):
+            return Self.describe(endpoint: endpoint, status: status, serverCode: serverCode)
+        }
+    }
+
+    static func describe(endpoint: String, status: Int, serverCode: Int?) -> String {
+        let codeNote = serverCode.map { " [server error code \($0)]" } ?? ""
+        switch (endpoint, status) {
+        case ("auth/register", 403):
+            return "auth/register was refused (403, registration code invalid)\(codeNote): check E2E_REGISTRATION_CODE is the REGISTRATION_CODE of the E2E instance (not the dev instance code)"
+        case ("auth/register", 400):
+            return "auth/register rejected the request (400, validation)\(codeNote): the throwaway user or password was refused"
+        case ("auth/register", 409):
+            return "auth/register rejected the request (409, email already registered)\(codeNote): the throwaway email is already in use"
+        case ("auth/login", 401):
+            return "login failed (401): credentials rejected\(codeNote)"
+        case ("auth/login", 403):
+            return "login refused (403)\(codeNote): the account is disabled or refused (see Docs/error-codes.md 1008 ACCOUNT_DISABLED)"
+        case (_, 426):
+            return "\(endpoint) failed (426, client update required)\(codeNote): the X-Build/X-App-Version headers are below the server minimum"
+        default:
+            return "unexpected status \(status) from \(endpoint)\(codeNote)"
         }
     }
 }
@@ -100,8 +126,17 @@ struct E2EAPI: Sendable {
         }
         if http.statusCode == 429 { throw E2EAPIError.rateLimited(endpoint: path) }
         guard (200..<300).contains(http.statusCode) else {
-            throw E2EAPIError.unexpectedStatus(endpoint: path, status: http.statusCode)
+            throw E2EAPIError.unexpectedStatus(
+                endpoint: path, status: http.statusCode, serverCode: Self.serverErrorCode(in: data)
+            )
         }
         return data
+    }
+
+    /// Only the numeric `error.code`; never the message, details or any other body text.
+    private static func serverErrorCode(in data: Data) -> Int? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let error = root["error"] as? [String: Any] else { return nil }
+        return error["code"] as? Int
     }
 }
