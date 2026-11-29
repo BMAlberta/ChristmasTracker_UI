@@ -41,7 +41,31 @@ actor MockBudgetStore {
     /// A fixed reference date (2026-01-01 UTC): the mock never reads the clock.
     private let stamp = Date(timeIntervalSince1970: 1_767_225_600)
 
-    init(currentYear: Int) {
+    /// The data of the current year, as amounts in cents: what each person has spent and the budget.
+    /// UT1b: lets a named UI test fixture change the figures. `nil` keeps today's seed (`.standard`).
+    struct Seed: Sendable {
+        let tommyCents: Int
+        let jordanCents: Int
+        let patCents: Int
+        let totalBudget: Decimal
+        let tommyLimit: Decimal
+        let jordanLimit: Decimal
+
+        /// Tommy 150.50 of 600, Jordan 79.99 of 300, Pat 25.00 (no limit), total 1000.
+        static let standard = Seed(
+            tommyCents: 15_050, jordanCents: 7_999, patCents: 2_500,
+            totalBudget: 1000, tommyLimit: 600, jordanLimit: 300
+        )
+
+        /// Tommy 560.00 of 600 (93 percent), Jordan 330.00 of 300 (over), Pat 25.00, total 1000.
+        static let nearLimit = Seed(
+            tommyCents: 56_000, jordanCents: 33_000, patCents: 2_500,
+            totalBudget: 1000, tommyLimit: 600, jordanLimit: 300
+        )
+    }
+
+    init(currentYear: Int, seed: Seed? = nil) {
+        let seed = seed ?? .standard
         let tommy = (id: "mock-child-charlie", name: "Tommy D.")
         let jordan = (id: "mock-user-jordan", name: "Jordan Sample")
         let pat = (id: "mock-user-pat", name: "Pat Sample")
@@ -54,7 +78,11 @@ actor MockBudgetStore {
         }
         spendByYear = [
             currentYear: YearData(
-                spend: [row(tommy, cents: 15_050, items: 2), row(jordan, cents: 7_999, items: 1), row(pat, cents: 2_500, items: 1)],
+                spend: [
+                    row(tommy, cents: seed.tommyCents, items: 2),
+                    row(jordan, cents: seed.jordanCents, items: 1),
+                    row(pat, cents: seed.patCents, items: 1)
+                ],
                 purchaseCount: 4
             ),
             currentYear - 1: YearData(
@@ -65,10 +93,10 @@ actor MockBudgetStore {
         budgets[currentYear] = StoredBudget(
             id: "mock-budget-\(currentYear)",
             year: currentYear,
-            totalBudget: 1000,
+            totalBudget: seed.totalBudget,
             limits: [
-                BudgetLimit(recipientId: tommy.id, maxSpend: 600),
-                BudgetLimit(recipientId: jordan.id, maxSpend: 300)
+                BudgetLimit(recipientId: tommy.id, maxSpend: seed.tommyLimit),
+                BudgetLimit(recipientId: jordan.id, maxSpend: seed.jordanLimit)
             ]
         )
     }

@@ -1,0 +1,138 @@
+# UI test conventions
+
+UI tests live in `ChristmasTracker/ChristmasTrackerUITests/`. They are XCTest, run only through the
+test plans below, and are not part of `scripts/test.sh` or `scripts/verify.sh` (decision for the
+human: add Smoke to verify.sh later).
+
+## Identifiers
+
+- Format `<screen>.<element>`, lower camel case, for example `login.emailField`, `dashboard.root`.
+- Written as a string literal in the view. Never built from display text, never with string
+  interpolation or `+`.
+- A data id is appended only through `AccessibilityID.make("dashboard.listRow", id: list.id)`, which
+  gives `dashboard.listRow.<id>`. The base must be a plain literal. The view scan tests enforce this.
+- Every identifier a UI test uses is declared once in `UITestIdentifiers.swift`.
+
+## Page helpers
+
+One struct per screen in `Pages/` (`LoginScreen`, `DashboardScreen`). It holds the `XCUIApplication`,
+exposes elements as computed properties found by identifier
+(`app.descendants(matching: .any)[UITestIdentifiers...]`), and exposes actions (`signIn`) and
+`waitUntilVisible()`. Tests call helpers; they do not query the app directly.
+
+## Launch arguments
+
+`UITestLaunch.launchApp(fixture:dynamicType:appearance:)` always passes
+`-apiModeOverride mock -uiTestAnimationsOff -uiTestResetState`. All flags are ignored in a
+production environment.
+
+| Argument | Meaning |
+| --- | --- |
+| `-apiModeOverride mock` | Mock mode, no server (existing flag). |
+| `-uiTestAnimationsOff` | Animations disabled. Reduce Motion is recorded in `UITestLaunchOptions.reduceMotion` only; no view reads it. |
+| `-uiTestResetState` | Before anything is built: clear the Keychain, enrollment-history UserDefaults and the network cache. See the warning below. |
+| `-uiTestDynamicType <size>` | One of xSmall, small, medium, large, xLarge, xxLarge, xxxLarge, accessibility1 to accessibility5. |
+| `-uiTestAppearance <light or dark>` | Forces the color scheme. |
+| `-mockFixture <name>` | Selects the mock data set (below). |
+| `-mockVersionState <state>` | Update screens (existing flag). |
+| `-uiTestBaseURL <url>` | E2E lane. Real-mode API base URL: host only, `http(s)://host[:port]` (a trailing slash is dropped). A path, query, fragment, user info, empty host or missing scheme is rejected like the other bad values; the fail-fast message reports it as `-uiTestBaseURL=<invalid>` and never echoes the value (it may contain credentials). Used with `-apiModeOverride real`; the client appends `/tracker/v2` itself (contract rule C10). Ignored in production; Debug's default `http://localhost:3010` is untouched. |
+
+### Bad values stop the app
+
+An unknown or missing value for `-uiTestDynamicType`, `-uiTestAppearance` or `-mockFixture` is
+collected in `UITestLaunchOptions.rejectedArguments` (`<flag>=<value>`, or `<flag>=<missing>` when the
+value is absent or the next token starts with `-`). In a non-production environment the app then
+stops at launch with `Invalid UI test launch arguments: ...`, so a typo can never silently run the
+wrong fixture. Valid parts are still applied by the parser. Production returns `.none`, so this can
+never trigger there.
+
+### `-uiTestResetState` warning
+
+It wipes ALL generic and internet Keychain passwords and the enrollment-history defaults of the build
+it launches in. Launching a developer build by hand with it logs that build out. The gate is "not
+production", not "mock mode".
+
+## Fixtures
+
+| Fixture | Data |
+| --- | --- |
+| `standard` | Three default lists, default items, budget Tommy 150.50 of 600, Jordan 79.99 of 300. |
+| `allListScenarios` | Seven lists: adds viewer, public and archived lists. |
+| `budgetNearLimit` | Standard lists; Tommy at 93 percent of limit, Jordan over it. |
+| `emptyLists` | No lists, no items. |
+
+## Lanes
+
+| Lane | App mode | Server | Plan | In verify.sh |
+| --- | --- | --- | --- | --- |
+| Mock | `-apiModeOverride mock` + fixture | none | Smoke, Full | Smoke only |
+| Fixture | reserved (recorded responses) | none | none | no |
+| E2E | `-apiModeOverride real -uiTestBaseURL <url>` | local E2E instance, default `http://localhost:3011` | E2E | never (needs the instance) |
+
+## E2E lane
+
+Tests in `ChristmasTrackerUITests/E2E/` drive the real app against the real API. Plan `E2E.xctestplan`
+selects `E2EReadOnlyViewerTests` and `E2EWriteListTests`; `Full` also contains them, and they skip
+(never fail) when the instance is unreachable or the code is missing.
+
+Environment (exported by the human, forwarded by `scripts/ui-test.sh E2E` as `TEST_RUNNER_*`):
+
+- `E2E_BASE_URL`: default `http://localhost:3011`.
+- `E2E_REGISTRATION_CODE`: needed only by the write lane. It lives in `API_rewrite/.env.e2e`, outside
+  this repo; the human exports it in their shell. Never commit it, log it or put it in a report.
+
+Start the instance (human): `API_rewrite/scripts/e2e-up.sh up [--fresh]`, then `status`, later `down`.
+
+Rules:
+
+- Seed personas are read-only: log in, read, assert; never change them. Their password is in
+  `API_rewrite/Docs/local-development.md` section 7.
+- Write tests always register a throwaway user (unique email per run) and only touch its data.
+- Contract rule: if the server disagrees with the contract or docs, do not work around it. Add a row to
+  `Docs/contract-issues.md` (client "ios") and stop that item.
+- Do not test 429 here. The E2E instance limits are 100000, so it cannot occur.
+- `scripts/ui-test.sh E2E` exits 3 without building when `GET /livez` fails, records the API commit
+  (from `/tracker/v2/health`), the base URL and whether a code was provided (yes or no, never the code),
+  and exits 3 with `E2E: all tests skipped` when nothing executed.
+
+E2E identifiers (declared in `UITestIdentifiers.swift`):
+
+| Identifier | Where |
+| --- | --- |
+| `dashboard.listRow.<id>` | each list row on the dashboard |
+| `listDetail.root` | list detail scroll content, once loaded |
+| `listDetail.itemStatus` | an item row, only while its status marker is shown (viewers never see it) |
+| `listDetail.purchaseCount` | the Progress card, only when the stats card is shown |
+
+## Rules
+
+- No fixed sleeps. Wait with `waitForExistence(timeout:)` or an expectation on an element.
+- Never add a retry to make a test pass; fix the cause.
+- Flake check: before merging a UI test change, `scripts/ui-test.sh Smoke --repeat 5` (or the plan
+  you changed) must be green five times in a row.
+
+## Running
+
+```
+scripts/ui-test.sh Smoke
+scripts/ui-test.sh Full
+scripts/ui-test.sh Smoke --repeat 5
+scripts/ui-test.sh E2E
+```
+
+Plans are `ChristmasTracker/Smoke.xctestplan` (SignInSmokeUITests only), `E2E.xctestplan`, `Full.xctestplan` (all UI
+tests: the smoke test and the reset test; the Xcode template tests were deleted) and
+`Unit.xctestplan` (the default plan, unit tests). Results are written to
+`build/ui-test-results/` (gitignored), stamped with the commit, a dirty flag, the plan, the repeat
+count and the seconds of each run.
+
+The full `scripts/verify.sh` runs Smoke once (`--quick` skips it); the five-run flake check
+(`ui-test.sh <plan> --repeat 5`) stays a per-story requirement.
+
+## Adding a screen's tests
+
+1. Add the identifiers to the view and declare them in `UITestIdentifiers.swift`.
+2. Add a page helper in `Pages/`.
+3. Write the test class using `UITestLaunch.launchApp` with the fixture it needs.
+4. Add the class to `Full` (automatic) and to `Smoke` only if it guards sign-in and launch.
+5. Run the flake check.

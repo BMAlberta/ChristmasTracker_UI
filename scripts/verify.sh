@@ -4,7 +4,7 @@
 # Usage:
 #   scripts/verify.sh                       full gate (run before merge)
 #   scripts/verify.sh --quick [Class ...]   fast loop for agents while iterating:
-#                                           skips the configuration check, release
+#                                           skips the configuration check, the ui smoke run, release
 #                                           script tests and destination script tests.
 #                                           Optional test classes/tests are passed to
 #                                           test.sh, e.g. ChristmasTrackerTests/ListServiceTests
@@ -53,6 +53,14 @@ fi
 
 echo "=== verify: unit tests ==="
 step "unit tests" scripts/test.sh "${TEST_ARGS[@]}" || { echo "=== verify: TESTS FAILED ==="; FAIL=1; }
+
+if [ "$QUICK" -eq 0 ]; then
+  # Runs after the unit tests, sequentially, on the same destination (ui-test.sh reuses the booted device).
+  echo "=== verify: ui smoke ==="
+  step "ui smoke" scripts/ui-test.sh Smoke || { echo "=== verify: UI SMOKE FAILED ==="; FAIL=1; }
+else
+  echo "=== verify: ui smoke SKIPPED (--quick) ==="
+fi
 
 echo "=== verify: TrackerAPI package tests ==="
 step "TrackerAPI package tests" swift test --package-path "LocalPackages/TrackerAPI" || { echo "=== verify: PACKAGE TESTS FAILED ==="; FAIL=1; }

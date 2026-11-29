@@ -101,9 +101,12 @@ struct AppDependencies: Sendable {
     nonisolated(unsafe) let trackerClient: (any APIProtocol)?
 
     /// Build mock dependencies (used in .mock mode and when generatedClient is unavailable).
-    static func makeMock(versionState: MockVersionState? = nil) -> AppDependencies {
+    static func makeMock(
+        versionState: MockVersionState? = nil,
+        fixture: MockFixture = .standard
+    ) -> AppDependencies {
         // One list mock is shared, so members and children act on the lists the app shows.
-        let lists = MockListRepository()
+        let lists = fixture.makeListRepository()
         // The recorder and the manager share one store, seeded with the mock user's own purchases
         // so their summary rows can be opened. The mock never moves item counts or statuses.
         let purchaseStore = MockPurchaseStore(
@@ -111,13 +114,13 @@ struct AppDependencies: Sendable {
         )
         // The stats and budget mocks share one store seeded with the current year, so a budget
         // created through one shows in the other. The mock never moves purchase or item data.
-        let budgetStore = MockBudgetStore(currentYear: Calendar.current.component(.year, from: Date()))
+        let budgetStore = MockBudgetStore(currentYear: Calendar.current.component(.year, from: Date()), seed: fixture.budgetSeed)
         return AppDependencies(
             authRepository: MockAuthenticationRepository(),
             listRepository: lists,
             memberRepository: MockMemberRepository(listRepository: lists),
             childRepository: MockChildRepository(listRepository: lists),
-            itemRepository: MockItemRepository(
+            itemRepository: fixture.makeItemRepository(
                 capabilities: { MockListRepository.capabilities(forListId: $0) ?? MockItemRepository.ownerCapabilities }
             ),
             purchaseRecorder: MockPurchaseRecorder(
@@ -181,7 +184,8 @@ struct AppDependencies: Sendable {
         mode: APIMode,
         generatedClient: (any APIProtocol)?,
         reporter: any BootstrapFailureReporting,
-        mockVersionState: MockVersionState? = nil
+        mockVersionState: MockVersionState? = nil,
+        fixture: MockFixture = .standard
     ) -> (state: BootstrapState, dependencies: AppDependencies) {
         let state = resolveBootstrap(mode: mode, clientAvailable: generatedClient != nil)
         switch state {
@@ -192,7 +196,7 @@ struct AppDependencies: Sendable {
             if mode == .real, let client = generatedClient {
                 return (state, makeReal(generatedClient: client))
             }
-            return (state, makeMock(versionState: mockVersionState))
+            return (state, makeMock(versionState: mockVersionState, fixture: fixture))
         }
     }
 }
@@ -251,6 +255,7 @@ struct ChristmasTrackerApp: App {
     @State private var versionService: VersionService
     private let sessionManager: SessionManager
     private let bootstrapState: BootstrapState
+    private let uiTestOptions: UITestLaunchOptions
     private let privacyCoverCoordinator: PrivacyCoverCoordinator
     private let lockController: InactivityLockController
     private let lockCoordinator: LockCoordinator
@@ -276,6 +281,21 @@ struct ChristmasTrackerApp: App {
         SentryBootstrap.startIfConfigured()
         // Wipe 4.4 legacy credentials/data on first launch — must run before store reads
         FirstLaunchWipe().performIfNeeded()
+
+        // UI test launch options (non-production only: `.none` in production). The reset runs before any
+        // dependency is built. Task.immediate runs the synchronous part (Keychain, UserDefaults) inline
+        // before init continues; only the in-memory cache clear awaits.
+        let uiTest = UITestLaunchOptions.current()
+        uiTestOptions = uiTest
+        // Fail fast on typos. `.none` in production is always valid, so this never triggers there.
+        if !uiTest.isValid {
+            preconditionFailure("Invalid UI test launch arguments: \(uiTest.rejectedArguments.joined(separator: ", "))")
+        }
+        if uiTest.animationsDisabled { UIView.setAnimationsEnabled(false) }
+        if uiTest.resetState {
+            let resetter = LiveLaunchStateResetter()
+            Task.immediate { await uiTest.resetIfRequested(using: resetter) }
+        }
 
         // Build versionGate before anything else so it can be passed into the client factory.
         let updateSequence = UpdateSequence()
@@ -310,7 +330,9 @@ struct ChristmasTrackerApp: App {
         // holds the service weakly and is populated after auth is created.
         let seams = makeClientSeams()
         let requestIDSeam = RequestIDSeam(isSentryEnabled: AppConfiguration.sentryDSN != nil)
-        let resolvedBaseURL: URL? = AppConfiguration.apiMode == .real ? AppConfiguration.apiBaseURL : nil
+        let resolvedBaseURL: URL? = AppConfiguration.apiMode == .real
+            ? uiTest.effectiveBaseURL(configured: AppConfiguration.apiBaseURL)
+            : nil
         let builtClient = buildGeneratedClient(
             mode: AppConfiguration.apiMode,
             serverURL: resolvedBaseURL,
@@ -336,7 +358,8 @@ struct ChristmasTrackerApp: App {
             mode: AppConfiguration.apiMode,
             generatedClient: builtClient,
             reporter: SentryBootstrapFailureReporter(),
-            mockVersionState: mockVersionState
+            mockVersionState: mockVersionState,
+            fixture: uiTest.fixture
         )
         let dependencies = resolved.dependencies
         bootstrapState = resolved.state
@@ -476,11 +499,14 @@ struct ChristmasTrackerApp: App {
     var body: some Scene {
         WindowGroup {
             // A failed bootstrap shows ONLY the configuration error: no login, no tabs.
-            if let configurationError = ConfigurationErrorState.state(for: bootstrapState) {
-                ConfigurationErrorView(state: configurationError)
-            } else {
-                appContent
+            Group {
+                if let configurationError = ConfigurationErrorState.state(for: bootstrapState) {
+                    ConfigurationErrorView(state: configurationError)
+                } else {
+                    appContent
+                }
             }
+            .uiTestVisualOptions(uiTestOptions)
         }
     }
 

@@ -53,8 +53,8 @@ struct ListViewScanTests {
     ]
 
     static let bindingPatterns: [(name: String, pattern: String)] = [
-        ("accessibilityIdentifier with interpolation", #"accessibilityIdentifier\([^\n]*\\\("#),
-        ("accessibilityIdentifier with concatenation", #"accessibilityIdentifier\([^\n)]*\+"#),
+        ("accessibilityIdentifier with interpolation", AccessibilityIDScanPatterns.interpolation),
+        ("accessibilityIdentifier with concatenation", AccessibilityIDScanPatterns.concatenation),
         ("ListPermissions", #"\bListPermissions\b"#),
         (".capabilities", #"\.capabilities\b"#),
         ("myRole", #"\bmyRole\b"#),
@@ -211,6 +211,7 @@ struct ListViewScanTests {
         ]
         let good = [
             #".accessibilityIdentifier("listDetail.editButton")"#,
+            #".accessibilityIdentifier(AccessibilityID.make("dashboard.listRow", id: list.id))"#,
             "ListRowState(list: list)", "ListDetailState(detail: detail)", "ListRoleBadge.Tone"
         ]
         for text in bad {

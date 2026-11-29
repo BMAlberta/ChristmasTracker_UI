@@ -80,7 +80,8 @@ nonisolated enum BudgetViewRules {
 
     /// An accessibility identifier with an interpolation. Runs on `code` (the interpolation sits in the literal).
     static func identifierInterpolationViolations(inCode text: String) -> [String] {
-        hits(#"accessibilityIdentifier\([^\n]*\\\("#, in: text, rule: "accessibility identifier with an interpolation")
+        hits(AccessibilityIDScanPatterns.interpolation, in: text, rule: "accessibility identifier with an interpolation")
+            + hits(AccessibilityIDScanPatterns.concatenation, in: text, rule: "accessibility identifier with a concatenation")
     }
 
     /// Any log, print or Sentry reference.

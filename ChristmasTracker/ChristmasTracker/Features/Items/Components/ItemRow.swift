@@ -46,6 +46,7 @@ struct ItemRow: View {
         .padding(.vertical, AppSpacing.sm)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .modifier(StatusMarkerIdentifier(isPresent: state.statusMarker != nil))
     }
 
     private var details: some View {
@@ -58,6 +59,21 @@ struct ItemRow: View {
         }
         .font(.appCaption1)
         .foregroundStyle(Color.textMutedColor)
+    }
+}
+
+/// UT2: tags the combined row element (StatusPill ignores its own children, so an identifier on the
+/// pill would not surface) only while the status marker is shown. The marker itself stays driven by
+/// `ItemRowState`, which comes from the list capability flags.
+private struct StatusMarkerIdentifier: ViewModifier {
+    let isPresent: Bool
+
+    func body(content: Content) -> some View {
+        if isPresent {
+            content.accessibilityIdentifier("listDetail.itemStatus")
+        } else {
+            content
+        }
     }
 }
 

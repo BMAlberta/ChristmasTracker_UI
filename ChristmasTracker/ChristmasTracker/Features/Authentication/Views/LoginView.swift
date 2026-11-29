@@ -239,6 +239,7 @@ private struct EmailFieldView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .textFieldStyle(CustomTextFieldStyle())
+                .accessibilityIdentifier("login.emailField")
         }
     }
 }
@@ -255,9 +256,11 @@ private struct PasswordFieldView: View {
                 if showPassword {
                     TextField("Password", text: $password)
                         .textContentType(.password)
+                        .accessibilityIdentifier("login.passwordField")
                 } else {
                     SecureField("Password", text: $password)
                         .textContentType(.password)
+                        .accessibilityIdentifier("login.passwordField")
                 }
                 Button {
                     showPassword.toggle()
@@ -305,6 +308,7 @@ private struct LoginActionSection: View {
         }
         .buttonStyle(PrimaryButtonStyle())
         .disabled(isLoading || !isFormValid)
+        .accessibilityIdentifier("login.signInButton")
     }
 }
 // MARK: - Biometrics

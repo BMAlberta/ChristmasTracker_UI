@@ -93,7 +93,8 @@ nonisolated enum RecordPurchaseViewRules {
     /// Runs on `code` (string contents intact) because the interpolation sits inside the literal.
     static func logAndIdentifierViolations(inCode text: String) -> [String] {
         hits(#"\b(Log[A-Za-z]*|print|NSLog|os_log|debugPrint)\("#, in: text, rule: "log or print call")
-            + hits(#"accessibilityIdentifier\([^\n]*\\\("#, in: text, rule: "accessibility identifier with an interpolation")
+            + hits(AccessibilityIDScanPatterns.interpolation, in: text, rule: "accessibility identifier with an interpolation")
+            + hits(AccessibilityIDScanPatterns.concatenation, in: text, rule: "accessibility identifier with a concatenation")
     }
 
     /// Raw colors, system fonts and numeric spacing instead of the DesignSystem tokens.

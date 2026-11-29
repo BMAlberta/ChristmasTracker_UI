@@ -26,6 +26,8 @@ struct DashboardView: View {
                 content
             }
             .background(Color.backgroundPrimaryColor)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("dashboard.root")
                 .navigationTitle("Dashboard")
                 .navigationDestination(item: $selectedListId) { listId in
                     ListDetailView(listId: listId)
@@ -286,7 +288,7 @@ struct DashboardView: View {
             rowLabel(state: state)
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("dashboard.listRow")
+        .accessibilityIdentifier(AccessibilityID.make("dashboard.listRow", id: list.id))
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if state.showsDeleteAction {
                 Button(role: .destructive) {
