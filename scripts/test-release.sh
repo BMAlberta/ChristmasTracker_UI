@@ -474,12 +474,12 @@ exit 0
 STUB
     chmod +x "${bindir}/codesign"
 
-    # git stub: returns master branch, clean status, HEAD matching origin
+    # git stub: returns main branch, clean status, HEAD matching origin
     cat > "${bindir}/git" <<'STUB'
 #!/bin/bash
 echo "STUB_CALL: git $*" >> "${STUB_LOG:-/dev/null}"
 if [[ "$*" == *"status --porcelain"* ]]; then echo ""; exit 0; fi
-if [[ "$*" == *"branch --show-current"* ]]; then echo "master"; exit 0; fi
+if [[ "$*" == *"branch --show-current"* ]]; then echo "main"; exit 0; fi
 if [[ "$*" == *"rev-parse --verify"* ]]; then exit 0; fi
 if [[ "$*" == *"rev-parse"* ]]; then echo "abc123def456abc123def456abc123def456"; exit 0; fi
 if [[ "$*" == *"log"* ]]; then exit 0; fi
@@ -1277,7 +1277,7 @@ STUB
 #!/bin/bash
 echo "STUB_CALL: git $*" >> "${STUB_LOG:-/dev/null}"
 if [[ "$*" == *"status --porcelain"* ]]; then echo ""; exit 0; fi
-if [[ "$*" == *"branch --show-current"* ]]; then echo "master"; exit 0; fi
+if [[ "$*" == *"branch --show-current"* ]]; then echo "main"; exit 0; fi
 if [[ "$*" == *"rev-parse"* && "$*" != *"origin"* ]]; then echo "abc123def456"; exit 0; fi
 if [[ "$*" == *"rev-parse origin"* ]]; then echo "abc123def456"; exit 0; fi
 exit 0

@@ -79,13 +79,19 @@ else
 fi
 
 echo "=== verify: prohibited frameworks in changed lines ==="
-if git rev-parse --verify master > /dev/null 2>&1; then
-  if git diff master...HEAD -U0 -- '*.swift' | grep -E '^\+[^+].*(import Combine|DispatchQueue)'; then
+BASE_REF=""
+if git rev-parse --verify main > /dev/null 2>&1; then
+  BASE_REF="main"
+elif git rev-parse --verify origin/main > /dev/null 2>&1; then
+  BASE_REF="origin/main"
+fi
+if [ -n "$BASE_REF" ]; then
+  if git diff "$BASE_REF"...HEAD -U0 -- '*.swift' | grep -E '^\+[^+].*(import Combine|DispatchQueue)'; then
     echo "=== verify: PROHIBITED FRAMEWORK in changed lines ==="
     FAIL=1
   fi
 else
-  echo "WARNING: no local master branch; skipped this check"
+  echo "WARNING: no main or origin/main branch; skipped this check"
 fi
 
 print_timings
