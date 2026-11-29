@@ -1,5 +1,7 @@
 #!/bin/bash
-# Run the unit tests only, serially. Optional arguments: test classes or tests,
+# Run the unit tests only. Serial by default (PARALLEL=1 opts in; see below and
+# Docs/reports/UT0b-parallel-testing.md for why serial stays the default).
+# Optional arguments: test classes or tests,
 # for example: scripts/test.sh ChristmasTrackerTests/ListServiceTests
 # Override the destination with DEST="...".
 cd "$(dirname "$0")/.." || exit 1
@@ -20,6 +22,15 @@ if [ -n "$UDID" ] && [ -z "${SKIP_PREBOOT:-}" ]; then
   fi
 fi
 
+# Parallelism: PARALLEL=1 enables parallel testing (PARALLEL_WORKERS=N caps workers);
+# default is serial because parallel was slower and failed 2-4 tests on every run
+# (UT0b trial: shared state in AutoAttempt/LoginBiometricModel tests).
+PAR=(-parallel-testing-enabled NO)
+if [ "${PARALLEL:-0}" = "1" ]; then
+  PAR=(-parallel-testing-enabled YES)
+  [ -n "${PARALLEL_WORKERS:-}" ] && PAR+=(-maximum-parallel-testing-workers "$PARALLEL_WORKERS")
+fi
+
 LOG="/tmp/ct-test.log"
 RESULT="/tmp/ct-results-$(date +%s).xcresult"
 ONLY=()
@@ -34,7 +45,7 @@ xcodebuild test \
   -destination "$DEST" \
   -derivedDataPath "/tmp/ct-derived" \
   -resultBundlePath "$RESULT" \
-  -parallel-testing-enabled NO \
+  "${PAR[@]}" \
   -skipPackagePluginValidation \
   "${ONLY[@]}" > "$LOG" 2>&1
 STATUS=$?
