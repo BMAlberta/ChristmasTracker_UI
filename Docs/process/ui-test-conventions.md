@@ -81,6 +81,16 @@ Environment (exported by the human, forwarded by `scripts/ui-test.sh E2E` as `TE
 - `E2E_REGISTRATION_CODE`: needed only by the write lane. It lives in `API_rewrite/.env.e2e`, outside
   this repo; the human exports it in their shell. Never commit it, log it or put it in a report.
 
+Status: the write lane is verified (5 of 5 runs on 2026-11-28, with the code supplied by the person
+running). Without the code the read-only test passes and the write test skips with exit 0; the skip
+message ("E2E_REGISTRATION_CODE is not set; skipping the E2E test that registers a user") appears only
+in the xcresult, not in the console summary or result file. Run it as
+`E2E_REGISTRATION_CODE=<code> scripts/ui-test.sh E2E`; the code comes from the human.
+
+Failure signature `Test crashed with signal kill` (or `Runner encountered an error`): check for a
+concurrent run (see Never run two test runs at once). A register 403 with server code 1017 means the
+code is wrong for this instance (the dev instance has a different one).
+
 Start the instance (human): `API_rewrite/scripts/e2e-up.sh up [--fresh]`, then `status`, later `down`.
 
 Rules:
