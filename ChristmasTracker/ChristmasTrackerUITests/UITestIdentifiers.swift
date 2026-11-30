@@ -33,6 +33,46 @@ enum UITestIdentifiers {
 
         /// UT2: the identifier of the row of one list: `dashboard.listRow.<id>` (NEW in production).
         static func listRow(id: String) -> String { "\(listRowPrefix).\(id)" }
+
+        // MARK: DSH1-S3: the redesigned dashboard (spec 01 section 10). Set by the views in S4/S5.
+
+        static let header = "dashboard.header"
+        /// The countdown pill. Label: the full phrase ("5 days to Christmas"). Accessibility VALUE:
+        /// "soon" when the pill is gold (7 days or fewer, and Christmas Day), otherwise empty.
+        static let pill = "dashboard.pill"
+        static let pillSoonValue = "soon"
+        static let newButton = "dashboard.new"
+        /// One element: headline, supporting line and tone chip in its label.
+        static let sentence = "dashboard.sentence"
+        static let statBought = "dashboard.statBought"
+        static let statSpent = "dashboard.statSpent"
+        static let statBudget = "dashboard.statBudget"
+        static let bannerStale = "dashboard.bannerStale"
+        static let bannerRetry = "dashboard.bannerRetry"
+        /// The three view switches: icon-only buttons that carry the selected trait when chosen.
+        static let viewSwitchDetailed = "dashboard.viewSwitchDetailed"
+        static let viewSwitchCompact = "dashboard.viewSwitchCompact"
+        static let viewSwitchRows = "dashboard.viewSwitchRows"
+        /// Section markers (header or container of the section).
+        static let sectionShopping = "dashboard.sectionShopping"
+        static let sectionDone = "dashboard.sectionDone"
+        static let sectionOwn = "dashboard.sectionOwn"
+        static let sectionFollowing = "dashboard.sectionFollowing"
+        /// The "Archived lists (n)" link row.
+        static let archived = "dashboard.archived"
+        /// The loading skeleton container.
+        static let loading = "dashboard.loading"
+        /// The "Create a list" button of the empty state.
+        static let emptyCreate = "dashboard.emptyCreate"
+
+        /// Bases of the per-list identifiers (built in the app only through `AccessibilityID.make`).
+        static let cardPrefix = "dashboard.card"
+        static let rowPrefix = "dashboard.row"
+        static let tagPrefix = "dashboard.tag"
+
+        static func card(id: String) -> String { "\(cardPrefix).\(id)" }
+        static func row(id: String) -> String { "\(rowPrefix).\(id)" }
+        static func tag(id: String) -> String { "\(tagPrefix).\(id)" }
     }
 
     enum CreateList {

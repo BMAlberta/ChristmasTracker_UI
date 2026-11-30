@@ -13,6 +13,14 @@
   },
   "testTargets" : [
     {
+      "skippedTests" : [
+        "DashboardHeaderUITests",
+        "DashboardSectionsUITests",
+        "DashboardStateUITests",
+        "DashboardAccessibilityUITests",
+        "E2EDashboardPersonaTests",
+        "E2EDashboardEmptyUserTests"
+      ],
       "target" : {
         "containerPath" : "container:ChristmasTracker.xcodeproj",
         "identifier" : "D3C371612F32DFD100C09FB4",

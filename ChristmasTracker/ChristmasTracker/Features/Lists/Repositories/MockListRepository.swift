@@ -22,6 +22,10 @@ actor MockListRepository: ListRepository {
     var shouldFail: Bool = false
     var delay: TimeInterval = 0.5
 
+    /// DSH1-S3: scripted `fetchLists` outcomes (true = answers, false = throws), consumed in order.
+    private var fetchListsScript: [Bool] = []
+    private var fetchListsCalls = 0
+
     // MARK: - Initialization
 
     /// - Parameters:
@@ -31,13 +35,29 @@ actor MockListRepository: ListRepository {
     ///   - currentYear: when given, every non-archived seed list takes this year and archived ones the
     ///     year before, so the dashboard's current-year rule holds on any date. nil keeps the fixed
     ///     seed years (2026, archived 2025).
-    init(withMockData: Bool = true, includeAllScenarios: Bool = false, currentYear: Int? = nil) {
-        if includeAllScenarios {
+    /// - seed: DSH1-S3: a custom list set of a dashboard fixture. It is used as given (the caller sets
+    ///   the years) and replaces the default lists. nil keeps today's behavior.
+    /// - delay: the pause of every call; a fixture raises it to show a loading state.
+    /// - fetchListsScript: the scripted outcomes of `fetchLists`, call by call (true = answers, false =
+    ///   throws `ListError.server`). Calls beyond the script answer. nil answers every call.
+    init(
+        withMockData: Bool = true,
+        includeAllScenarios: Bool = false,
+        currentYear: Int? = nil,
+        seed: [ListDetail]? = nil,
+        delay: TimeInterval = 0.5,
+        fetchListsScript: [Bool]? = nil
+    ) {
+        self.delay = delay
+        self.fetchListsScript = fetchListsScript ?? []
+        if let seed {
+            lists = seed
+        } else if includeAllScenarios {
             lists = MockListData.allScenarios
         } else if withMockData {
             lists = MockListData.allLists
         }
-        if let currentYear {
+        if let currentYear, seed == nil {
             lists = lists.map { $0.settingYear($0.status == .archived ? currentYear - 1 : currentYear) }
         }
         if !lists.isEmpty {
@@ -59,7 +79,9 @@ actor MockListRepository: ListRepository {
 
         try await Task.sleep(for: .seconds(delay))
 
-        if shouldFail {
+        let call = fetchListsCalls
+        fetchListsCalls += 1
+        if shouldFail || (call < fetchListsScript.count && !fetchListsScript[call]) {
             throw ListError.server
         }
 
@@ -370,9 +392,9 @@ nonisolated enum MockListData {
 
     static let currentUser = ListPerson(id: "mock-user-me", displayName: "Alex Sample")
 
-    private static let otherOwner = ListPerson(id: "mock-user-pat", displayName: "Pat Sample")
-    private static let child = ListPerson(id: "mock-child-charlie", displayName: "Tommy D.")
-    private static let otherPerson = ListPerson(id: "mock-user-jordan", displayName: "Jordan Sample")
+    static let otherOwner = ListPerson(id: "mock-user-pat", displayName: "Pat Sample")
+    static let child = ListPerson(id: "mock-child-charlie", displayName: "Tommy D.")
+    static let otherPerson = ListPerson(id: "mock-user-jordan", displayName: "Jordan Sample")
 
     /// The child the mock children start with: the recipient of the owner's child list.
     static let seedChild = Child(
@@ -395,8 +417,8 @@ nonisolated enum MockListData {
         directory[email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()]
     }
 
-    private static let created = Date(timeIntervalSince1970: 1_767_225_600)
-    private static let updated = Date(timeIntervalSince1970: 1_767_312_000)
+    static let created = Date(timeIntervalSince1970: 1_767_225_600)
+    static let updated = Date(timeIntervalSince1970: 1_767_312_000)
 
     // MARK: Flag scenarios
 
@@ -423,7 +445,7 @@ nonisolated enum MockListData {
         canManageMembers: false, canSetCoOwner: false, canLeaveList: true
     )
 
-    private static let viewerMemberCapabilities = ListCapabilities(
+    static let viewerMemberCapabilities = ListCapabilities(
         isRecipient: false, canSeeGiftActivity: false, canPurchase: false,
         canAddOffList: false, canSeeOffList: false, canCreateItem: false,
         canSeeMembers: false, canEditList: false, canDeleteList: false,
@@ -437,14 +459,14 @@ nonisolated enum MockListData {
         canManageMembers: false, canSetCoOwner: false, canLeaveList: false
     )
 
-    private static let blindCoOwnerCapabilities = ListCapabilities(
+    static let blindCoOwnerCapabilities = ListCapabilities(
         isRecipient: false, canSeeGiftActivity: false, canPurchase: false,
         canAddOffList: false, canSeeOffList: false, canCreateItem: true,
         canSeeMembers: true, canEditList: true, canDeleteList: true,
         canManageMembers: true, canSetCoOwner: false, canLeaveList: false
     )
 
-    private static let archivedOwnerCapabilities = ListCapabilities(
+    static let archivedOwnerCapabilities = ListCapabilities(
         isRecipient: false, canSeeGiftActivity: true, canPurchase: true,
         canAddOffList: false, canSeeOffList: true, canCreateItem: true,
         canSeeMembers: true, canEditList: false, canDeleteList: false,

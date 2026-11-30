@@ -15,7 +15,7 @@
 //        every fixture except emptyLists uses the default item seed; emptyLists uses an empty seed
 //        (`MockItemRepository(seed: [])`).
 //    MockFixture.makeBudgetStore(currentYear: Int) -> MockBudgetStore
-//        standard / allListScenarios / emptyLists -> today's seed (Tommy 150.50 of 600, Jordan 79.99 of 300)
+//        standard / allListScenarios -> today's seed (Tommy 150.50 of 600, Jordan 79.99 of 300)
 //        budgetNearLimit -> a seed where one person has spent >= 90% of their limit and one is over it
 //  The new `seed:` parameters (MockItemRepository.init(seed:), MockBudgetStore.init(seed:)) are optional,
 //  default nil, and nil keeps today's hard-coded data.
@@ -41,10 +41,11 @@ struct MockFixtureTests {
         #expect(MockFixture.emptyLists.rawValue == "emptyLists")
     }
 
-    @Test("there are exactly four fixtures")
+    // DSH1-S3: the four original fixtures plus the fourteen dashboard fixtures (DashboardFixtureLaunchTests).
+    @Test("there are exactly eighteen fixtures")
     func caseCount() {
-        #expect(MockFixture.allCases.count == 4)
-        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 4)
+        #expect(MockFixture.allCases.count == 18)
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 18)
     }
 
     @Test("raw values round trip", arguments: MockFixture.allCases)
@@ -122,7 +123,8 @@ struct MockFixtureTests {
 
     @Test("standard budget figures are unchanged: Tommy 150.50 of 600, Jordan 79.99 of 300")
     func standardBudget() async throws {
-        for fixture in [MockFixture.standard, .allListScenarios, .emptyLists] {
+        // DSH1-S3: emptyLists left this group: it now has zero spend and no budget (see DashboardFixtureContractTests).
+        for fixture in [MockFixture.standard, .allListScenarios] {
             let store = fixture.makeBudgetStore(currentYear: Self.year)
             let budget = try await store.budget(year: Self.year)
             #expect(budget.totalBudget == 1000, "\(fixture)")
