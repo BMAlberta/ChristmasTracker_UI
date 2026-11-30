@@ -1,0 +1,74 @@
+//
+//  StatCell.swift
+//  ChristmasTracker
+//
+//  DSH-1: a tinted stat cell: caps label, number in the metric colour, small sub line. A warn or
+//  alert tone adds an icon (the words come from the sub line and are read by VoiceOver). The text
+//  wraps at larger Dynamic Type; the cell is one accessibility element.
+//
+
+import SwiftUI
+
+struct StatCell: View {
+    let state: StatCellState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text(state.label)
+                .appText(.statLabel)
+                .foregroundStyle(Color.textPrimaryColor)
+            Text(state.value)
+                .appText(.amount)
+                .foregroundStyle(state.tone.numberPair(metric: state.metric).color)
+            HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
+                if let icon = state.toneIcon {
+                    Image(systemName: icon)
+                        .appText(.pillTag)
+                        .foregroundStyle(Color.textPrimaryColor)
+                }
+                Text(state.subLine)
+                    .appText(.secondary)
+                    .foregroundStyle(Color.textPrimaryColor)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(AppSpacing.md)
+        .background(
+            state.tone.fillPair(metric: state.metric).color,
+            in: RoundedRectangle(cornerRadius: AppRadius.cell, style: .continuous)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(state.accessibilityLabel)
+    }
+}
+
+#Preview("Stat cells, normal") {
+    HStack(spacing: AppSpacing.sm) {
+        StatCell(state: StatCellState(label: "Bought", value: "5", subLine: "gifts", metric: .bought, tone: .normal))
+        StatCell(state: StatCellState(label: "Spent", value: "$255.49", subLine: "this year", metric: .spent, tone: .normal))
+        StatCell(state: StatCellState(label: "Budget left", value: "$744.51", subLine: "of $1,000.00", metric: .budget, tone: .normal))
+    }
+    .padding(AppSpacing.lg)
+    .background(Color.backgroundPrimaryColor)
+}
+
+#Preview("Stat cells, warn and alert, dark") {
+    VStack(spacing: AppSpacing.sm) {
+        StatCell(state: StatCellState(label: "Budget left", value: "$90.00", subLine: "of $1,000.00", metric: .budget, tone: .warn))
+        StatCell(state: StatCellState(label: "Budget", value: "-$30.00", subLine: "over $300.00", metric: .budget, tone: .alert))
+    }
+    .padding(AppSpacing.lg)
+    .background(Color.backgroundPrimaryColor)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Stat cells, largest text") {
+    HStack(spacing: AppSpacing.sm) {
+        StatCell(state: StatCellState(label: "Bought", value: "5", subLine: "gifts", metric: .bought, tone: .normal))
+        StatCell(state: StatCellState(label: "Spent", value: "$255.49", subLine: "this year", metric: .spent, tone: .normal))
+    }
+    .padding(AppSpacing.lg)
+    .background(Color.backgroundPrimaryColor)
+    .dynamicTypeSize(.accessibility5)
+}

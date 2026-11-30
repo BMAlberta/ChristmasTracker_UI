@@ -21,6 +21,8 @@ enum AppSpacing {
     static let xxl: CGFloat = 32
     /// 3X large: 48pt
     static let xxxl: CGFloat = 48
+    /// Top padding of a section label: 20pt
+    static let sectionTop: CGFloat = 20
 }
 extension EdgeInsets {
     /// Standard card padding (16pt all sides)
