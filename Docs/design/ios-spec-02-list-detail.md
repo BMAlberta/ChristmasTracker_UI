@@ -1,0 +1,236 @@
+# iOS spec 02: List detail
+
+Status: draft v1, 2026-11-29, from the design chat. Prototype: https://claude.ai/artifact/3696c0af-e130-4050-93ad-464a370f8904 (scenario IDs below match the prototype's scenario switcher). Shared values (type, colour, radii, components) are in `Docs/design/ios-design-language.md` and are not repeated here. The Dashboard spec is `Docs/design/ios-spec-01-dashboard.md`; this screen is where its cards lead. Test approach is `Docs/process/ios-ui-testing-proposal.md` (proposal, not yet approved by the orchestrator).
+
+The iOS orchestrator chat turns this into packages. Nothing here changes the API or the capability model. Where the spec needs data the API may not give, it is listed in section 12.
+
+This is the working copy. From 2026-11-29 the repo copy in `Docs/design/` is where specs are updated.
+
+---
+
+## 1. Purpose and entry
+
+One list, for one person. It answers "what is on this list, what is left for me to buy, and where am I against the budget?" for someone who can shop, and "what is on my list?" for the person it is for. It is where purchases are started (the Buy button) and where list settings and members are reached (the menu).
+
+Entry: a card or row on the Dashboard; the contextual link "List" from Purchases. Exits: back to Lists; an item to Item detail (Item spec); the plus button to Add item (Forms spec); the Buy button to the Record purchase sheet (section 8); the menu to Edit list (Forms spec), Members (section 9), Archive, Leave.
+
+## 2. What decides what you see
+
+Visibility and actions come from capability flags, never from a role. The prototype uses short flag names; the API names are to be confirmed against the contract (section 12).
+
+| Prototype flag | Meaning | Expected API flag |
+|---|---|---|
+| `recipient` | The list is yours (you are the person it is for) | `isRecipient` |
+| `gift` | You may see gift activity: who bought what, surprises, counts | derived from `canPurchase` and not `isRecipient`, or a dedicated flag (to confirm) |
+| `buy` | You may record purchases | `canPurchase` |
+| `add` | You may add items | to confirm |
+| `offAdd` | Your add action adds a surprise (hidden from the recipient) | to confirm |
+| `offSee` | You may see surprises | to confirm |
+| `editList` | You may edit the list and manage members | `canEditList` |
+| `members` | You may see and manage the member list | to confirm |
+| `coOwner` | You are a co-owner of a list someone else owns | to confirm |
+
+Four resulting views:
+
+| View | Who | What they see |
+|---|---|---|
+| Shopper | Owner or co-owner who is not the recipient | Everything: three groups (Still to buy, Bought, Surprises), cells, pills, Buy buttons |
+| Member | Family member who can add surprises | Same groups; no list editing; the plus button adds a surprise |
+| Recipient (blind) | The person the list is for | One flat list titled YOUR ITEMS. Every item looks available. No counts, no pills, no cells, no hint that anything is hidden |
+| Viewer | Read-only follower | Flat list titled ITEMS, same blindness, no actions |
+
+**Privacy (built in, not optional):** the blind views (recipient and viewer) never receive or render purchase state, counts, spend, who bought, or surprises. No copy, icon, empty slot or accessibility label hints that something is hidden. Purchase data is only ever yours: "Already bought" says nothing about who, and the server never says who.
+
+## 3. Layout, top to bottom
+
+1. **Header** (brand green gradient, rounded bottom, motif): nav row, title block, divider, optional tone chip, state sentence, optional stat cells.
+2. **Stale banner** (only when a refresh failed): "Couldn't update. Showing saved data." with Retry.
+3. **Item groups** (section 5), each with a header label, the item view switch on the first one.
+4. Tab bar stays visible (Lists tab selected). Pull to refresh.
+
+## 4. Header
+
+### 4.1 Nav row
+Back (44pt circle, "Back to Lists"); menu (44pt circle, "List actions", shown when the user has any menu action); plus (44pt circle, "Add item", or "Add a surprise gift" when `offAdd`; hidden on archived lists and when `add` is false).
+
+### 4.2 Title block
+Avatar tile with the person's initial in their hue (your own list: brand green and a gift icon in the empty state), the list title, and one meta line:
+- Recipient: "Your list · Shared with N" or "Your list · Not shared yet".
+- Everyone else: "For NAME · YEAR · VISIBILITY · N members". Co-owners see "Owned by OWNER" in place of the visibility and member count.
+
+### 4.3 State sentence
+About this list only. First matching rule wins:
+
+| # | Condition | Tone and chip | Headline | Supporting line |
+|---|---|---|---|---|
+| 1 | You are the recipient, items exist | none | Add anything you'd like | Edit it any time. |
+| 2 | You are the recipient, no items | none | Start your list | Add things you'd like to receive. |
+| 3 | Viewer | none | You're following this list | Take a look at what's on it. |
+| 4 | No items, you can add | none (chip "Archived" if archived) | No items yet | Add the first item to get started. |
+| 5 | No items, you cannot add | same | No items yet | Nothing has been added yet. |
+| 6 | Current-year list, a limit exists and spend is over it | alert, "Over budget" | You're $X over budget for NAME | The limit is $L and you've spent $S. |
+| 7 | Archived | neutral chip "Archived", clock | This list is archived | It's read-only now. You can still look through it. |
+| 8 | Nothing left to buy | calm, "All bought" | Everything's bought | All N items on NAME's list are covered. |
+| 9 | Current-year list, spend is 90% or more of the limit | warn, "Near limit" | You've used N% of NAME's budget | $X left. |
+| 10 | Otherwise | none | N items still open (singular: "1 item still open") | Highest priority: ITEM NAME |
+
+The sentence in rule 10 names the top-priority open item, so it never repeats the cells. Tone is never colour alone: the chip carries an icon and words. **Year rule (consistent with the Dashboard):** limits, Over budget and Near limit apply to current-year lists only; an older-year list shows no limit state and its spend cell shows the amount without a limit.
+
+### 4.4 Stat cells
+Shown for shoppers and members when items exist; not shown for recipients, viewers or empty lists. Three cells, a stronger tint of each metric colour than on the Dashboard (26% light, 22% dark; numbers mixed 30% toward `text` so they pass):
+
+| Cell | Value | Sub line | Colour |
+|---|---|---|---|
+| BOUGHT | items bought (purchased, wrapped, gifted) | "of N" | bought |
+| BY YOU | items bought by you | "item" or "items" | bought |
+| SPENT | what you spent on this list | "of $L" when a limit exists, otherwise "on this list" | spent |
+
+Over the limit: the third cell's label is OVER BY, the value is the overage, the sub line is "limit $L", alert tone. At 90% or more: warn tone. Cells wrap to two rows at larger Dynamic Type.
+
+## 5. Item groups
+
+Sorted by priority (highest first), then name.
+
+| Group | Contains | Header label |
+|---|---|---|
+| STILL TO BUY · n | Available and partly bought items you can see, not surprises | bag icon, person's hue |
+| BOUGHT · n | Purchased, wrapped and gifted items, not surprises | check icon, bought colour |
+| SURPRISES · n | Items added as surprises, any state | sparkle icon, surprise colour |
+
+Under SURPRISES a note reads "NAME can't see these." Recipient and viewer views have one group (YOUR ITEMS or ITEMS) with no state. A group with no items is not shown.
+
+**Item view:** a three-way control (Detailed, Compact in-store, Gallery images) on the first group's header. Icon-only, 44pt targets, each labelled, in a group labelled "Item view". It is remembered on the device and is separate from the Dashboard's list view. Switching keeps the scroll position.
+
+### 5.1 Item row (Detailed and Compact)
+Thumbnail tile (a gift icon until product images exist), name, a meta line (priority bars and word, price, "Qty n" when more than 1), then the pill. In Compact the pill sits on the meta line. The row is one button to Item detail. When the user can buy and the item is open or partly bought, a trailing circular Buy button replaces the chevron.
+
+### 5.2 Gallery card
+Image tile (icon placeholder until product images exist), name, meta line, pill, Buy button when allowed. Two columns; one column at large Dynamic Type.
+
+### 5.3 Pills (shoppers and members only)
+
+| Item state | Pill | Row style |
+|---|---|---|
+| Available | none | normal |
+| Partly bought | outlined: "n of m bought" | normal, Buy button stays |
+| Bought by you | green tint, check: "Bought by you" | normal |
+| Bought by someone else | neutral, check: "Already bought" | dimmed name, no strikethrough |
+| Surprise | dashed outline, sparkle: "Surprise" (shown alongside the state pill) | normal |
+| Wrapped | cocoa tint, gift icon: "Wrapped" | normal |
+| Gifted | gold fill behind dark text, check: "Gifted" | normal |
+
+Wrapped and Gifted are reserved: version 1 never sets them, but the rows are designed. Pill text is always `text`; the tint carries the colour. Recipients and viewers get no pills at all.
+
+### 5.4 Priority
+Three-bar glyph in the person's hue plus the word (High, Medium, Low). The map from the API's priority (1 highest to 10 lowest) is provisional: 1 to 3 High, 4 to 7 Medium, 8 to 10 Low. Brian to supply the real map (section 12).
+
+## 6. List actions menu
+
+A sheet, "List actions", rows shown by flag:
+
+| Row | Shown when | Notes |
+|---|---|---|
+| Edit list | `editList` | Opens the Edit list form (Forms spec) |
+| Members | `members`, or you can see the member count | Opens the Members sheet (section 9) |
+| Purchases on this list | you can buy on this list | **New, not in the prototype.** Opens Purchases filtered to this list (design language, section 6). Needs drawing before build |
+| Archive list | `editList` and the list is not archived | Destructive style. Opens the destructive confirmation sheet (Forms spec) naming the list and saying it cannot be restored: the server has no restore (L16) |
+| Leave list | not `editList` and not the recipient | Destructive style. Confirmation sheet |
+
+There is no Restore on an archived list. Archiving, previously a swipe on the Dashboard, is done only here.
+
+## 7. States
+
+| State | Behaviour |
+|---|---|
+| Loading | Header skeleton (title block, sentence), three skeleton groups. VoiceOver: busy. Reduce Motion: static |
+| Empty, can add | Tinted gift tile, "No items yet", "Add the first item to NAME's list.", primary button "Add the first item" ("Add a surprise gift" for `offAdd`) |
+| Empty, recipient | "Start your list" sentence; empty card "No items yet" with "Add things you'd like to receive." and the add button |
+| Empty, cannot add | "Nothing here yet", "Items will show up here when someone adds them." No button |
+| Stale | Banner with Retry; content stays; Retry refreshes and shows "Updated just now" |
+| Archived | Chip "Archived", no plus, no Buy buttons, no add button in the empty state, read-only. Items still open to Item detail |
+| Error with no cache | Standard error card with retry (design language 5.12) |
+
+## 8. Record purchase (quick path from the Buy button)
+
+A sheet over the list, so a purchase can be recorded in the store without opening the item. The fuller purchase form (store, order number, tracking, notes, edit) belongs to Item detail and the Forms spec; this sheet is the short path and must produce the same purchase.
+
+- Header "Record purchase", the item (thumbnail, name, "Expected $P" or "Wanted n · k still open").
+- Card: Quantity stepper (minimum 1, announced live), Total cost field (decimal keyboard, "$" prefix), and a disclosure "Store, order number and notes" that reveals optional Store name, Confirmation number, Tracking number, Notes.
+- Primary button at the bottom. Disabled until a positive cost is entered, and says "Enter the total cost" while disabled, "Record purchase" when ready. Cancel is a secondary text button.
+- If the quantity is above what is still open, a note says "That's more than the k still open. You can still record it." and it is allowed.
+- **Budget check:** if the limit exists, the list is a current-year list and spend plus this cost exceeds the limit, the primary button leads to a second step instead of recording: title "Check your budget", alert panel "This puts you $X over budget for NAME", "The limit is $L. You've spent $S so far and this purchase is $C.", primary "Record anyway" (cranberry), secondary "Change the amount".
+- On success: the sheet closes, the item and header update in place (bought count, by you, spent, pill, group), scroll position is kept, and a toast says "Purchase recorded". Errors are shown in the sheet with the standard banner, never a toast.
+
+## 9. Members sheet
+
+Title "Members", subtitle the list title. A card of rows, each with the person's avatar in their hue, the name and the role (Owner, Co-owner, Member).
+- Owner row, Co-owner row, then members.
+- The owner (and any user who can edit) sees a "Remove" button on the co-owner row, labelled "Remove NAME as co-owner". A co-owner viewing the sheet sees no Remove button and the note "Only the owner can remove a co-owner."
+- "Add a member" primary button for users who can edit; "Close" secondary.
+- Viewers do not get this sheet.
+
+Removing a co-owner and adding a member are Forms and Members flows; this sheet only reaches them.
+
+## 10. Accessibility
+
+- The header sentence (headline, supporting line, tone chip) is one VoiceOver element.
+- Each item row or card is one element whose label is "NAME. PRIORITY priority. PRICE." followed, for shoppers and members, by "Surprise." when it is one and the state words ("Available", "n of m bought", "Bought by you", "Already bought", "Wrapped", "Gifted"). Recipients and viewers get no state words.
+- The Buy button is a separate element: "Record purchase of NAME".
+- Group headers are headings. The item view switch is a labelled group of three buttons with a pressed state.
+- Targets at least 44pt; rows at least 64pt. Dynamic Type to the largest accessibility size without truncation: cells reflow, gallery drops to one column.
+- Status is words plus icon; no state is colour only, including the surprise pill (dashed outline, sparkle and the word).
+
+## 11. Test scenarios
+
+Lanes as in the Dashboard spec: **Mock** (existing mock mode, no server), **Fixture** (named scenario fed to the mock stores), **E2E** (real E2E instance, seeded persona read-only or throwaway user). The first lane listed is the default. The foundation package decides the final lane for each.
+
+| ID | Prototype scenario | Given | Then | Lane |
+|---|---|---|---|---|
+| LST-1 | shopper | Owner who is not the recipient, mixed item states | Three groups in order; rule 10 sentence names the top-priority open item; three cells; pills and Buy buttons | Mock or E2E |
+| LST-2 | near | Spend 90% or more of the limit, current year | Warn chip and cell; rule 9 sentence | Fixture |
+| LST-3 | over | Spend over the limit, current year | Alert chip, rule 6 sentence; third cell OVER BY | Fixture |
+| LST-4 | done | Everything bought | Calm chip "All bought"; no STILL TO BUY group; no Buy buttons | Fixture |
+| LST-5 | co-owner | Co-owner of someone else's list | Meta line "Owned by NAME"; Members sheet has no Remove and shows the owner-only note | Fixture |
+| LST-6 | member | Family member | Plus says "Add a surprise gift"; no Edit list in the menu | Fixture |
+| LST-7 | recipient | Blind recipient | Flat YOUR ITEMS list; no pills, cells, counts or Buy buttons; accessibility tree has no state words | Mock or E2E |
+| LST-8 | viewer | Read-only follower | Flat ITEMS list; no plus, no menu actions; rule 3 sentence | Fixture |
+| LST-9 | archived | Archived list | Chip "Archived"; no plus or Buy; no Restore in the menu; no limit state | Fixture |
+| LST-10 | empty | Empty list, can add | "No items yet" card with "Add the first item" | Mock |
+| LST-11 | empty recipient | Empty list, recipient | "Start your list" sentence; empty card | Mock |
+| LST-12 | states | One of every item state | Each pill and row style renders; Wrapped and Gifted included | Fixture |
+| LST-13 | stale | Refresh fails with cached data | Banner with Retry; data kept; Retry clears it | Fixture |
+| LST-14 | loading | Request held | Skeletons; busy label; then content | Fixture |
+| LST-15 | item view | Detailed view | Switch to Compact then Gallery; choice persists after relaunch; scroll kept | Mock |
+| LST-16 | buy | Open item, shopper | Buy opens the sheet; button disabled with "Enter the total cost" until a cost is typed; recording updates cells, pill, group and shows "Purchase recorded" | Mock; E2E (lane B) for the real purchase |
+| LST-17 | buy over budget | Cost would exceed the limit | Second step "Check your budget" with "Record anyway" and "Change the amount"; "Change the amount" returns to the form with values kept | Fixture |
+| LST-18 | buy partial | Quantity 2 of 3 | Pill "2 of 3 bought", Buy button remains, item stays in STILL TO BUY | Mock |
+| LST-19 | menu by flag | Each of shopper, member, co-owner, viewer | Menu rows match section 6 | Fixture |
+| LST-20 | archive | Owner opens Archive list | Destructive sheet names the list and says it cannot be restored; cancel changes nothing | Fixture |
+| LST-21 | privacy | Recipient and viewer lists | No purchase state, spend, who bought or surprise text anywhere in the accessibility tree; no empty slot hints | Mock or E2E |
+| LST-22 | priority | Items with priorities 1, 4, 8 | High, Medium, Low words and matching bars; sort order High first | Mock |
+| LST-23 | large text | Largest Dynamic Type, light and dark | Cells reflow; gallery one column; no truncation; accessibility audit passes | Fixture |
+| LST-24 | older year | Archived or past-year list with a limit | No Over budget or Near limit; spend cell without limit | Fixture |
+
+Component snapshots (shared parts used here): item row (Detailed, Compact), gallery card, each pill, stat cell (normal, warn, alert), group header, banner, members row.
+
+## 12. Open questions and data asks
+
+1. **Flag names.** Confirm the API flags behind `gift`, `add`, `offAdd`, `offSee`, `members` and `coOwner`, and whether any must be derived on the client.
+2. **Per-item "mine".** The BY YOU cell and "Bought by you" need per-item purchase counts for the caller. Per-purchase `wrapped` in the list response is already an open ask.
+3. **Item permissions on archived lists.** `canEdit` and `canDelete` should be false on archived lists (already an ask).
+4. **Priority map.** Brian to supply the real words for priority 1 to 10.
+5. **Product images** for the Gallery view and thumbnails; until then an icon placeholder.
+6. **Menu row "Purchases on this list"** is new; it needs drawing in the prototype before the build.
+7. **Surprise colour.** The prototype uses the Violet hue for the Surprise group label and pill. Violet is also the eighth person hue, so under the design language usage rule the surprise colour is now its own token with Violet's value (see design language 3.3); it is always shown with a dashed outline, the sparkle and the word.
+8. **Sort order.** Priority then name is assumed. Confirm it should not also take the item's added date into account.
+9. **Over-limit rule on older-year lists** follows the Dashboard year rule (no limit state). Confirm.
+10. **Archive confirmation copy** and the Leave list confirmation are in the Forms spec; this spec only names them.
+11. **Prototype hue chips.** The prototype's person-colour picker has nine entries (brand green plus eight) named Blue, Cocoa, Teal, Plum, Moss, Indigo, Slate, Orchid. In the design language, Moss is Olive and Orchid is Violet. The picker is a design tool, not an app feature.
+
+## 13. Identifiers (for tests)
+
+`list.header`, `list.back`, `list.menu`, `list.add`, `list.title`, `list.meta`, `list.chip`, `list.sentence`, `list.stat.bought`, `list.stat.byYou`, `list.stat.spent`, `list.banner.stale`, `list.banner.retry`, `list.itemView.detailed`, `list.itemView.compact`, `list.itemView.gallery`, `list.group.open`, `list.group.bought`, `list.group.surprises`, `list.group.items`, `list.item.<itemId>`, `list.item.<itemId>.pill`, `list.item.<itemId>.buy`, `list.empty`, `list.empty.add`, `menu.edit`, `menu.members`, `menu.purchases`, `menu.archive`, `menu.leave`, `members.row.<personId>`, `members.remove`, `members.add`, `buy.sheet`, `buy.quantity`, `buy.cost`, `buy.more`, `buy.submit`, `buy.cancel`, `buy.warn.confirm`, `buy.warn.change`.
+
+## 14. Icons (SF Symbols, to verify in the SF Symbols app)
+
+back `chevron.left`; menu `ellipsis`; add `plus`; gift `gift`; surprise `sparkles`; check `checkmark`; calm `checkmark.circle`; alert `exclamationmark.circle`; warn `exclamationmark.triangle`; archived `clock`; buy and Record purchase `cart` (the prototype's bag; `bag` is the alternative); spent `wallet.bifold`; by you `person`; members `person.2`; edit `pencil`; archive `archivebox`; leave `rectangle.portrait.and.arrow.right`; purchases link `bag`; item views: Detailed `list.bullet.rectangle`, Compact `list.bullet`, Gallery `square.grid.2x2`; snowflake motif `snowflake`; chevron `chevron.right`; stepper `minus` and `plus`. **No SF Symbol match:** the three-bar priority glyph (draw as three capsules in SwiftUI; it must scale with Dynamic Type and carry the word beside it).

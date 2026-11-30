@@ -1,6 +1,6 @@
 # Christmas Tracker iOS: design language
 
-Status: draft v2 from the design chat, 2026-11-29 (v1 was 2026-11-26). Changes in v2: person hues checked and given a usage rule and a client-side assignment rule (section 3.2); three stat cells instead of four (5.1, 5.2); chart toggle placement (5.11); the person-hue API ask removed (section 10). Source of truth for values is the published prototypes (see the end). Where this doc and a prototype disagree, tell the design chat; one of them is wrong.
+Status: draft v2.1 from the design chat, 2026-11-29 (v1 was 2026-11-26); v2.1 adds the m-surprise metric token (3.3) after the List detail spec found the Surprise pill using the Violet person hue as a status colour. Changes in v2: person hues checked and given a usage rule and a client-side assignment rule (section 3.2); three stat cells instead of four (5.1, 5.2); chart toggle placement (5.11); the person-hue API ask removed (section 10). Source of truth for values is the published prototypes (see the end). Where this doc and a prototype disagree, tell the design chat; one of them is wrong.
 
 Per-screen specs refer to this doc and do not repeat it. Nothing here changes the API or the capability model.
 
@@ -81,7 +81,7 @@ The hues avoid red and gold on purpose, because those carry budget meaning.
 
 **Assignment (client-side, no API).** The first time the app sees a person id it gives that person the next unused hue in the assignment order, and saves the choice on the device against the person id. A person keeps their hue across lists, years and sessions on that device. With more than eight people the order starts again at the first hue. The saved choices are cleared at sign out. Two devices (or the web) can show different hues for the same person; the initial and the name are always shown next to a hue, so this is cosmetic. The order puts the five most distinct hues first, because most families have three to five recipients. Plum and Violet, and Indigo and Violet, are the closest pairs (in dark mode too close to separate by hue alone) and only meet in a family of seven or eight.
 
-**Usage rule (keeps identity apart from meaning).** Four hues are the same hex as metric colours: Blue is Spent, Plum is Budget, Cocoa is Wrapped, Teal is In transit. That is accepted, and kept safe by this rule:
+**Usage rule (keeps identity apart from meaning).** Five hues are the same hex as metric colours: Blue is Spent, Plum is Budget, Cocoa is Wrapped, Teal is In transit, Violet is Surprise. Violet is last in the assignment order, so it only appears on a person in a family of eight. That is accepted, and kept safe by this rule:
 - Person hues appear only on avatar tiles, on bars and chart slices that sit beside the person's name, and on the person's own icon tile. They never colour a number or a status.
 - Metric colours appear only on numbers, stat cells, icons and pills that carry their own label ("Spent", "Budget", "Wrapped"). They never colour a person.
 - A person hue and a metric colour never share one component. On Stats, the share bar and the "who you spent on" list use hues; the SPENT figure above them uses the metric colour and its label.
@@ -100,6 +100,7 @@ Contrast, checked 2026-11-29: every hue as the initial on its 16% tint is at lea
 | m-budget | #6D3A6E | #C998CA | Budget |
 | m-wrap | #7A5230 | #D3AE98 | Wrapped (cocoa) |
 | m-route | #1F6F78 | #6CC3CB | Shipping, in transit |
+| m-surprise | #7D4FA0 | #C2A0E0 | Surprise (hidden from the recipient); always with a dashed outline, a sparkle and the word |
 
 ### 3.4 Contrast rules (all checked live in the prototypes)
 
