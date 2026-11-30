@@ -26,6 +26,17 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         }
     }
 
+    /// The same lists with their years taken from `currentYear` (archived: the year before), so the
+    /// lists line up with `makeBudgetStore(currentYear:)` on any date.
+    @MainActor
+    func makeListRepository(currentYear: Int) -> MockListRepository {
+        switch self {
+        case .standard, .budgetNearLimit: MockListRepository(currentYear: currentYear)
+        case .allListScenarios: MockListRepository(includeAllScenarios: true, currentYear: currentYear)
+        case .emptyLists: MockListRepository(withMockData: false, currentYear: currentYear)
+        }
+    }
+
     @MainActor
     func makeItemRepository(
         capabilities: @escaping @Sendable (_ listId: String) -> ListCapabilities = { _ in

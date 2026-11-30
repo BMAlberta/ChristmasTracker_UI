@@ -28,11 +28,17 @@ actor MockListRepository: ListRepository {
     ///   - withMockData: seed the repository with the three default lists.
     ///   - includeAllScenarios: seed with every privacy scenario (adds viewer-role member,
     ///     public non-member, blind co-owner and an archived list). Used by previews.
-    init(withMockData: Bool = true, includeAllScenarios: Bool = false) {
+    ///   - currentYear: when given, every non-archived seed list takes this year and archived ones the
+    ///     year before, so the dashboard's current-year rule holds on any date. nil keeps the fixed
+    ///     seed years (2026, archived 2025).
+    init(withMockData: Bool = true, includeAllScenarios: Bool = false, currentYear: Int? = nil) {
         if includeAllScenarios {
             lists = MockListData.allScenarios
         } else if withMockData {
             lists = MockListData.allLists
+        }
+        if let currentYear {
+            lists = lists.map { $0.settingYear($0.status == .archived ? currentYear - 1 : currentYear) }
         }
         if !lists.isEmpty {
             children = [MockListData.seedChild]
@@ -326,6 +332,16 @@ nonisolated private extension ListDetail {
         return rebuilt(
             coOwner: coOwner, memberCount: memberCount, members: members,
             status: .archived, capabilities: flags
+        )
+    }
+
+    func settingYear(_ year: Int) -> ListDetail {
+        ListDetail(
+            id: id, name: name, theme: theme, year: year, visibility: visibility, status: status,
+            recipient: recipient, owner: owner, coOwner: coOwner, myRole: myRole,
+            capabilities: capabilities, memberCount: memberCount, itemCount: itemCount,
+            purchasedCount: purchasedCount, createdAt: createdAt, updatedAt: updatedAt,
+            members: members
         )
     }
 
