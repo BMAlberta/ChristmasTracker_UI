@@ -10,8 +10,9 @@
 //  - `dashboard.sentence` is one element; its label holds the headline, the supporting line and the
 //    chip words ("Near limit", "Over budget").
 //  - `dashboard.stat*` are one element each; their label holds the label words, the value and the sub line.
-//  - `dashboard.pill`: label is the full phrase; VALUE is "soon" when the pill is gold (7 days or fewer
-//    and Christmas Day), otherwise empty. (The spec leaves the marker open; this is the test-writer's choice.)
+//  - The pill: label is the full phrase. The normal pill has identifier `dashboard.pill`; the emphasized
+//    (gold) pill, at 7 days or fewer and on Christmas Day, has identifier `dashboard.pillSoon`. There is no
+//    accessibility value convention. `home.pill` finds either; `home.isPillSoon` tells them apart.
 //
 
 import XCTest
@@ -79,15 +80,36 @@ final class DashboardHeaderUITests: DashboardUITestCase {
         XCTAssertTrue(tommyTag.exists, "Tommy's list has no tag")
         XCTAssertEqual(tommyTag.label, "Near limit")
         XCTAssertFalse(home.tag(id: "mock-list-member").exists, "Jordan's list must have no tag")
+
+        // Contract: the tag is its own element (a sibling of the card, not inside it), and the card's
+        // label is "NAME. TITLE." with no tag text.
+        let card = home.card(id: "mock-list-child")
+        XCTAssertTrue(card.exists)
+        XCTAssertFalse(
+            card.descendants(matching: .any)[UITestIdentifiers.Dashboard.tag(id: "mock-list-child")].exists,
+            "the tag is inside the card element; it must be a sibling"
+        )
+        XCTAssertFalse(card.label.contains("Near limit"), "the card label carries the tag text: \(card.label)")
     }
 
     @MainActor
     func testDSH3_near_noSearchFilterOrSwipeActionOnTheScreen() throws {
         let home = launchDashboard(fixture: "dashNear")
+        // The OLD screen's elements are gone. The check is on the old identifiers and on the kinds of
+        // control, not on "no segmented control at all": S5 adds a native segmented view switch, which
+        // must not make this test fail.
         XCTAssertEqual(home.app.searchFields.count, 0, "a search field exists on the dashboard")
         let filter = home.app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "filter"))
         XCTAssertEqual(filter.count, 0, "a filter control exists on the dashboard")
-        XCTAssertEqual(home.app.segmentedControls.count, 0, "a segmented picker exists on the dashboard")
+        let filterMenus = home.app.menuButtons.matching(NSPredicate(format: "label CONTAINS[c] %@", "filter"))
+        XCTAssertEqual(filterMenus.count, 0, "a filter menu exists on the dashboard")
+        let retired = home.app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ OR identifier BEGINSWITH %@ OR identifier == %@",
+            UITestIdentifiers.Dashboard.Retired.segmentPicker,
+            UITestIdentifiers.Dashboard.Retired.listRowPrefix,
+            UITestIdentifiers.Dashboard.Retired.newListButton
+        ))
+        XCTAssertEqual(retired.count, 0, "an element of the old dashboard (segment picker, list row, old plus) exists")
 
         // A swipe from the right on a card must not reveal an Archive or Delete action. The action
         // would appear without delay (animations are off), so the check right after the swipe is fair.
@@ -130,9 +152,10 @@ final class DashboardHeaderUITests: DashboardUITestCase {
     @MainActor
     func testDSH5_week_pillIsGoldWithinSevenDays() throws {
         let home = launchDashboard(fixture: "standard", now: "2031-12-20")
-        XCTAssertTrue(home.pill.exists, "dashboard.pill is missing on 20 December")
+        XCTAssertTrue(home.pill.exists, "no pill on 20 December")
         XCTAssertEqual(home.pill.label, "5 days to Christmas")
-        XCTAssertEqual(DashboardHomeScreen.value(of: home.pill), UITestIdentifiers.Dashboard.pillSoonValue)
+        XCTAssertTrue(home.isPillSoon, "the pill is not the emphasized one (dashboard.pillSoon) within 7 days")
+        XCTAssertFalse(home.pillNormal.exists, "the normal pill (dashboard.pill) is shown together with the emphasized one")
     }
 
     @MainActor
@@ -142,13 +165,15 @@ final class DashboardHeaderUITests: DashboardUITestCase {
         let home = launchDashboard(fixture: "standard", now: "\(Self.pinnedYear)-10-01")
         XCTAssertTrue(home.pill.exists, "no pill on 1 October")
         XCTAssertEqual(home.pill.label, "\(days) days to Christmas")
-        XCTAssertEqual(DashboardHomeScreen.value(of: home.pill), "")
+        XCTAssertFalse(home.isPillSoon, "the pill is emphasized more than 7 days before Christmas")
+        XCTAssertTrue(home.pillNormal.exists, "the normal pill uses the identifier dashboard.pill")
     }
 
     @MainActor
     func testDSH18_pillDates_noPillOn30September() throws {
         let home = launchDashboard(fixture: "standard", now: "\(Self.pinnedYear)-09-30")
         XCTAssertFalse(home.pill.exists, "a pill is shown on 30 September")
+        XCTAssertFalse(home.isPillSoon)
     }
 
     @MainActor
@@ -156,7 +181,7 @@ final class DashboardHeaderUITests: DashboardUITestCase {
         let home = launchDashboard(fixture: "standard", now: "\(Self.pinnedYear)-12-25")
         XCTAssertTrue(home.pill.exists, "no pill on 25 December")
         XCTAssertEqual(home.pill.label, "Merry Christmas")
-        XCTAssertEqual(DashboardHomeScreen.value(of: home.pill), UITestIdentifiers.Dashboard.pillSoonValue)
+        XCTAssertTrue(home.isPillSoon, "the Christmas Day pill is not the emphasized one (dashboard.pillSoon)")
     }
 
     @MainActor

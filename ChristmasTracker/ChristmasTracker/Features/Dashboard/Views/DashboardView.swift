@@ -4,356 +4,253 @@
 //
 //  Created by Brian Alberta on 2/3/26.
 //
+//  DSH1-S4 / spec 01: the dashboard (Lists tab). DashboardView builds its screen model once from the
+//  environment services; DashboardScreenView renders the model's state and sends two events: `start()`
+//  once when it appears, and `refresh()` (pull to refresh and the banner's Retry). Only Detailed cards
+//  are drawn in this story; the view switch is S5. There is no search, filter or swipe action: archiving
+//  a list is done from List detail.
+//
 
 import SwiftUI
 
 struct DashboardView: View {
     @Environment(\.listService) private var listService
+    @Environment(\.statsService) private var statsService
+    @Environment(\.authenticationService) private var authentication
+    @Environment(\.dateProvider) private var dateProvider
+    @Environment(\.personHueAssigner) private var hueAssigner
+
+    // The environment is not readable in init, so the model is built once, in `.task`, never in `body`.
+    @State private var model: DashboardScreenModel?
     @State private var selectedListId: String?
     @State private var showCreateSheet = false
-    @State private var archiveDialog = ConfirmationPresentation<String>.idle
-    @State private var segment = ListSegment.active
-    @State private var searchText = ""
-    @State private var dismissed = DismissedLoads()
-    @State private var archiveFailure: ListError?
-    @State private var archiveRetryListId: String?
+    @State private var showArchived = false
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: AppSpacing.sm) {
-                segmentPicker
-                banners
-                content
+            Group {
+                if let model {
+                    DashboardScreenView(
+                        model: model,
+                        onOpenList: { selectedListId = $0 },
+                        onCreate: { showCreateSheet = true },
+                        onOpenArchived: { showArchived = true }
+                    )
+                } else {
+                    Color.clear
+                        .accessibilityIdentifier("dashboard.root")
+                        .task { buildModelOnce() }
+                }
             }
             .background(Color.backgroundPrimaryColor)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("dashboard.root")
-                .navigationTitle("Dashboard")
-                .navigationDestination(item: $selectedListId) { listId in
-                    ListDetailView(listId: listId)
-                }
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        filterMenu
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            openCreate()
-                        } label: {
-                            Image(systemName: "plus")
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .accessibilityLabel("New list")
-                        .accessibilityIdentifier("dashboard.newListButton")
-                    }
-                }
-                .searchable(text: $searchText, prompt: "Search lists")
-                .refreshable {
-                    dismissed.reset()
-                    await listService.refreshLists(reason: .pull)
-                }
-                .sheet(isPresented: $showCreateSheet) {
-                    CreateListView()
-                }
-                .task {
-                    if listService.lists.isEmpty {
-                        dismissed.reset()
-                        await listService.loadLists(reason: .appear)
-                    }
-                }
-                .onChange(of: listService.lists.map(\.id)) {
-                    archiveDialog = archiveDialog.targetsChanged(existing: Set(segmentState.lists.map(\.id)))
-                }
-                .onChange(of: listService.sessionGeneration) {
-                    archiveDialog = archiveDialog.reset()
-                }
-                .onDisappear {
-                    archiveDialog = archiveDialog.reset()
-                    listService.clearListsLoadFailure()
-                    dismissed.reset()
-                    archiveFailure = nil
-                    archiveRetryListId = nil
-                }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $selectedListId) { listId in
+                ListDetailView(listId: listId)
+            }
+            .navigationDestination(isPresented: $showArchived) {
+                ArchivedListsView()
+            }
+            .sheet(isPresented: $showCreateSheet) {
+                CreateListView()
+            }
         }
     }
 
-    // MARK: - Content
-
-    @ViewBuilder
-    private var content: some View {
-        if listService.isLoadingLists && listService.lists.isEmpty {
-            loadingView
-        } else if let fullError = loadPresentation.fullError, listService.lists.isEmpty {
-            InlineErrorBanner(
-                state: LoadBannerPresentation.state(for: fullError, dismissible: false),
-                onTryAgain: { retryLoad() }
-            )
-            .padding(EdgeInsets.appScreenPadding)
-            .frame(maxHeight: .infinity, alignment: .center)
-        } else if segmentState.lists.isEmpty {
-            emptyStateView
-        } else {
-            listsView
-        }
-    }
-
-    /// The lists of the selected segment. The search is applied first, then the segment.
-    private var segmentState: ListSegmentState {
-        ListSegmentState(segment: segment, lists: searchedLists, isSearching: !searchText.isEmpty)
-    }
-
-    private var searchedLists: [GiftList] {
-        let filtered = listService.filteredLists
-        guard !searchText.isEmpty else { return filtered }
-        return filtered.filter { list in
-            list.name.localizedCaseInsensitiveContains(searchText) ||
-            list.recipientName.localizedCaseInsensitiveContains(searchText) ||
-            (list.theme?.localizedCaseInsensitiveContains(searchText) ?? false)
-        }
-    }
-
-    /// What the lists load failure shows: the pure state decides, the view renders it.
-    private var loadPresentation: ScreenLoadPresentation {
-        DashboardLoadState.make(
-            hasCachedLists: !listService.lists.isEmpty,
-            listsFailure: listService.listsLoadFailure,
-            archiveFailure: archiveFailure,
-            dismissed: dismissed
+    private func buildModelOnce() {
+        guard model == nil else { return }
+        model = DashboardScreenModel(
+            listService: listService,
+            statsService: statsService,
+            authentication: authentication,
+            dateProvider: dateProvider,
+            hueAssigner: hueAssigner,
+            currencyCode: "USD",
+            locale: .current
         )
-    }
-
-    /// The load banners and the archive failure, above the lists.
-    @ViewBuilder
-    private var banners: some View {
-        let loadBanners = loadPresentation.banners
-        let archiveBanner = archiveFailure.flatMap { MutationBanner.state(for: $0) }
-        if !loadBanners.isEmpty || archiveBanner != nil {
-            VStack(spacing: AppSpacing.sm) {
-                ForEach(Array(loadBanners.enumerated()), id: \.offset) { _, banner in
-                    InlineErrorBanner(
-                        state: LoadBannerPresentation.state(for: banner),
-                        onTryAgain: { retryLoad() },
-                        onDismiss: { dismissed.dismiss(banner.retryTargets) }
-                    )
-                }
-                if let archiveBanner {
-                    InlineErrorBanner(
-                        state: archiveBanner,
-                        onTryAgain: { retryArchive() },
-                        onDismiss: { clearArchiveFailure() }
-                    )
-                }
-            }
-            .padding(.horizontal, AppSpacing.lg)
-        }
-    }
-
-    /// Try Again repeats the lists load as a forced fetch.
-    private func retryLoad() {
-        dismissed.reset()
-        Task { await listService.refreshLists() }
-    }
-
-    private func clearArchiveFailure() {
-        archiveFailure = nil
-        archiveRetryListId = nil
-    }
-
-    private func openCreate() {
-        showCreateSheet = true
-    }
-
-    private func confirmArchive(listId: String) {
-        let result = archiveDialog.confirmed(listId)
-        archiveDialog = result.presentation
-        if let confirmedId = result.run {
-            archive(listId: confirmedId)
-        }
-    }
-
-    private func retryArchive() {
-        guard let listId = archiveRetryListId else { return }
-        archive(listId: listId)
-    }
-
-    private func archive(listId: String) {
-        clearArchiveFailure()
-        Task {
-            // The service throws the failure; the dashboard keeps it in local state for the banner.
-            do {
-                try await listService.deleteList(id: listId)
-            } catch is CancellationError {
-                return
-            } catch let failure as ListError {
-                archiveFailure = failure
-                archiveRetryListId = listId
-            } catch {
-                archiveFailure = .server
-                archiveRetryListId = listId
-            }
-        }
-    }
-
-    // MARK: - Subviews
-
-    private var segmentPicker: some View {
-        Picker("Lists", selection: $segment) {
-            ForEach(ListSegment.allCases, id: \.self) { segment in
-                Text(segment.title).tag(segment)
-            }
-        }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, AppSpacing.lg)
-        .accessibilityIdentifier("dashboard.segmentPicker")
-    }
-
-    private var filterMenu: some View {
-        let binding = Binding(
-            get: { listService.currentFilter },
-            set: { listService.currentFilter = $0 }
-        )
-
-        return Menu {
-            Picker("Filter", selection: binding) {
-                Label("All Lists", systemImage: "list.bullet")
-                    .tag(ListService.FilterType.all)
-
-                Label("My Lists", systemImage: "person.fill")
-                    .tag(ListService.FilterType.owned)
-
-                Label("Shared With Me", systemImage: "person.2.fill")
-                    .tag(ListService.FilterType.shared)
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            Image(systemName: "line.3.horizontal.decrease.circle")
-                .frame(minWidth: 44, minHeight: 44)
-        }
-        .accessibilityLabel("Filter lists")
-    }
-
-    private var loadingView: some View {
-        ScrollView {
-            LazyVStack(spacing: AppSpacing.lg) {
-                ForEach(0..<3, id: \.self) { _ in
-                    SkeletonListCard()
-                }
-            }
-            .padding(EdgeInsets.appScreenPadding)
-        }
-    }
-
-    @ViewBuilder
-    private var emptyStateView: some View {
-        let state = segmentState
-        if searchText.isEmpty {
-            if state.showsCreateAction {
-                EmptyStateView(
-                    icon: "gift.fill",
-                    title: state.emptyTitle,
-                    message: state.emptyMessage,
-                    actionTitle: "Create List"
-                ) {
-                    openCreate()
-                }
-            } else {
-                EmptyStateView(icon: "archivebox", title: state.emptyTitle, message: state.emptyMessage)
-            }
-        } else {
-            EmptyStateView(icon: "magnifyingglass", title: state.emptyTitle, message: state.emptyMessage)
-        }
-    }
-
-    private var listsView: some View {
-        List {
-            if let lastUpdated = listService.lastUpdated {
-                lastUpdatedView(date: lastUpdated)
-                    .dashboardRow()
-            }
-            ForEach(segmentState.lists) { list in
-                row(for: list)
-                    .dashboardRow()
-            }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-    }
-
-    private func row(for list: GiftList) -> some View {
-        let state = ListRowState(list: list)
-        return Button {
-            selectedListId = list.id
-        } label: {
-            rowLabel(state: state)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(AccessibilityID.make("dashboard.listRow", id: list.id))
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            if state.showsDeleteAction {
-                Button(role: .destructive) {
-                    archiveDialog = archiveDialog.requesting(list.id)
-                } label: {
-                    Label("Archive", systemImage: "archivebox")
-                }
-                .destructiveTint()
-            }
-        }
-        // Attached to the row's own trigger, not to the stack or the list.
-        .confirmationDialog(
-            ListArchiveConfirmation.title,
-            isPresented: Binding(
-                get: { archiveDialog.isConfirming(list.id) },
-                set: { if !$0 { archiveDialog = archiveDialog.cancelled() } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button(ListArchiveConfirmation.confirmButtonTitle, role: .destructive) {
-                confirmArchive(listId: list.id)
-            }
-            .destructiveTint()
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text(ListArchiveConfirmation.message)
-        }
-    }
-
-    private func rowLabel(state: ListRowState) -> some View {
-        VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            if state.showsArchivedBadge {
-                // The row's accessibility label already says Archived.
-                ListArchivedBadgeView()
-                    .accessibilityHidden(true)
-            }
-            ListPreviewCard(state: state)
-        }
-    }
-
-    private func lastUpdatedView(date: Date) -> some View {
-        HStack {
-            Image(systemName: "clock.arrow.circlepath")
-                .font(.appCaption2)
-                .foregroundStyle(Color.textMutedColor)
-            Text("Updated \(date.timeAgoDisplay)")
-                .font(.appCaption2)
-                .foregroundStyle(Color.textMutedColor)
-            Spacer()
-        }
     }
 }
 
-private extension View {
-    /// Plain, card-like rows on the screen background.
-    func dashboardRow() -> some View {
-        self
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(
-                top: AppSpacing.sm,
-                leading: AppSpacing.lg,
-                bottom: AppSpacing.sm,
-                trailing: AppSpacing.lg
-            ))
+// MARK: - Screen
+
+private struct DashboardScreenView: View {
+    let model: DashboardScreenModel
+    let onOpenList: (String) -> Void
+    let onCreate: () -> Void
+    let onOpenArchived: () -> Void
+
+    @Environment(\.listService) private var listService
+    @Environment(\.statsService) private var statsService
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                stateContent
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dashboard.root")
+        .refreshable { await model.refresh() }
+        .task { await model.start() }
+        .onChange(of: listService.lists) { model.servicesDidChange() }
+        .onChange(of: statsService.statsByYear) { model.servicesDidChange() }
+    }
+
+    // MARK: States
+
+    @ViewBuilder
+    private var stateContent: some View {
+        switch model.state {
+        case .loading(let header):
+            DashboardHeaderView(header: header, onCreate: onCreate)
+            DashboardCardSkeletons()
+        case .content(let screen):
+            DashboardHeaderView(header: screen.header, onCreate: onCreate)
+            contentBody(screen)
+        case .empty(let header):
+            DashboardHeaderView(header: header, onCreate: onCreate)
+            emptyBody
+        case .error(let presentation):
+            errorBody(presentation)
+        }
+    }
+
+    private func contentBody(_ screen: DashboardScreenContent) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            if let banner = screen.banner {
+                InlineErrorBanner(
+                    state: DashboardLoadState.staleState(banner),
+                    onRetry: { Task { await model.refresh() } },
+                    messageIdentifier: "dashboard.bannerStale",
+                    retryIdentifier: "dashboard.bannerRetry"
+                )
+            }
+            if let note = screen.updatedNote {
+                Text(note)
+                    .appText(.secondary)
+                    .foregroundStyle(Color.textMutedColor)
+                    .accessibilityIdentifier("dashboard.updatedNote")
+            }
+            ForEach(screen.content.sections) { section in
+                sectionView(section)
+            }
+            if screen.content.archivedCount > 0 {
+                archivedLink(count: screen.content.archivedCount)
+                    .padding(.top, AppSpacing.sectionTop)
+            }
+        }
+        .padding(.horizontal, AppSpacing.lg)
+        .padding(.top, AppSpacing.lg)
+        .padding(.bottom, AppSpacing.xl)
+    }
+
+    private func sectionView(_ section: DashboardSection) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Text(section.kind.title)
+                .appText(.sectionLabel)
+                .foregroundStyle(Color.textMutedColor)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(section.kind.accessibilityIdentifier)
+                .padding(.top, AppSpacing.sectionTop)
+            ForEach(section.entries) { entry in
+                DashboardCardView(
+                    entry: entry,
+                    hue: section.kind == .own ? nil : model.hue(forPersonID: entry.personID),
+                    currencyCode: "USD",
+                    locale: .current,
+                    onOpen: { onOpenList(entry.id) }
+                )
+            }
+        }
+    }
+
+    private func archivedLink(count: Int) -> some View {
+        Button(action: onOpenArchived) {
+            HStack(spacing: AppSpacing.md) {
+                Text("Archived lists (\(count))")
+                    .appText(.rowTitle)
+                    .foregroundStyle(Color.textPrimaryColor)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: AppIcons.chevron)
+                    .appText(.pillTag)
+                    .foregroundStyle(Color.textMutedColor)
+            }
+            .frame(minHeight: AppSize.minRowHeight)
+            .appCard()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Archived lists (\(count))")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("dashboard.archived")
+    }
+
+    private var emptyBody: some View {
+        Button("Create a list", action: onCreate)
+            .buttonStyle(PrimaryButtonStyle())
+            .frame(maxWidth: .infinity)
+            .padding(AppSpacing.lg)
+            .padding(.top, AppSpacing.lg)
+            .accessibilityIdentifier("dashboard.emptyCreate")
+    }
+
+    private func errorBody(_ presentation: DashboardErrorPresentation) -> some View {
+        InlineErrorBanner(
+            state: DashboardLoadState.fullErrorState(message: presentation.message),
+            onTryAgain: { Task { await model.refresh() } }
+        )
+        .padding(EdgeInsets.appScreenPadding)
+        .accessibilityIdentifier("dashboard.error")
+    }
+}
+
+// MARK: - Loading cards
+
+/// Two skeleton cards in the shape of a Detailed card. Decorative: the header's skeleton says "loading".
+private struct DashboardCardSkeletons: View {
+    var body: some View {
+        VStack(spacing: AppSpacing.md) {
+            ForEach(0..<2, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: AppSpacing.md) {
+                    HStack(spacing: AppSpacing.md) {
+                        SkeletonView(width: AppSize.avatar, height: AppSize.avatar, cornerRadius: AppRadius.avatar)
+                        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                            SkeletonView(height: AppSpacing.lg, cornerRadius: AppRadius.pill)
+                            SkeletonView(height: AppSpacing.md, cornerRadius: AppRadius.pill)
+                        }
+                    }
+                    SkeletonView(height: AppSpacing.xxxl, cornerRadius: AppRadius.cell)
+                    SkeletonView(height: AppSpacing.sm, cornerRadius: AppRadius.pill)
+                }
+                .appCard()
+            }
+        }
+        .padding(.horizontal, AppSpacing.lg)
+        .padding(.top, AppSpacing.xl)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Section words
+
+private extension DashboardSectionKind {
+    var title: String {
+        switch self {
+        case .shopping: return "Shopping for"
+        case .done: return "Nothing left to buy"
+        case .own: return "Your list"
+        case .following: return "Following"
+        }
+    }
+
+    var accessibilityIdentifier: String {
+        switch self {
+        case .shopping: return "dashboard.sectionShopping"
+        case .done: return "dashboard.sectionDone"
+        case .own: return "dashboard.sectionOwn"
+        case .following: return "dashboard.sectionFollowing"
+        }
     }
 }
 
@@ -361,14 +258,6 @@ private extension View {
     DashboardView()
         .environment(\.listService, ListService(
             repository: MockListRepository(),
-            dataStore: ListDataStore()
-        ))
-}
-
-#Preview("With an archived list") {
-    DashboardView()
-        .environment(\.listService, ListService(
-            repository: MockListRepository(includeAllScenarios: true),
             dataStore: ListDataStore()
         ))
 }

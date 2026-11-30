@@ -12,7 +12,9 @@ struct SkeletonView: View {
     let height: CGFloat
     let cornerRadius: CGFloat
     @State private var isAnimating = false
-    
+    /// With Reduce Motion the block stays static (design language 5.12).
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     init(width: CGFloat? = nil, height: CGFloat = 20, cornerRadius: CGFloat = 4 ) {
         self.width = width
         self.height = height
@@ -23,7 +25,7 @@ struct SkeletonView: View {
             .fill(shimmerGradient)
             .frame(width: width, height: height)
             .task {
-                guard !isAnimating else { return }
+                guard !isAnimating, !reduceMotion else { return }
                 withAnimation(
                     .linear(duration: 1.5)
                     .repeatForever(autoreverses: false)

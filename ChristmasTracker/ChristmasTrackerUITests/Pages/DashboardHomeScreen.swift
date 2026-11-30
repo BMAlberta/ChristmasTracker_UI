@@ -2,8 +2,8 @@
 //  DashboardHomeScreen.swift
 //  ChristmasTrackerUITests
 //
-//  DSH1-S3: page helper for the REDESIGNED dashboard (spec 01). Added next to `DashboardScreen`, which
-//  keeps serving the old screen until S5. Elements are found only by accessibility identifier.
+//  DSH1-S3/S4: page helper for the dashboard (spec 01). It replaced the old `DashboardScreen` helper,
+//  which was deleted with the old screen. Elements are found only by accessibility identifier.
 //  Per-list elements are `dashboard.card.<id>` / `dashboard.row.<id>` (ONE accessibility element each:
 //  label "NAME. TITLE.", value with the numbers; own and following entries have no value) and
 //  `dashboard.tag.<id>` (the tag, label = its words).
@@ -27,7 +27,18 @@ struct DashboardHomeScreen {
 
     var root: XCUIElement { element(UITestIdentifiers.Dashboard.root) }
     var header: XCUIElement { element(UITestIdentifiers.Dashboard.header) }
-    var pill: XCUIElement { element(UITestIdentifiers.Dashboard.pill) }
+    /// The countdown pill, whichever form is shown: the normal `dashboard.pill` or the emphasized
+    /// (gold) `dashboard.pillSoon`.
+    var pill: XCUIElement {
+        let ids = [UITestIdentifiers.Dashboard.pill, UITestIdentifiers.Dashboard.pillSoon]
+        return app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", ids)).firstMatch
+    }
+    /// Only the normal pill (7 days or more before Christmas Eve).
+    var pillNormal: XCUIElement { element(UITestIdentifiers.Dashboard.pill) }
+    /// Only the emphasized (gold) pill.
+    var pillSoonElement: XCUIElement { element(UITestIdentifiers.Dashboard.pillSoon) }
+    /// True when the pill shown is the emphasized one.
+    var isPillSoon: Bool { pillSoonElement.exists }
     var newButton: XCUIElement { element(UITestIdentifiers.Dashboard.newButton) }
     var sentence: XCUIElement { element(UITestIdentifiers.Dashboard.sentence) }
     var statBought: XCUIElement { element(UITestIdentifiers.Dashboard.statBought) }
@@ -81,6 +92,19 @@ struct DashboardHomeScreen {
 
     static func hasDigitOrCurrency(_ text: String) -> Bool {
         text.contains { $0.isNumber || $0 == "$" }
+    }
+
+    /// Every element inside `entry` that looks like a progress bar: a progress indicator, an element
+    /// whose identifier mentions "progress" or "bar", or an image or other element whose label has the
+    /// WORD "bar" or "progress" (a word match, so a name like "Barbara" never counts). A card is one
+    /// accessibility element with its bar hidden, so this must be empty. It cannot prove the bar exists
+    /// visually (that is the screenshot's job); it proves nothing bar-like reaches the tree.
+    static func barLikeDescendants(of entry: XCUIElement) -> XCUIElementQuery {
+        let predicate = NSPredicate(
+            format: "elementType == %d OR identifier CONTAINS[c] %@ OR identifier CONTAINS[c] %@ OR label MATCHES[c] %@",
+            XCUIElement.ElementType.progressIndicator.rawValue, "progress", "bar", ".*\\b(bar|progress)\\b.*"
+        )
+        return entry.descendants(matching: .any).matching(predicate)
     }
 
     // MARK: Waiting and actions (events only, no sleeps)

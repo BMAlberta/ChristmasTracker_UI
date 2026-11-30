@@ -21,12 +21,15 @@ final class ResetStateUITests: XCTestCase {
         let login = LoginScreen(app: first)
         XCTAssertTrue(login.waitUntilVisible(), "The sign-in screen did not appear")
         login.signIn(email: "test@example.com", password: "Password123!")
-        XCTAssertTrue(DashboardScreen(app: first).waitUntilVisible(), "The lists screen did not appear after signing in")
+        XCTAssertTrue(
+            DashboardHomeScreen(app: first).root.waitForExistence(timeout: 15),
+            "The lists screen did not appear after signing in"
+        )
         first.terminate()
 
         // baseArguments include -uiTestResetState.
         let second = UITestLaunch.launchApp()
         XCTAssertTrue(LoginScreen(app: second).waitUntilVisible(), "The sign-in screen did not appear after a reset relaunch")
-        XCTAssertFalse(DashboardScreen(app: second).root.exists, "The lists screen is shown after a reset relaunch")
+        XCTAssertFalse(DashboardHomeScreen(app: second).root.exists, "The lists screen is shown after a reset relaunch")
     }
 }

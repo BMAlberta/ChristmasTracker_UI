@@ -21,26 +21,25 @@ enum UITestIdentifiers {
     }
 
     enum Dashboard {
-        /// NEW: a marker on the root container of the lists (dashboard) screen.
+        /// A marker on the root container of the lists (dashboard) screen.
         static let root = "dashboard.root"
-        /// Existing in DashboardView.
-        static let segmentPicker = "dashboard.segmentPicker"
-        /// UT2: the prefix of every list row identifier. DashboardView sets
-        /// `AccessibilityID.make("dashboard.listRow", id: list.id)` (`dashboard.listRow.<id>`) on each row.
-        static let listRowPrefix = "dashboard.listRow"
-        /// Existing in DashboardView.
-        static let newListButton = "dashboard.newListButton"
 
-        /// UT2: the identifier of the row of one list: `dashboard.listRow.<id>` (NEW in production).
-        static func listRow(id: String) -> String { "\(listRowPrefix).\(id)" }
+        /// The identifiers of the OLD dashboard (before DSH1-S4). They no longer exist in the app: the
+        /// only use left is the assertion that they are ABSENT (DSH-3). Never use them to find an element.
+        enum Retired {
+            static let segmentPicker = "dashboard.segmentPicker"
+            static let listRowPrefix = "dashboard.listRow"
+            static let newListButton = "dashboard.newListButton"
+        }
 
-        // MARK: DSH1-S3: the redesigned dashboard (spec 01 section 10). Set by the views in S4/S5.
+        // MARK: DSH1-S3/S4: the redesigned dashboard (spec 01 section 10). Set by the views in S4/S5.
 
         static let header = "dashboard.header"
-        /// The countdown pill. Label: the full phrase ("5 days to Christmas"). Accessibility VALUE:
-        /// "soon" when the pill is gold (7 days or fewer, and Christmas Day), otherwise empty.
+        /// The countdown pill. Label: the full phrase ("5 days to Christmas"). Two identifiers, no
+        /// accessibility value: the normal pill is `dashboard.pill`; the emphasized (gold) pill, used at
+        /// 7 days or fewer and on Christmas Day, is `dashboard.pillSoon`.
         static let pill = "dashboard.pill"
-        static let pillSoonValue = "soon"
+        static let pillSoon = "dashboard.pillSoon"
         static let newButton = "dashboard.new"
         /// One element: headline, supporting line and tone chip in its label.
         static let sentence = "dashboard.sentence"

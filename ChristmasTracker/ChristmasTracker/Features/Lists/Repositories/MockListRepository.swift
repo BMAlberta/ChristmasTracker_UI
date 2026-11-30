@@ -516,7 +516,7 @@ nonisolated enum MockListData {
 
     /// VIEWER-role member: no counts, no members, may leave.
     static let viewerMemberList = ListDetail(
-        id: "mock-list-viewer", name: "Viewer Sample List", theme: nil, year: 2026,
+        id: "mock-list-viewer", name: "Guest Sample List", theme: nil, year: 2026,
         visibility: .inviteOnly, status: .active, recipient: otherPerson, owner: otherOwner, coOwner: nil,
         myRole: .viewer, capabilities: viewerMemberCapabilities, memberCount: 4, itemCount: nil, purchasedCount: nil,
         createdAt: created, updatedAt: updated, members: nil

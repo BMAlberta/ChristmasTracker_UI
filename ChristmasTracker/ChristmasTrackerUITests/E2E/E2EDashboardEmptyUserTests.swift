@@ -5,10 +5,8 @@
 //  DSH1-S3 (E2E lane B, writes, red until S4/S5): DSH-9. A freshly registered user has no lists, sees
 //  the rule 1 sentence, and the Create a list button opens the form. Needs the instance AND
 //  E2E_REGISTRATION_CODE; skips (never fails) when either is missing. Never prints credentials.
-//
-//  Risk (DSH-1-0 report 1.13): if GET /lists returns PUBLIC lists of non-members, the new user also
-//  sees the seeded public list E, and rule 1 cannot hold. The test asserts rule 1 as the spec says;
-//  a failure there is a contract question, not a test to weaken.
+//  (local-development.md section 8: a public list is not returned to non-members, so a new user has
+//  no lists and rule 1 holds.)
 //
 
 import XCTest

@@ -27,10 +27,10 @@ final class E2EWriteListTests: XCTestCase {
         XCTAssertTrue(login.waitUntilVisible(), "The sign-in screen did not appear")
         login.signIn(email: user.email, password: user.password)
 
-        let dashboard = DashboardScreen(app: app)
-        XCTAssertTrue(dashboard.waitUntilVisible(), "The lists screen did not appear after signing in")
-        XCTAssertTrue(dashboard.newListButton.waitForExistence(timeout: 15), "The new list button is not shown")
-        dashboard.newListButton.tap()
+        let home = DashboardHomeScreen(app: app)
+        XCTAssertTrue(home.root.waitForExistence(timeout: 15), "The lists screen did not appear after signing in")
+        XCTAssertTrue(home.newButton.waitForExistence(timeout: 15), "The new list button (dashboard.new) is not shown")
+        home.newButton.tap()
 
         let create = CreateListScreen(app: app)
         XCTAssertTrue(create.waitUntilVisible(), "The New List sheet did not appear")
@@ -43,8 +43,8 @@ final class E2EWriteListTests: XCTestCase {
             "The server does not list the list created through the UI: \(listName)"
         )
         XCTAssertTrue(
-            dashboard.listRow(id: created.id).waitForExistence(timeout: 20),
-            "The new list row (dashboard.listRow.<id>) is not shown on the dashboard"
+            home.card(id: created.id).waitForExistence(timeout: 20),
+            "The new list card (dashboard.card.<id>) is not shown on the dashboard"
         )
     }
 }

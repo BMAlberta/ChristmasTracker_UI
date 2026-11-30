@@ -21,6 +21,10 @@ struct InlineErrorBanner: View {
     var onDismiss: (() -> Void)?
     var onCheckItem: (() -> Void)?
     var onRecordAgain: (() -> Void)?
+    var onRetry: (() -> Void)?
+    /// Optional identifier hooks for UI tests: the message element and the Retry button.
+    var messageIdentifier: String?
+    var retryIdentifier: String?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -29,13 +33,19 @@ struct InlineErrorBanner: View {
         onTryAgain: (() -> Void)? = nil,
         onCheckItem: (() -> Void)? = nil,
         onRecordAgain: (() -> Void)? = nil,
-        onDismiss: (() -> Void)? = nil
+        onDismiss: (() -> Void)? = nil,
+        onRetry: (() -> Void)? = nil,
+        messageIdentifier: String? = nil,
+        retryIdentifier: String? = nil
     ) {
         self.state = state
         self.onTryAgain = onTryAgain
         self.onCheckItem = onCheckItem
         self.onRecordAgain = onRecordAgain
         self.onDismiss = onDismiss
+        self.onRetry = onRetry
+        self.messageIdentifier = messageIdentifier
+        self.retryIdentifier = retryIdentifier
     }
 
     var body: some View {
@@ -69,6 +79,7 @@ struct InlineErrorBanner: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.accessibilityLabel)
+        .optionalAccessibilityIdentifier(messageIdentifier)
     }
 
     @ViewBuilder
@@ -99,15 +110,29 @@ struct InlineErrorBanner: View {
                     .frame(minHeight: InlineErrorBannerState.minimumButtonHeight)
             }
             .buttonStyle(.bordered)
+            .optionalAccessibilityIdentifier(action == .retry ? retryIdentifier : nil)
         }
     }
 
     private func perform(_ action: InlineErrorBannerAction) {
         switch action {
         case .tryAgain: onTryAgain?()
+        case .retry: onRetry?()
         case .dismiss: onDismiss?()
         case .checkItem: onCheckItem?()
         case .recordAgain: onRecordAgain?()
+        }
+    }
+}
+
+private extension View {
+    /// Sets the identifier only when there is one, so an identifier set outside the banner survives.
+    @ViewBuilder
+    func optionalAccessibilityIdentifier(_ identifier: String?) -> some View {
+        if let identifier {
+            accessibilityIdentifier(identifier)
+        } else {
+            self
         }
     }
 }

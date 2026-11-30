@@ -38,11 +38,11 @@ final class E2EReadOnlyViewerTests: XCTestCase {
         XCTAssertTrue(login.waitUntilVisible(), "The sign-in screen did not appear")
         login.signIn(email: Self.viewerEmail, password: Self.seededPassword)
 
-        let dashboard = DashboardScreen(app: app)
-        XCTAssertTrue(dashboard.waitUntilVisible(), "The lists screen did not appear after signing in")
-        let row = dashboard.listRow(id: seeded.id)
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "The viewer list row (dashboard.listRow.<id>) is not shown")
-        row.tap()
+        let home = DashboardHomeScreen(app: app)
+        XCTAssertTrue(home.root.waitForExistence(timeout: 15), "The lists screen did not appear after signing in")
+        let card = home.card(id: seeded.id)
+        XCTAssertTrue(card.waitForExistence(timeout: 25), "The viewer list card (dashboard.card.<id>) is not shown")
+        card.tap()
 
         let detail = ListDetailScreen(app: app)
         XCTAssertTrue(detail.waitUntilVisible(), "The list detail screen did not appear")

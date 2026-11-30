@@ -31,6 +31,8 @@ final class DashboardSectionsUITests: DashboardUITestCase {
         XCTAssertTrue(child.exists && member.exists, "a done entry is missing")
         XCTAssertGreaterThan(child.frame.minY, home.sectionDone.frame.minY)
         XCTAssertGreaterThan(member.frame.minY, home.sectionDone.frame.minY)
+        // "No '$' in the value of a done entry" is the test-writer's reading of 'quiet entry' (spec 4: "All
+        // bought" with a check, no spend figures). The spec does not say whether a done entry has a value at all.
         XCTAssertFalse(DashboardHomeScreen.value(of: child).contains("$"), "a done entry shows spend figures")
         XCTAssertTrue(DashboardHomeScreen.areOrderedTopDown([home.sectionDone, home.sectionOwn]))
     }
@@ -41,7 +43,11 @@ final class DashboardSectionsUITests: DashboardUITestCase {
     func testDSH7_mixed_sectionsInOrderViewerShowsNoValueArchivedLinkWithCount() throws {
         let home = launchDashboard(fixture: "allListScenarios")
         let sections = [home.sectionShopping, home.sectionOwn, home.sectionFollowing, home.archived]
-        for element in sections { XCTAssertTrue(home.reveal(element), "a section or the archived link is missing") }
+        // Contract: sections and the archived link are built eagerly, so they are in the accessibility
+        // tree without scrolling (no `reveal`). A lazy build would make this fail on purpose.
+        for element in sections {
+            XCTAssertTrue(element.exists, "a section or the archived link is not in the tree without scrolling (eager build)")
+        }
         XCTAssertFalse(home.sectionDone.exists, "no list is fully bought, so no done section")
         XCTAssertTrue(DashboardHomeScreen.areOrderedTopDown(sections), "sections are not in the order shopping, own, following, archived")
 
@@ -49,6 +55,8 @@ final class DashboardSectionsUITests: DashboardUITestCase {
         let member = home.entry(id: "mock-list-member")
         let own = home.entry(id: "mock-list-self")
         let viewer = home.entry(id: "mock-list-viewer")
+        // Entries may be built lazily inside their section: scroll to them (the sections above are eager).
+        for entry in [child, member, own, viewer] { XCTAssertTrue(home.reveal(entry), "an entry is missing") }
         XCTAssertTrue(DashboardHomeScreen.areOrderedTopDown([home.sectionShopping, child]))
         XCTAssertTrue(DashboardHomeScreen.areOrderedTopDown([home.sectionShopping, member, home.sectionOwn, own]))
         XCTAssertTrue(DashboardHomeScreen.areOrderedTopDown([home.sectionOwn, own, home.sectionFollowing, viewer, home.archived]))
@@ -88,12 +96,20 @@ final class DashboardSectionsUITests: DashboardUITestCase {
             XCTAssertTrue(home.reveal(entry), "the entry \(id) is missing")
             XCTAssertEqual(DashboardHomeScreen.value(of: entry), "", "\(id) has an accessibility value")
             XCTAssertFalse(DashboardHomeScreen.hasDigitOrCurrency(entry.label), "\(id) label has digits or currency: \(entry.label)")
-            XCTAssertEqual(entry.descendants(matching: .progressIndicator).count, 0, "\(id) contains a progress indicator")
+            // Nothing bar-like at all inside the card: no progress indicator, no progress/bar identifier,
+            // no element labelled as a bar (see DashboardHomeScreen.barLikeDescendants).
+            XCTAssertEqual(DashboardHomeScreen.barLikeDescendants(of: entry).count, 0, "\(id) contains a bar-like element")
+            // Contract: the label is "NAME. TITLE." and the tag is a separate element, so no tag words in it.
+            XCTAssertNotNil(entry.label.range(of: #"^.+\. .+\.$"#, options: .regularExpression), "\(id) label is not 'NAME. TITLE.': \(entry.label)")
+            let tag = home.tag(id: id)
+            if tag.exists {
+                XCTAssertFalse(entry.label.contains(tag.label), "\(id) label carries the tag text: \(entry.label)")
+            }
         }
         // The check is not vacuous: a list you can buy on does carry a value.
         let shopping = home.entry(id: "mock-list-child")
         XCTAssertNotEqual(DashboardHomeScreen.value(of: shopping), "", "the shopping card has no value")
-        XCTAssertEqual(shopping.descendants(matching: .progressIndicator).count, 0)
+        XCTAssertEqual(DashboardHomeScreen.barLikeDescendants(of: shopping).count, 0, "the shopping card exposes its bar")
         XCTAssertEqual(home.app.progressIndicators.count, 0, "a progress bar is in the accessibility tree")
     }
 
@@ -133,6 +149,8 @@ final class DashboardSectionsUITests: DashboardUITestCase {
             let entry = home.entries.element(boundBy: index)
             XCTAssertEqual(DashboardHomeScreen.value(of: entry), "", "a following entry has a value")
             XCTAssertFalse(DashboardHomeScreen.hasDigitOrCurrency(entry.label), "label: \(entry.label)")
+            XCTAssertEqual(DashboardHomeScreen.barLikeDescendants(of: entry).count, 0, "a following entry has a bar-like element")
+            XCTAssertFalse(entry.label.contains("Co-owner") || entry.label.contains("Viewer"), "the label carries the tag text: \(entry.label)")
         }
     }
 
@@ -178,7 +196,7 @@ final class DashboardSectionsUITests: DashboardUITestCase {
         let value = DashboardHomeScreen.value(of: card)
         XCTAssertTrue(value.contains("2 of 5 bought"), "value: \(value)")
         XCTAssertTrue(value.contains("$79.99") && value.contains("$300.00"), "value: \(value)")
-        XCTAssertEqual(card.descendants(matching: .progressIndicator).count, 0, "the bar is in the accessibility tree")
+        XCTAssertEqual(DashboardHomeScreen.barLikeDescendants(of: card).count, 0, "the bar is in the accessibility tree")
 
         let child = home.card(id: "mock-list-child")
         XCTAssertTrue(child.label.hasPrefix("Tommy D."))
