@@ -17,7 +17,12 @@
         "DashboardHeaderUITests",
         "DashboardSectionsUITests",
         "DashboardStateUITests",
+        "DashboardPillLayoutUITests",
         "DashboardAccessibilityUITests",
+        "DashboardDensityUITests",
+        "DashboardScrollKeptUITests",
+        "DashboardStatCellLayoutUITests",
+        "ArchivedListsUITests",
         "E2EDashboardPersonaTests",
         "E2EDashboardEmptyUserTests"
       ],

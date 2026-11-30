@@ -10,16 +10,18 @@ import SwiftUI
 
 struct AvatarTile: View {
     let state: AvatarTileState
+    /// An SF Symbol shown instead of the initial (the Rows density shows the tag's icon); nil shows the initial.
+    let iconName: String?
     @ScaledMetric private var size: CGFloat
 
-    init(state: AvatarTileState, size: CGFloat = AppSize.avatar) {
+    init(state: AvatarTileState, size: CGFloat = AppSize.avatar, iconName: String? = nil) {
         self.state = state
+        self.iconName = iconName
         _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
 
     var body: some View {
-        Text(state.initial)
-            .appText(.headline)
+        content
             .foregroundStyle(state.style.initialPair.color)
             .frame(width: size, height: size)
             .background(
@@ -27,6 +29,15 @@ struct AvatarTile: View {
                 in: RoundedRectangle(cornerRadius: AppRadius.avatar, style: .continuous)
             )
             .accessibilityHidden(state.isDecorative)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let iconName {
+            Image(systemName: iconName).appText(.headline)
+        } else {
+            Text(state.initial).appText(.headline)
+        }
     }
 }
 

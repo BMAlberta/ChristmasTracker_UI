@@ -31,10 +31,15 @@ final class DashboardScreenModel {
     private let hueAssigner: any PersonHueAssigning
     private let currencyCode: String
     private let locale: Locale
+    private let viewModeStore: any DashboardViewModeStoring
 
     // MARK: - State
 
     private(set) var state: DashboardScreenState
+
+    /// The list view setting (spec 5): read from the store when the model is built, changed only by
+    /// `setViewMode(_:)`. It is a device preference: a load, a refresh and sign-out never touch it.
+    private(set) var viewMode: DashboardViewMode
 
     /// True while a start or refresh runs; a second call while one runs does nothing.
     private var isLoading = false
@@ -51,7 +56,8 @@ final class DashboardScreenModel {
         dateProvider: any DateProviding,
         hueAssigner: any PersonHueAssigning,
         currencyCode: String,
-        locale: Locale
+        locale: Locale,
+        viewModeStore: any DashboardViewModeStoring
     ) {
         self.listService = listService
         self.statsService = statsService
@@ -60,6 +66,8 @@ final class DashboardScreenModel {
         self.hueAssigner = hueAssigner
         self.currencyCode = currencyCode
         self.locale = locale
+        self.viewModeStore = viewModeStore
+        self.viewMode = viewModeStore.mode
         self.state = .loading(
             DashboardHeaderState(
                 greeting: DashboardSentence.greeting(firstName: authentication.currentUser?.firstName),
@@ -112,6 +120,13 @@ final class DashboardScreenModel {
             lists: listService.lists, stats: statsService.stats(for: year), year: year,
             banner: banner, updatedNote: note
         )
+    }
+
+    /// The list view switch: changes the mode and writes it through the store. No fetch, no content change.
+    func setViewMode(_ mode: DashboardViewMode) {
+        guard mode != viewMode else { return }
+        viewMode = mode
+        viewModeStore.set(mode)
     }
 
     /// The hue of a person, from the injected assigner.

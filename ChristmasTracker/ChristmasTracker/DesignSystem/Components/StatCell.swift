@@ -20,6 +20,9 @@ struct StatCell: View {
             Text(state.value)
                 .appText(.amount)
                 .foregroundStyle(state.tone.numberPair(metric: state.metric).color)
+                // The number is never split over two lines ("$1,160.0" / "0"): it keeps its full width, and the
+                // cell is as wide as the number needs (the header picks a layout in which the cells fit).
+                .fixedSize(horizontal: true, vertical: false)
             HStack(alignment: .firstTextBaseline, spacing: AppSpacing.xs) {
                 if let icon = state.toneIcon {
                     Image(systemName: icon)

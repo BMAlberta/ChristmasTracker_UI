@@ -261,7 +261,10 @@ func makeDashboardModelSUT(
         dateProvider: FixedDateProvider(now: now, calendar: DashModelTest.calendar),
         hueAssigner: hues,
         currencyCode: currencyCode,
-        locale: locale
+        locale: locale,
+        // An in-memory store (RecordingViewModeStore, DashboardScreenModelViewModeTests.swift): these tests
+        // never read or write the real UserDefaults.
+        viewModeStore: RecordingViewModeStore()
     )
     return DashboardModelSUT(
         model: model, lists: lists, listRepo: listRepo, stats: stats, statsLoader: statsLoader,

@@ -12,7 +12,7 @@
 //    (the skeleton, with a non-empty label for VoiceOver) shows until the content replaces it.
 //  - The view switches carry the selected trait (`isSelected`). Detailed and Compact show
 //    `dashboard.card.<id>`, Rows shows `dashboard.row.<id>`. Scroll position kept on switching (spec 5)
-//    is not covered here: it needs content taller than the screen.
+//    is covered by DashboardScrollKeptUITests (DSH1-S5).
 //
 
 import XCTest
@@ -61,34 +61,44 @@ final class DashboardStateUITests: DashboardUITestCase {
 
     // MARK: DSH-12 view switch
 
+    /// DSH1-S5 review of the S3 test. What was wrong: (1) the Compact step only asserted that
+    /// `dashboard.card.<id>` exists, which is also true in Detailed, so a switch that did nothing passed;
+    /// it now needs a smaller card. (2) After the relaunch it read `row.exists` straight after the switch
+    /// appeared (no wait on the row). (3) The header said scroll position is "not covered here"; it is now
+    /// in DashboardScrollKeptUITests. Persistence of Compact and Detailed is in DashboardDensityUITests.
+    /// Sign-out is NOT covered: the shipped decision (DashboardSessionHygieneTests) is that the view mode
+    /// survives sign-out; see the S5 report.
     @MainActor
     func testDSH12_viewSwitch_detailedToCompactToRowsPersistsAcrossRelaunchAndResetReturnsToDetailed() throws {
         let home = launchDashboard(fixture: "standard")
         XCTAssertTrue(home.viewSwitchDetailed.exists && home.viewSwitchCompact.exists && home.viewSwitchRows.exists)
         XCTAssertTrue(home.viewSwitchDetailed.isSelected, "Detailed is not the default")
         XCTAssertTrue(home.card(id: child).exists)
+        let detailedHeight = home.card(id: child).frame.height
 
-        home.viewSwitchCompact.tap()
-        XCTAssertTrue(home.viewSwitchCompact.isSelected, "Compact is not selected after tapping it")
+        XCTAssertTrue(home.select(.compact), "Compact is not selected after tapping it")
         XCTAssertFalse(home.viewSwitchDetailed.isSelected)
         XCTAssertTrue(home.card(id: child).exists, "compact cards use dashboard.card.<id>")
+        XCTAssertLessThan(home.card(id: child).frame.height, detailedHeight, "the Compact card is not smaller than the Detailed card")
 
-        home.viewSwitchRows.tap()
-        XCTAssertTrue(home.viewSwitchRows.isSelected, "Rows is not selected after tapping it")
+        XCTAssertTrue(home.select(.rows), "Rows is not selected after tapping it")
         XCTAssertTrue(home.row(id: child).waitForExistence(timeout: 10), "rows use dashboard.row.<id>")
         XCTAssertTrue(home.waitUntilGone(home.card(id: child)), "a card is still shown in the Rows view")
+        XCTAssertLessThan(home.row(id: child).frame.height, detailedHeight, "the row is not smaller than the Detailed card")
         home.app.terminate()
 
         // Relaunch WITHOUT -uiTestResetState: the choice is remembered on the device.
         let kept = signInAndWait(app: UITestLaunch.relaunchKeepingState(fixture: "standard", now: Self.pinnedNow))
         XCTAssertTrue(kept.viewSwitchRows.waitForExistence(timeout: 10))
         XCTAssertTrue(kept.viewSwitchRows.isSelected, "the view setting was not remembered after a relaunch")
-        XCTAssertTrue(kept.row(id: child).exists)
+        XCTAssertTrue(kept.row(id: child).waitForExistence(timeout: 10), "the Rows view was not restored after a relaunch")
+        XCTAssertFalse(kept.card(id: child).exists, "a card is shown although Rows was remembered")
         kept.app.terminate()
 
         // A launch with the reset flag starts from the default again.
         let reset = launchDashboard(fixture: "standard")
         XCTAssertTrue(reset.viewSwitchDetailed.isSelected, "-uiTestResetState did not reset the view setting")
         XCTAssertTrue(reset.card(id: child).exists)
+        XCTAssertEqual(reset.card(id: child).frame.height, detailedHeight, accuracy: 1, "the reset launch is not Detailed again")
     }
 }

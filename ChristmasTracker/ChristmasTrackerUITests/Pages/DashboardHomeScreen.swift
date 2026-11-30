@@ -107,6 +107,69 @@ struct DashboardHomeScreen {
         return entry.descendants(matching: .any).matching(predicate)
     }
 
+    // MARK: DSH1-S5: densities (the view switch of the SHOPPING FOR header)
+
+    /// The three list densities, in the order of the view switch.
+    enum Density: String, CaseIterable {
+        case detailed, compact, rows
+    }
+
+    func viewSwitch(_ density: Density) -> XCUIElement {
+        switch density {
+        case .detailed: viewSwitchDetailed
+        case .compact: viewSwitchCompact
+        case .rows: viewSwitchRows
+        }
+    }
+
+    /// The density whose switch carries the selected trait, nil when none or several do.
+    var selectedDensity: Density? {
+        let selected = Density.allCases.filter { viewSwitch($0).isSelected }
+        return selected.count == 1 ? selected.first : nil
+    }
+
+    /// The element of a list in `density`: a card in Detailed and Compact, a row in Rows.
+    func entry(id: String, in density: Density) -> XCUIElement {
+        density == .rows ? row(id: id) : card(id: id)
+    }
+
+    /// Taps the switch of `density` and waits (event, no sleep) until it is selected.
+    @discardableResult
+    func select(_ density: Density, timeout: TimeInterval = 10) -> Bool {
+        let control = viewSwitch(density)
+        guard control.waitForExistence(timeout: timeout) else { return false }
+        control.tap()
+        let selected = NSPredicate(format: "isSelected == true")
+        return XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: selected, object: control)], timeout: timeout
+        ) == .completed
+    }
+
+    /// The accessible frame of the app window (the visible screen).
+    var screenFrame: CGRect { app.windows.firstMatch.frame }
+
+    /// Swipes up (bounded) until `element` is hittable. Returns whether it is.
+    @discardableResult
+    func scrollUntilHittable(_ element: XCUIElement, maxSwipes: Int = 12) -> Bool {
+        var swipes = 0
+        while !element.isHittable, swipes < maxSwipes {
+            app.swipeUp()
+            swipes += 1
+        }
+        return element.isHittable
+    }
+
+    /// True when no two of the frames intersect (touching edges are fine).
+    static func areDisjoint(_ elements: [XCUIElement]) -> Bool {
+        let frames = elements.map(\.frame)
+        for first in frames.indices {
+            for second in frames.indices where second > first {
+                if frames[first].insetBy(dx: 1, dy: 1).intersects(frames[second].insetBy(dx: 1, dy: 1)) { return false }
+            }
+        }
+        return true
+    }
+
     // MARK: Waiting and actions (events only, no sleeps)
 
     /// The header sentence is shown: the screen has loaded its content (or its empty state).

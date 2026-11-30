@@ -14,8 +14,7 @@
   "testTargets" : [
     {
       "skippedTests" : [
-        "DashboardAccessibilityUITests",
-        "DashboardStateUITests\/testDSH12_viewSwitch_detailedToCompactToRowsPersistsAcrossRelaunchAndResetReturnsToDetailed()"
+        "DashboardScreenshotPackUITests"
       ],
       "target" : {
         "containerPath" : "container:ChristmasTracker.xcodeproj",

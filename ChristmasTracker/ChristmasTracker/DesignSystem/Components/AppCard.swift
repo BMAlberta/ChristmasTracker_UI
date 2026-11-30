@@ -15,13 +15,17 @@ enum AppCardStyle {
     static let borderWidth: CGFloat = 1
     /// Inner padding of a card.
     static let padding: CGFloat = AppSpacing.md
+    /// No inner padding: a card of grouped rows, each row with its own padding.
+    static let groupedPadding: CGFloat = 0
 }
 
 private struct AppCardModifier: ViewModifier {
+    let padding: CGFloat
+
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: AppCardStyle.cornerRadius, style: .continuous)
         content
-            .padding(AppCardStyle.padding)
+            .padding(padding)
             .background(Color.surfaceColor)
             .clipShape(shape)
             .overlay {
@@ -32,8 +36,9 @@ private struct AppCardModifier: ViewModifier {
 
 extension View {
     /// Wraps the view in the standard card surface.
-    func appCard() -> some View {
-        modifier(AppCardModifier())
+    /// - Parameter padding: the inner padding; `AppCardStyle.groupedPadding` for a card whose rows pad themselves.
+    func appCard(padding: CGFloat = AppCardStyle.padding) -> some View {
+        modifier(AppCardModifier(padding: padding))
     }
 }
 

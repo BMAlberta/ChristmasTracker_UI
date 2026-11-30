@@ -37,6 +37,8 @@ enum AppSize {
     static let minRowHeight: CGFloat = 64
     /// Default avatar tile.
     static let avatar: CGFloat = 40
+    /// Smaller avatar tile of the Compact card and the Rows density.
+    static let avatarSmall: CGFloat = 32
     /// Tag and pill height.
     static let tagHeight: CGFloat = 24
 }

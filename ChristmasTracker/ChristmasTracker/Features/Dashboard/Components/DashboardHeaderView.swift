@@ -56,35 +56,81 @@ struct DashboardHeaderView: View {
         .accessibilityIdentifier("dashboard.header")
     }
 
+    /// Pill and plus button. At accessibility sizes they do not share a row: the plus button keeps the
+    /// trailing top corner and the pill takes its own row below it, with the whole width, so its words wrap
+    /// only at spaces (a pill squeezed beside the button broke inside "Christmas" and grew tall).
+    @ViewBuilder
     private var topRow: some View {
-        HStack(alignment: .center, spacing: AppSpacing.md) {
-            if let pill = header.pill {
-                CountdownPillView(text: pill.text, iconName: pill.iconName, isEmphasized: pill.isEmphasized)
-                    .accessibilityIdentifier(pill.isEmphasized ? "dashboard.pillSoon" : "dashboard.pill")
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                plusButton.frame(maxWidth: .infinity, alignment: .trailing)
+                pillView
             }
-            Spacer(minLength: AppSpacing.md)
-            CircleIconButton(iconName: AppIcons.plus, label: "Create list", action: onCreate)
-                .accessibilityIdentifier("dashboard.new")
+        } else {
+            HStack(alignment: .center, spacing: AppSpacing.md) {
+                pillView
+                Spacer(minLength: AppSpacing.md)
+                plusButton
+            }
         }
     }
 
     @ViewBuilder
+    private var pillView: some View {
+        if let pill = header.pill {
+            CountdownPillView(text: pill.text, iconName: pill.iconName, isEmphasized: pill.isEmphasized)
+                .accessibilityIdentifier(pill.isEmphasized ? "dashboard.pillSoon" : "dashboard.pill")
+        }
+    }
+
+    private var plusButton: some View {
+        CircleIconButton(iconName: AppIcons.plus, label: "Create list", action: onCreate)
+            .accessibilityIdentifier("dashboard.new")
+    }
+
+    /// The cells keep their full number on one line, so they get the room it needs: three in a row when
+    /// they fit, otherwise two and one, otherwise one cell on each row (always at accessibility sizes).
+    @ViewBuilder
     private func statCells(_ cells: DashboardStatCells) -> some View {
-        if dynamicTypeSize >= .xxxLarge {
-            VStack(spacing: AppSpacing.sm) {
-                HStack(alignment: .top, spacing: AppSpacing.sm) {
-                    StatCell(state: cells.bought).accessibilityIdentifier("dashboard.statBought")
-                    StatCell(state: cells.spent).accessibilityIdentifier("dashboard.statSpent")
-                }
-                StatCell(state: cells.budget).accessibilityIdentifier("dashboard.statBudget")
-            }
+        if dynamicTypeSize.isAccessibilitySize {
+            column(cells)
         } else {
-            HStack(alignment: .top, spacing: AppSpacing.sm) {
-                StatCell(state: cells.bought).accessibilityIdentifier("dashboard.statBought")
-                StatCell(state: cells.spent).accessibilityIdentifier("dashboard.statSpent")
-                StatCell(state: cells.budget).accessibilityIdentifier("dashboard.statBudget")
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: AppSpacing.sm) {
+                    bought(cells)
+                    spent(cells)
+                    budget(cells)
+                }
+                VStack(spacing: AppSpacing.sm) {
+                    HStack(alignment: .top, spacing: AppSpacing.sm) {
+                        bought(cells)
+                        spent(cells)
+                    }
+                    budget(cells)
+                }
+                column(cells)
             }
         }
+    }
+
+    private func column(_ cells: DashboardStatCells) -> some View {
+        VStack(spacing: AppSpacing.sm) {
+            bought(cells)
+            spent(cells)
+            budget(cells)
+        }
+    }
+
+    private func bought(_ cells: DashboardStatCells) -> some View {
+        StatCell(state: cells.bought).accessibilityIdentifier("dashboard.statBought")
+    }
+
+    private func spent(_ cells: DashboardStatCells) -> some View {
+        StatCell(state: cells.spent).accessibilityIdentifier("dashboard.statSpent")
+    }
+
+    private func budget(_ cells: DashboardStatCells) -> some View {
+        StatCell(state: cells.budget).accessibilityIdentifier("dashboard.statBudget")
     }
 }
 
@@ -156,9 +202,9 @@ private struct DashboardHeaderSkeleton: View {
 }
 
 #Preview("Header") {
-    let cells = DashboardStatCells.make(stats: nil, currencyCode: "USD", locale: Locale(identifier: "en_US"))
+    let cells = DashboardStatCells.make(stats: nil, currencyCode: DashboardDefaults.currencyCode, locale: Locale(identifier: "en_US"))
     let sentence = DashboardSentence.make(
-        lists: [], stats: nil, currencyCode: "USD", locale: Locale(identifier: "en_US")
+        lists: [], stats: nil, currencyCode: DashboardDefaults.currencyCode, locale: Locale(identifier: "en_US")
     )
     return DashboardHeaderView(
         header: DashboardHeaderState(

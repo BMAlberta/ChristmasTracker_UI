@@ -6,9 +6,10 @@
 //
 //  DSH1-S4 / spec 01: the dashboard (Lists tab). DashboardView builds its screen model once from the
 //  environment services; DashboardScreenView renders the model's state and sends two events: `start()`
-//  once when it appears, and `refresh()` (pull to refresh and the banner's Retry). Only Detailed cards
-//  are drawn in this story; the view switch is S5. There is no search, filter or swipe action: archiving
-//  a list is done from List detail.
+//  once when it appears, and `refresh()` (pull to refresh and the banner's Retry). The list view setting
+//  (Detailed, Compact, Rows) lives in the model; its switch is in the SHOPPING FOR header, so a user with
+//  no such section has no switch. There is no search, filter or swipe action: archiving a list is done
+//  from List detail.
 //
 
 import SwiftUI
@@ -19,6 +20,7 @@ struct DashboardView: View {
     @Environment(\.authenticationService) private var authentication
     @Environment(\.dateProvider) private var dateProvider
     @Environment(\.personHueAssigner) private var hueAssigner
+    @Environment(\.viewModeStore) private var viewModeStore
 
     // The environment is not readable in init, so the model is built once, in `.task`, never in `body`.
     @State private var model: DashboardScreenModel?
@@ -64,8 +66,9 @@ struct DashboardView: View {
             authentication: authentication,
             dateProvider: dateProvider,
             hueAssigner: hueAssigner,
-            currencyCode: "USD",
-            locale: .current
+            currencyCode: DashboardDefaults.currencyCode,
+            locale: .current,
+            viewModeStore: viewModeStore
         )
     }
 }
@@ -80,6 +83,7 @@ private struct DashboardScreenView: View {
 
     @Environment(\.listService) private var listService
     @Environment(\.statsService) private var statsService
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
@@ -146,22 +150,48 @@ private struct DashboardScreenView: View {
 
     private func sectionView(_ section: DashboardSection) -> some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            Text(section.kind.title)
-                .appText(.sectionLabel)
-                .foregroundStyle(Color.textMutedColor)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(section.kind.accessibilityIdentifier)
-                .padding(.top, AppSpacing.sectionTop)
-            ForEach(section.entries) { entry in
-                DashboardCardView(
-                    entry: entry,
-                    hue: section.kind == .own ? nil : model.hue(forPersonID: entry.personID),
-                    currencyCode: "USD",
-                    locale: .current,
-                    onOpen: { onOpenList(entry.id) }
-                )
+            sectionHeader(section.kind)
+            if model.viewMode == .rows {
+                DashboardGroupedRows(items: section.entries) { entry in
+                    entryView(entry, in: section.kind)
+                }
+            } else {
+                ForEach(section.entries) { entry in
+                    entryView(entry, in: section.kind)
+                }
             }
         }
+    }
+
+    private func entryView(_ entry: DashboardEntry, in kind: DashboardSectionKind) -> some View {
+        DashboardCardView(
+            entry: entry,
+            hue: kind == .own ? nil : model.hue(forPersonID: entry.personID),
+            currencyCode: DashboardDefaults.currencyCode,
+            locale: .current,
+            onOpen: { onOpenList(entry.id) },
+            density: model.viewMode
+        )
+    }
+
+    /// The section label; the SHOPPING FOR header also carries the list view switch (spec 5).
+    private func sectionHeader(_ kind: DashboardSectionKind) -> some View {
+        let label = Text(kind.title)
+            .appText(.sectionLabel)
+            .foregroundStyle(Color.textMutedColor)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(kind.accessibilityIdentifier)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppSpacing.sm))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: AppSpacing.md))
+        return layout {
+            label
+            if kind == .shopping {
+                DashboardViewSwitch(selection: model.viewMode, onSelect: { model.setViewMode($0) })
+            }
+        }
+        .padding(.top, AppSpacing.sectionTop)
     }
 
     private func archivedLink(count: Int) -> some View {

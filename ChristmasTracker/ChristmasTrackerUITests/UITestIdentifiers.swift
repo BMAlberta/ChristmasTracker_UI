@@ -74,6 +74,14 @@ enum UITestIdentifiers {
         static func tag(id: String) -> String { "\(tagPrefix).\(id)" }
     }
 
+    /// DSH1-S5: the archived lists screen (Rows style). The rows are built in the app only through
+    /// `AccessibilityID.make("archived.row", id:)`.
+    enum Archived {
+        static let root = "archived.root"
+        static let rowPrefix = "archived.row"
+        static func row(id: String) -> String { "\(rowPrefix).\(id)" }
+    }
+
     enum CreateList {
         /// Existing in CreateListView.
         static let nameField = "createList.nameField"

@@ -19,10 +19,23 @@ struct DashboardCardView: View {
     let currencyCode: String
     let locale: Locale
     let onOpen: () -> Void
+    /// The list view setting. Detailed is drawn here; Compact and Rows are DashboardDenseEntryView.
+    var density: DashboardViewMode = .detailed
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    @ViewBuilder
     var body: some View {
+        if density == .detailed {
+            detailedCard
+        } else {
+            DashboardDenseEntryView(
+                entry: entry, hue: hue, density: density, currencyCode: currencyCode, locale: locale, onOpen: onOpen
+            )
+        }
+    }
+
+    private var detailedCard: some View {
         ZStack(alignment: .topTrailing) {
             // The drawn card is hidden from accessibility; a clear button over it is the ONE element: it has
             // the label, the value and the hint, and no children (so no text or bar is exposed inside it).
@@ -309,18 +322,6 @@ struct DashboardItemsBar: View {
     }
 }
 
-private extension View {
-    /// Sets the accessibility value only when there is one, so an entry without numbers has no value.
-    @ViewBuilder
-    func optionalAccessibilityValue(_ value: String?) -> some View {
-        if let value {
-            accessibilityValue(value)
-        } else {
-            self
-        }
-    }
-}
-
 #Preview("Cards") {
     let locale = Locale(identifier: "en_US")
     let counts = DashboardCounts(
@@ -334,21 +335,21 @@ private extension View {
                     id: "a", personID: "p1", displayName: "Tommy D.", listTitle: "Tommy's Wishes", initial: "T",
                     tag: .nearLimit, edge: .warn, detail: .counts(counts)
                 ),
-                hue: .c1, currencyCode: "USD", locale: locale, onOpen: {}
+                hue: .c1, currencyCode: DashboardDefaults.currencyCode, locale: locale, onOpen: {}
             )
             DashboardCardView(
                 entry: DashboardEntry(
                     id: "b", personID: "me", displayName: "Me", listTitle: "My Wish List", initial: "M",
                     tag: .sharedWith(count: 2), edge: .none, detail: .quiet(.yourList)
                 ),
-                hue: nil, currencyCode: "USD", locale: locale, onOpen: {}
+                hue: nil, currencyCode: DashboardDefaults.currencyCode, locale: locale, onOpen: {}
             )
             DashboardCardView(
                 entry: DashboardEntry(
                     id: "c", personID: "p2", displayName: "Jordan", listTitle: "Jordan's List", initial: "J",
                     tag: nil, edge: .none, detail: .quiet(.allBought)
                 ),
-                hue: .c5, currencyCode: "USD", locale: locale, onOpen: {}
+                hue: .c5, currencyCode: DashboardDefaults.currencyCode, locale: locale, onOpen: {}
             )
         }
         .padding(AppSpacing.lg)

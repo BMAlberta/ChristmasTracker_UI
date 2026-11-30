@@ -121,10 +121,13 @@ E2E identifiers (declared in `UITestIdentifiers.swift`):
 | `dashboard.emptyCreate` | "Create a list" button of the empty state |
 | `dashboard.error` | the full error of a first load with nothing to show (Try Again) |
 | `dashboard.sectionShopping`, `dashboard.sectionDone`, `dashboard.sectionOwn`, `dashboard.sectionFollowing` | section labels, above their cards |
-| `dashboard.card.<id>` | one Detailed card, ONE element: label "NAME. TITLE."; value with the numbers for lists you can buy on only (own and following have no value) |
-| `dashboard.tag.<id>` | the card's tag, its own element beside the card; label is its words |
+| `dashboard.viewSwitchDetailed`, `dashboard.viewSwitchCompact`, `dashboard.viewSwitchRows` | the list view switch in the SHOPPING FOR header (icon-only buttons, 44pt, labels "Detailed cards", "Compact cards", "Rows"); the chosen one has the selected trait. Absent when there is no SHOPPING FOR section |
+| `dashboard.card.<id>` | one Detailed or Compact card, ONE element: label "NAME. TITLE."; value with the numbers for lists you can buy on only (own and following have no value) |
+| `dashboard.row.<id>` | one row of the Rows density, ONE element with the same label and value as the card |
+| `dashboard.tag.<id>` | the entry's tag (any density), its own element beside the card or row, never inside it; label is its words |
 | `dashboard.archived` | the "Archived lists (n)" link row, only when archived lists exist |
-| `archived.root`, `archived.row.<id>` | the archived lists screen and its rows |
+| `archived.root` | the archived lists screen (Rows style: one grouped card of rows) |
+| `archived.row.<id>` | one archived list, ONE element: label "NAME. TITLE.", no value, no tag, at least 64pt high; rows touch (1pt divider) |
 | `listDetail.root` | list detail scroll content, once loaded |
 | `listDetail.itemStatus` | an item row, only while its status marker is shown (viewers never see it) |
 | `listDetail.purchaseCount` | the Progress card, only when the stats card is shown |
@@ -143,7 +146,16 @@ scripts/ui-test.sh Smoke
 scripts/ui-test.sh Full
 scripts/ui-test.sh Smoke --repeat 5
 scripts/ui-test.sh E2E
+scripts/ui-test.sh Dashboard
+scripts/ui-test.sh Screenshots
 ```
+
+`Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs only `DashboardScreenshotPackUITests`, the
+screenshot pack for design review (it asserts no pixels, and `Full` skips it). It attaches 37 named images
+(`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`); export them from the xcresult bundle path the
+script prints, into an empty folder outside the repo, and do not commit them:
+`xcrun xcresulttool export attachments --path <bundle> --output-path <empty folder>`.
 
 Plans are `ChristmasTracker/Smoke.xctestplan` (SignInSmokeUITests only), `E2E.xctestplan`, `Full.xctestplan` (all UI
 tests: the smoke test and the reset test; the Xcode template tests were deleted) and
