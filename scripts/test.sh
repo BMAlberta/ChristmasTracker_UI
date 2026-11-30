@@ -6,6 +6,8 @@
 # Override the destination with DEST="...".
 cd "$(dirname "$0")/.." || exit 1
 source "scripts/lib/destination.sh"
+source "scripts/lib/sim-lock.sh"
+acquire_sim_lock "test.sh"   # one test run per simulator; see scripts/lib/sim-lock.sh
 DEST="$(resolve_destination)" || exit 1
 
 # Pre-boot the simulator so Xcode does not cold-boot it inside the test run.
