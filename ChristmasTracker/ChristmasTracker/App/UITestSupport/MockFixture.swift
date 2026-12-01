@@ -44,6 +44,8 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     case dashStale
     /// The list repository throws on the first load and answers on the next (ERR1-E2: Retry succeeds).
     case dashFullError
+    /// The first children load throws and the next answers (ERR1-E3: the Children full error, Retry succeeds).
+    case childrenFullError
     /// The list repository takes `slowLoadDelay` seconds per call.
     case dashSlowLoad
     /// Every dashboard section filled, with the over figures.
@@ -76,6 +78,8 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
             MockListRepository(currentYear: currentYear, fetchListsScript: [true, false, true])
         case .dashFullError:
             MockListRepository(currentYear: currentYear, fetchListsScript: [false, true])
+        case .childrenFullError:
+            MockListRepository(currentYear: currentYear, fetchChildrenScript: [false, true])
         case .dashSlowLoad:
             MockListRepository(currentYear: currentYear, delay: Self.slowLoadDelay)
         case .dashFresh, .dashNear, .dashOver, .dashOverTotal, .dashAllBought, .dashSolo, .dashSoloShared,
@@ -105,7 +109,7 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         case .dashOver, .dashOlderYear, .dashStress: .over
         case .dashOverTotal: .overTotal
         case .emptyLists, .dashSolo, .dashSoloShared, .dashViewerOnly, .dashArchivedOnly: .empty
-        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .dashSlowLoad: nil
+        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .dashSlowLoad: nil
         }
     }
 

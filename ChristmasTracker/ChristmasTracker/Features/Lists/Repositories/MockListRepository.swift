@@ -26,6 +26,10 @@ actor MockListRepository: ListRepository {
     private var fetchListsScript: [Bool] = []
     private var fetchListsCalls = 0
 
+    /// ERR1-E3: scripted `childrenOfUser` outcomes (true = answers, false = throws `ChildError.server`).
+    private var fetchChildrenScript: [Bool] = []
+    private var fetchChildrenCalls = 0
+
     // MARK: - Initialization
 
     /// - Parameters:
@@ -46,10 +50,12 @@ actor MockListRepository: ListRepository {
         currentYear: Int? = nil,
         seed: [ListDetail]? = nil,
         delay: TimeInterval = 0.5,
-        fetchListsScript: [Bool]? = nil
+        fetchListsScript: [Bool]? = nil,
+        fetchChildrenScript: [Bool]? = nil
     ) {
         self.delay = delay
         self.fetchListsScript = fetchListsScript ?? []
+        self.fetchChildrenScript = fetchChildrenScript ?? []
         if let seed {
             lists = seed
         } else if includeAllScenarios {
@@ -298,7 +304,11 @@ actor MockListRepository: ListRepository {
 
     func childrenOfUser() async throws -> [Child] {
         try await Task.sleep(for: .seconds(delay))
-        if shouldFail { throw ChildError.server }
+        let call = fetchChildrenCalls
+        fetchChildrenCalls += 1
+        if shouldFail || (call < fetchChildrenScript.count && !fetchChildrenScript[call]) {
+            throw ChildError.server
+        }
         return children
     }
 

@@ -42,11 +42,12 @@ struct MockFixtureTests {
     }
 
     // DSH1-S3: the four original fixtures plus the fourteen dashboard fixtures (DashboardFixtureLaunchTests).
-    @Test("there are exactly nineteen fixtures")
+    @Test("there are exactly twenty fixtures")
     func caseCount() {
-        #expect(MockFixture.allCases.count == 19)
-        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 19)
+        #expect(MockFixture.allCases.count == 20)
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 20)
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("dashFullError"))
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("childrenFullError"))
     }
 
     @Test("raw values round trip", arguments: MockFixture.allCases)

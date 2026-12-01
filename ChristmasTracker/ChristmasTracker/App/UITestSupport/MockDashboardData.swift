@@ -59,7 +59,7 @@ nonisolated enum MockDashboardData {
                 MockListData.viewerMemberList.copy(year: year), MockListData.blindCoOwnerList.copy(year: year),
                 MockListData.archivedList.copy(year: year - 1)
             ]
-        case .standard, .allListScenarios, .budgetNearLimit, .emptyLists, .dashStale, .dashFullError, .dashSlowLoad:
+        case .standard, .allListScenarios, .budgetNearLimit, .emptyLists, .dashStale, .dashFullError, .childrenFullError, .dashSlowLoad:
             return nil
         }
     }

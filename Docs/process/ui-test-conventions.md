@@ -151,9 +151,11 @@ scripts/ui-test.sh Screenshots
 ```
 
 `Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
-stat cells, archived, E2E personas). `Screenshots.xctestplan` runs only `DashboardScreenshotPackUITests`, the
-screenshot pack for design review (it asserts no pixels, and `Full` skips it). It attaches 37 named images
-(`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`); export them from the xcresult bundle path the
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs two classes, `DashboardScreenshotPackUITests` and
+`FullErrorScreenshotPackUITests`, the screenshot packs for design review (they assert no pixels, and `Full` skips
+both; `Dashboard` does not include the second). It attaches 43 named images: 37 from the dashboard pack
+(`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`) and 6 from the full-error pack
+(`fullError-<dashboard|children>-<light|dark|accessibility5>`). Export them from the xcresult bundle path the
 script prints, into an empty folder outside the repo, and do not commit them:
 `xcrun xcresulttool export attachments --path <bundle> --output-path <empty folder>`.
 
