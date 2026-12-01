@@ -8,9 +8,11 @@
 //  first load runs the sentence and the cells are skeleton blocks and ONE element, `dashboard.loading`,
 //  says so for VoiceOver (busy, static under Reduce Motion).
 //
-//  First-build deviation from the design language: the header is a light brand-green tint over the page
-//  color with the normal text color on it, not a solid green gradient. A solid green needs an on-primary
-//  text color token that does not exist yet (S5).
+//  DSH1b-S1: the background is the brand-green gradient with rounded bottom corners and a faint snowflake
+//  motif at 16% opacity (decorative, hidden from VoiceOver). In dark mode it is a tinted dark green with the
+//  text color on top. The words, the sentence icon and the motif use `HeaderGradientSpec.textColor`
+//  (on-primary in light, text in dark). The pill, the plus button and the stat cells keep their own
+//  opaque fills, so their contrast does not depend on the gradient.
 //
 
 import SwiftUI
@@ -26,7 +28,7 @@ struct DashboardHeaderView: View {
             topRow
             Text(header.greeting)
                 .appText(.screenTitle)
-                .foregroundStyle(Color.textPrimaryColor)
+                .foregroundStyle(HeaderGradientSpec.textColor)
                 .accessibilityAddTraits(.isHeader)
             if let sentence = header.sentence, let cells = header.cells {
                 DashboardSentenceView(sentence: sentence)
@@ -39,19 +41,7 @@ struct DashboardHeaderView: View {
         .padding(.top, AppSpacing.sm)
         .padding(.bottom, AppSpacing.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            UnevenRoundedRectangle(
-                bottomLeadingRadius: AppRadius.header, bottomTrailingRadius: AppRadius.header, style: .continuous
-            )
-            .fill(
-                LinearGradient(
-                    colors: [Color.primaryColor.opacity(ThemeTint.person), Color.primaryColor.opacity(ThemeTint.metric)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .ignoresSafeArea(edges: .top)
-        }
+        .background { DashboardHeaderBackground() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("dashboard.header")
     }
@@ -134,6 +124,35 @@ struct DashboardHeaderView: View {
     }
 }
 
+// MARK: - Background
+
+/// Gradient with rounded bottom corners and the faint snowflake in the top trailing corner.
+private struct DashboardHeaderBackground: View {
+    var body: some View {
+        UnevenRoundedRectangle(
+            bottomLeadingRadius: AppRadius.header, bottomTrailingRadius: AppRadius.header, style: .continuous
+        )
+        .fill(LinearGradient(
+            colors: [HeaderGradientSpec.topColor, HeaderGradientSpec.bottomColor], startPoint: .top, endPoint: .bottom
+        ))
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: AppIcons.snowflake)
+                .resizable()
+                .scaledToFit()
+                .frame(width: AppSpacing.xxxl * 3, height: AppSpacing.xxxl * 3)
+                .rotationEffect(.degrees(15))
+                .offset(x: AppSpacing.xl, y: AppSpacing.lg)
+                .foregroundStyle(HeaderGradientSpec.motifColor)
+                .accessibilityHidden(true)
+        }
+        .clipShape(UnevenRoundedRectangle(
+            bottomLeadingRadius: AppRadius.header, bottomTrailingRadius: AppRadius.header, style: .continuous
+        ))
+        .ignoresSafeArea(edges: .top)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Sentence
 
 private struct DashboardSentenceView: View {
@@ -147,11 +166,11 @@ private struct DashboardSentenceView: View {
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 Text(sentence.headline)
                     .appText(.headline)
-                    .foregroundStyle(Color.textPrimaryColor)
+                    .foregroundStyle(HeaderGradientSpec.textColor)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(sentence.supporting)
                     .appText(.sentence)
-                    .foregroundStyle(Color.textPrimaryColor)
+                    .foregroundStyle(HeaderGradientSpec.textColor)
                     .fixedSize(horizontal: false, vertical: true)
                 if let chipText = sentence.chipText {
                     Tag(state: TagState(text: chipText, tone: sentence.tone == .alert ? .alert : .warn))
@@ -164,13 +183,9 @@ private struct DashboardSentenceView: View {
         .accessibilityIdentifier("dashboard.sentence")
     }
 
-    private var iconColor: Color {
-        switch sentence.tone {
-        case .none: return MetricColor.bought.color
-        case .warn: return Color.highlightStrongColor
-        case .alert: return Color.budgetOverColor
-        }
-    }
+    /// The tone is carried by the words and the chip; the icon takes the header's word color (the metric,
+    /// gold and cranberry colors are not made for a dark green background).
+    private var iconColor: Color { HeaderGradientSpec.textColor }
 
     /// Headline, supporting line, then the chip words.
     private var label: String {
