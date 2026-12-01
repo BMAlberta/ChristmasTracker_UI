@@ -50,6 +50,12 @@ actor MockBudgetStore {
         let totalBudget: Decimal
         let tommyLimit: Decimal
         let jordanLimit: Decimal
+        /// DSH1-S3: purchased items per person (the standard seed has 2, 1 and 1).
+        var tommyItems = 2
+        var jordanItems = 1
+        var patItems = 1
+        /// false: the year has no budget (an empty user).
+        var hasBudget = true
 
         /// Tommy 150.50 of 600, Jordan 79.99 of 300, Pat 25.00 (no limit), total 1000.
         static let standard = Seed(
@@ -61,6 +67,36 @@ actor MockBudgetStore {
         static let nearLimit = Seed(
             tommyCents: 56_000, jordanCents: 33_000, patCents: 2_500,
             totalBudget: 1000, tommyLimit: 600, jordanLimit: 300
+        )
+
+        /// Nothing bought and a budget of 1000 (limits 600 and 300).
+        static let fresh = Seed(
+            tommyCents: 0, jordanCents: 0, patCents: 0, totalBudget: 1000, tommyLimit: 600, jordanLimit: 300,
+            tommyItems: 0, jordanItems: 0, patItems: 0
+        )
+
+        /// Tommy 560 of 600, Jordan 100 of 300, Pat 250: total 910 of 1000 (near the total).
+        static let near = Seed(
+            tommyCents: 56_000, jordanCents: 10_000, patCents: 25_000,
+            totalBudget: 1000, tommyLimit: 600, jordanLimit: 300
+        )
+
+        /// Tommy 560 of 600, Jordan 330 of 300 (over by 30), Pat 270: total 1160 of 1000.
+        static let over = Seed(
+            tommyCents: 56_000, jordanCents: 33_000, patCents: 27_000,
+            totalBudget: 1000, tommyLimit: 600, jordanLimit: 300
+        )
+
+        /// Nobody over a limit, the total exceeded: 224.99 of 200 (limits 120 and 80 add up to 200).
+        static let overTotal = Seed(
+            tommyCents: 12_000, jordanCents: 7_999, patCents: 2_500,
+            totalBudget: 200, tommyLimit: 120, jordanLimit: 80
+        )
+
+        /// No purchases and no budget.
+        static let empty = Seed(
+            tommyCents: 0, jordanCents: 0, patCents: 0, totalBudget: 0, tommyLimit: 0, jordanLimit: 0,
+            tommyItems: 0, jordanItems: 0, patItems: 0, hasBudget: false
         )
     }
 
@@ -76,29 +112,33 @@ actor MockBudgetStore {
                 recipientId: person.id, displayName: person.name, spent: Decimal(cents) / 100, itemsPurchased: items
             )
         }
+        // People with no spend and no purchases have no row, as the server sends none.
+        let currentRows = [
+            row(tommy, cents: seed.tommyCents, items: seed.tommyItems),
+            row(jordan, cents: seed.jordanCents, items: seed.jordanItems),
+            row(pat, cents: seed.patCents, items: seed.patItems)
+        ].filter { $0.spent > 0 || $0.itemsPurchased > 0 }
         spendByYear = [
             currentYear: YearData(
-                spend: [
-                    row(tommy, cents: seed.tommyCents, items: 2),
-                    row(jordan, cents: seed.jordanCents, items: 1),
-                    row(pat, cents: seed.patCents, items: 1)
-                ],
-                purchaseCount: 4
+                spend: currentRows,
+                purchaseCount: currentRows.reduce(0) { $0 + $1.itemsPurchased }
             ),
             currentYear - 1: YearData(
                 spend: [row(tommy, cents: 30_000, items: 2), row(jordan, cents: 12_000, items: 1)],
                 purchaseCount: 3
             )
         ]
-        budgets[currentYear] = StoredBudget(
-            id: "mock-budget-\(currentYear)",
-            year: currentYear,
-            totalBudget: seed.totalBudget,
-            limits: [
-                BudgetLimit(recipientId: tommy.id, maxSpend: seed.tommyLimit),
-                BudgetLimit(recipientId: jordan.id, maxSpend: seed.jordanLimit)
-            ]
-        )
+        if seed.hasBudget {
+            budgets[currentYear] = StoredBudget(
+                id: "mock-budget-\(currentYear)",
+                year: currentYear,
+                totalBudget: seed.totalBudget,
+                limits: [
+                    BudgetLimit(recipientId: tommy.id, maxSpend: seed.tommyLimit),
+                    BudgetLimit(recipientId: jordan.id, maxSpend: seed.jordanLimit)
+                ]
+            )
+        }
     }
 
     // MARK: Budgets

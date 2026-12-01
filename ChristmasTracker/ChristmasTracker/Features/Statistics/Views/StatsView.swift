@@ -13,6 +13,7 @@ struct StatsView: View {
     @Environment(\.statsService) private var statsService
     @Environment(\.budgetService) private var budgetService
     @Environment(\.listService) private var listService
+    @Environment(\.dateProvider) private var dateProvider
 
     // The environment services are not readable in init, so the model is built once, in `.task`,
     // never in `body`. Until then a progress view shows.
@@ -38,12 +39,13 @@ struct StatsView: View {
 
     private func buildModelOnce() {
         guard model == nil else { return }
+        let clock = dateProvider
         model = StatsScreenModel(
             statsService: statsService,
             budgetService: budgetService,
             listService: listService,
-            now: { Date() },
-            calendar: .current,
+            now: { clock.now },
+            calendar: clock.calendar,
             currencyCode: "USD",
             locale: .current
         )

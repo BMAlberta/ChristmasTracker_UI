@@ -21,10 +21,17 @@ nonisolated struct LiveLaunchStateResetter: LaunchStateResetting {
 
     private let keychainWiper: any KeychainWiping
     private let cache: NetworkCache
+    // nonisolated(unsafe): UserDefaults is documented as thread-safe; it is only used to remove keys.
+    nonisolated(unsafe) private let defaults: UserDefaults
 
-    init(keychainWiper: any KeychainWiping = LiveKeychainWiper(), cache: NetworkCache = .shared) {
+    init(
+        keychainWiper: any KeychainWiping = LiveKeychainWiper(),
+        cache: NetworkCache = .shared,
+        defaults: UserDefaults = .standard
+    ) {
         self.keychainWiper = keychainWiper
         self.cache = cache
+        self.defaults = defaults
     }
 
     /// The synchronous stores run first, before the first suspension, so a caller that starts this
@@ -38,9 +45,11 @@ nonisolated struct LiveLaunchStateResetter: LaunchStateResetting {
         // Failures are ignored: a UI test run with a leftover entry fails visibly on its own.
         try? keychainWiper.deleteAllGenericPasswords()
         try? keychainWiper.deleteAllInternetPasswords()
-        let defaults = UserDefaults.standard
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("enrollment.") {
             defaults.removeObject(forKey: key)
         }
+        // The dashboard's device-local stores: person hues and the list view mode.
+        defaults.removeObject(forKey: PersistedPersonHueAssigner.storageKey)
+        defaults.removeObject(forKey: UserDefaultsDashboardViewModeStore.storageKey)
     }
 }

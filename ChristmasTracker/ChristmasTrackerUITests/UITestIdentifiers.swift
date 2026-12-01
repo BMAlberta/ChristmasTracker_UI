@@ -21,18 +21,65 @@ enum UITestIdentifiers {
     }
 
     enum Dashboard {
-        /// NEW: a marker on the root container of the lists (dashboard) screen.
+        /// A marker on the root container of the lists (dashboard) screen.
         static let root = "dashboard.root"
-        /// Existing in DashboardView.
-        static let segmentPicker = "dashboard.segmentPicker"
-        /// UT2: the prefix of every list row identifier. DashboardView sets
-        /// `AccessibilityID.make("dashboard.listRow", id: list.id)` (`dashboard.listRow.<id>`) on each row.
-        static let listRowPrefix = "dashboard.listRow"
-        /// Existing in DashboardView.
-        static let newListButton = "dashboard.newListButton"
 
-        /// UT2: the identifier of the row of one list: `dashboard.listRow.<id>` (NEW in production).
-        static func listRow(id: String) -> String { "\(listRowPrefix).\(id)" }
+        /// The identifiers of the OLD dashboard (before DSH1-S4). They no longer exist in the app: the
+        /// only use left is the assertion that they are ABSENT (DSH-3). Never use them to find an element.
+        enum Retired {
+            static let segmentPicker = "dashboard.segmentPicker"
+            static let listRowPrefix = "dashboard.listRow"
+            static let newListButton = "dashboard.newListButton"
+        }
+
+        // MARK: DSH1-S3/S4: the redesigned dashboard (spec 01 section 10). Set by the views in S4/S5.
+
+        static let header = "dashboard.header"
+        /// The countdown pill. Label: the full phrase ("5 days to Christmas"). Two identifiers, no
+        /// accessibility value: the normal pill is `dashboard.pill`; the emphasized (gold) pill, used at
+        /// 7 days or fewer and on Christmas Day, is `dashboard.pillSoon`.
+        static let pill = "dashboard.pill"
+        static let pillSoon = "dashboard.pillSoon"
+        static let newButton = "dashboard.new"
+        /// One element: headline, supporting line and tone chip in its label.
+        static let sentence = "dashboard.sentence"
+        static let statBought = "dashboard.statBought"
+        static let statSpent = "dashboard.statSpent"
+        static let statBudget = "dashboard.statBudget"
+        static let bannerStale = "dashboard.bannerStale"
+        static let bannerRetry = "dashboard.bannerRetry"
+        /// The three view switches: icon-only buttons that carry the selected trait when chosen.
+        static let viewSwitchDetailed = "dashboard.viewSwitchDetailed"
+        static let viewSwitchCompact = "dashboard.viewSwitchCompact"
+        static let viewSwitchRows = "dashboard.viewSwitchRows"
+        /// Section markers (header or container of the section).
+        static let sectionShopping = "dashboard.sectionShopping"
+        static let sectionDone = "dashboard.sectionDone"
+        static let sectionOwn = "dashboard.sectionOwn"
+        static let sectionFollowing = "dashboard.sectionFollowing"
+        /// The "Archived lists (n)" link row.
+        static let archived = "dashboard.archived"
+        /// The loading skeleton container.
+        static let loading = "dashboard.loading"
+        /// The "Create a list" button of the empty state.
+        static let emptyCreate = "dashboard.emptyCreate"
+
+        /// Bases of the per-list identifiers (built in the app only through `AccessibilityID.make`).
+        static let cardPrefix = "dashboard.card"
+        static let rowPrefix = "dashboard.row"
+        static let tagPrefix = "dashboard.tag"
+
+        static func card(id: String) -> String { "\(cardPrefix).\(id)" }
+        static func row(id: String) -> String { "\(rowPrefix).\(id)" }
+        static func tag(id: String) -> String { "\(tagPrefix).\(id)" }
+    }
+
+    /// DSH1-S5: the archived lists screen (Rows style). The rows are built in the app only through
+    /// `AccessibilityID.make("archived.row", id:)`.
+    enum Archived {
+        static let root = "archived.root"
+        static let rowPrefix = "archived.row"
+        static func row(id: String) -> String { "\(rowPrefix).\(id)" }
     }
 
     enum CreateList {

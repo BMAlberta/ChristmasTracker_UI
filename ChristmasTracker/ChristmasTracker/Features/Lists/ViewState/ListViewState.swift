@@ -10,64 +10,6 @@
 
 import Foundation
 
-// MARK: - Row
-
-/// What one list row or card shows on the dashboard.
-nonisolated struct ListRowState: Equatable, Sendable {
-    let title: String
-    let subtitle: String
-    let year: Int
-    let badgeTitle: String
-    let badgeTone: ListRoleBadge.Tone
-    let showsCounts: Bool
-    let itemCountText: String?
-    let purchasedCountText: String?
-    let showsProgress: Bool
-    let progress: Double?
-    let showsDeleteAction: Bool
-    let category: ListCategory
-    let isArchived: Bool
-    let showsArchivedBadge: Bool
-
-    init(list: GiftList) {
-        let permissions = ListPermissions(list.capabilities)
-        let badge = ListRoleBadge(list: list)
-        let countsVisible = permissions.showsCounts(itemCount: list.itemCount, purchasedCount: list.purchasedCount)
-        let progressVisible = permissions.showsProgress(itemCount: list.itemCount, purchasedCount: list.purchasedCount)
-
-        title = list.name
-        subtitle = "For \(list.recipientName)"
-        year = list.year
-        badgeTitle = badge.title
-        badgeTone = badge.tone
-        showsCounts = countsVisible
-        itemCountText = countsVisible ? list.itemCount.map(ListCountText.items) : nil
-        purchasedCountText = countsVisible ? list.purchasedCount.map(ListCountText.purchased) : nil
-        showsProgress = progressVisible
-        progress = progressVisible ? list.progress : nil
-        showsDeleteAction = permissions.canDeleteList
-        category = permissions.category
-        isArchived = list.status == .archived
-        showsArchivedBadge = list.status == .archived
-    }
-
-    var accessibilityLabel: String {
-        var parts = [title, subtitle, String(year), badgeTitle]
-        if showsArchivedBadge {
-            parts.append(ListArchivedBadge.title)
-        }
-        if let itemCountText, let purchasedCountText {
-            parts.append(itemCountText)
-            parts.append(purchasedCountText)
-        }
-        return parts.joined(separator: ", ")
-    }
-
-    var accessibilityHint: String {
-        "Opens the list"
-    }
-}
-
 // MARK: - Detail
 
 /// What the list detail screen shows and offers.
@@ -362,35 +304,6 @@ nonisolated enum ListSegment: String, CaseIterable, Sendable {
             return true
         case (.active, .archived), (.archived, .active), (.archived, .draft):
             return false
-        }
-    }
-}
-
-/// What one segment shows: its lists and the copy of its empty state. The screen applies the
-/// search before building this, so no matching happens here.
-nonisolated struct ListSegmentState: Equatable, Sendable {
-    let lists: [GiftList]
-    let emptyTitle: String
-    let emptyMessage: String
-    let showsCreateAction: Bool
-
-    init(segment: ListSegment, lists: [GiftList], isSearching: Bool) {
-        self.lists = lists.filter { segment.includes($0.status) }
-        if isSearching {
-            emptyTitle = "No Results"
-            emptyMessage = "No lists match your search."
-            showsCreateAction = false
-            return
-        }
-        switch segment {
-        case .active:
-            emptyTitle = "No active lists"
-            emptyMessage = "Create your first gift list to get started"
-            showsCreateAction = true
-        case .archived:
-            emptyTitle = "No archived lists"
-            emptyMessage = "Archived lists appear here."
-            showsCreateAction = false
         }
     }
 }

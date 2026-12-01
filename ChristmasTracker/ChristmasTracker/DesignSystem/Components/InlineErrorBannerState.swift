@@ -11,6 +11,8 @@ import Foundation
 
 nonisolated enum InlineErrorBannerAction: Equatable, Sendable {
     case tryAgain
+    /// DSH1-S4: the stale banner of the dashboard says "Retry".
+    case retry
     case dismiss
     case checkItem
     case recordAgain
@@ -18,6 +20,7 @@ nonisolated enum InlineErrorBannerAction: Equatable, Sendable {
     var title: String {
         switch self {
         case .tryAgain: "Try Again"
+        case .retry: "Retry"
         case .dismiss: "Dismiss"
         case .checkItem: "Check Item"
         case .recordAgain: "Record Again"

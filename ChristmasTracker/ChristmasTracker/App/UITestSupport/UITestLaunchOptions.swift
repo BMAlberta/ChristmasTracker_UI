@@ -9,7 +9,8 @@
 //  consumer reads it). Unknown or missing values land in `rejectedArguments`; the app stops at launch.
 //
 //  Flags: -uiTestAnimationsOff, -uiTestResetState, -uiTestDynamicType <size>,
-//  -uiTestAppearance <light|dark>, -mockFixture <fixture>, -uiTestBaseURL <http(s)://host[:port]>.
+//  -uiTestAppearance <light|dark>, -mockFixture <fixture>, -uiTestBaseURL <http(s)://host[:port]>,
+//  -uiTestNow <yyyy-MM-dd | ISO 8601 date-time> (fixes the app clock).
 //
 
 import Foundation
@@ -37,6 +38,8 @@ nonisolated struct UITestLaunchOptions: Equatable, Sendable {
     /// -uiTestBaseURL override (host only, http/https, no path, query, fragment or user info).
     /// Applies to the real-mode generated client only; nil when absent, rejected, or in production.
     var baseURL: URL?
+    /// -uiTestNow override: the fixed "now" of the app clock. nil when absent, rejected, or in production.
+    var nowOverride: Date?
 
     static let none = UITestLaunchOptions(
         animationsDisabled: false, reduceMotion: false, dynamicTypeSize: nil,
@@ -77,8 +80,36 @@ nonisolated struct UITestLaunchOptions: Equatable, Sendable {
             options.fixture = fixture
         }
         options.baseURL = value(after: "-uiTestBaseURL") { Self.normalizedBaseURL($0) }
+        options.nowOverride = value(after: "-uiTestNow") { Self.parsedNow($0) }
         options.rejectedArguments = rejected.sorted { $0.index < $1.index }.map(\.text)
         return options
+    }
+
+    /// `yyyy-MM-dd` (12:00 in the current calendar and time zone) or an ISO 8601 date-time with a
+    /// zone designator (`Z` or an offset). Anything else, including impossible dates, is nil.
+    private static func parsedNow(_ raw: String) -> Date? {
+        let dateOnly = raw.split(separator: "-", omittingEmptySubsequences: false)
+        if raw.count == 10, dateOnly.count == 3,
+           dateOnly[0].count == 4, dateOnly[1].count == 2, dateOnly[2].count == 2,
+           let year = Int(dateOnly[0]), let month = Int(dateOnly[1]), let day = Int(dateOnly[2]) {
+            let calendar = Calendar.current
+            let parts = DateComponents(year: year, month: month, day: day, hour: 12, minute: 0, second: 0)
+            guard let date = calendar.date(from: parts) else { return nil }
+            // Reject rolled-over dates such as 2031-13-45.
+            let back = calendar.dateComponents([.year, .month, .day], from: date)
+            return back.year == year && back.month == month && back.day == day ? date : nil
+        }
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return plain.date(from: raw) ?? fractional.date(from: raw)
+    }
+
+    /// The app clock for this launch: a fixed provider at the override (in the live calendar), otherwise `live`.
+    func dateProvider(live: any DateProviding) -> any DateProviding {
+        guard let nowOverride else { return live }
+        return FixedDateProvider(now: nowOverride, calendar: live.calendar)
     }
 
     /// Accepts only `http(s)://host[:port]` with an optional trailing slash; returns it without the slash.

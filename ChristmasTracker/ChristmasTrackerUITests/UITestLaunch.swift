@@ -13,11 +13,17 @@ enum UITestLaunch {
     static let baseArguments = ["-apiModeOverride", "mock", "-uiTestAnimationsOff", "-uiTestResetState"]
 
     /// The launch arguments, with optional fixture, dynamic type size and appearance.
-    static func arguments(fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil) -> [String] {
-        var arguments = baseArguments
+    /// DSH1-S3 (additive): `now` pins the app clock (`-uiTestNow <yyyy-MM-dd>`); `resetState: false`
+    /// omits `-uiTestResetState` for a relaunch that must keep the previous launch's device state.
+    static func arguments(
+        fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil,
+        now: String? = nil, resetState: Bool = true
+    ) -> [String] {
+        var arguments = resetState ? baseArguments : baseArguments.filter { $0 != "-uiTestResetState" }
         if let fixture { arguments += ["-mockFixture", fixture] }
         if let dynamicType { arguments += ["-uiTestDynamicType", dynamicType] }
         if let appearance { arguments += ["-uiTestAppearance", appearance] }
+        if let now { arguments += ["-uiTestNow", now] }
         return arguments
     }
 
@@ -38,10 +44,22 @@ enum UITestLaunch {
 
     /// A launched app in mock mode.
     @MainActor
-    static func launchApp(fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil) -> XCUIApplication {
+    static func launchApp(
+        fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil,
+        now: String? = nil, resetState: Bool = true
+    ) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = arguments(fixture: fixture, dynamicType: dynamicType, appearance: appearance)
+        app.launchArguments = arguments(
+            fixture: fixture, dynamicType: dynamicType, appearance: appearance, now: now, resetState: resetState
+        )
         app.launch()
         return app
+    }
+
+    /// DSH1-S3: a launch WITHOUT `-uiTestResetState`, so device state of the previous launch (the saved
+    /// view mode) is kept. Pass the same fixture and clock as the first launch.
+    @MainActor
+    static func relaunchKeepingState(fixture: String? = nil, now: String? = nil) -> XCUIApplication {
+        launchApp(fixture: fixture, now: now, resetState: false)
     }
 }

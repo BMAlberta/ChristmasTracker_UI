@@ -103,10 +103,15 @@ struct AppDependencies: Sendable {
     /// Build mock dependencies (used in .mock mode and when generatedClient is unavailable).
     static func makeMock(
         versionState: MockVersionState? = nil,
-        fixture: MockFixture = .standard
+        fixture: MockFixture = .standard,
+        dateProvider: any DateProviding = LiveDateProvider()
     ) -> AppDependencies {
+        // The lists and the budget store share one current year from the app clock, so the
+        // dashboard's current-year rule holds on any date (and under -uiTestNow).
+        let calendar: Calendar = dateProvider.calendar
+        let currentYear = calendar.component(.year, from: dateProvider.now)
         // One list mock is shared, so members and children act on the lists the app shows.
-        let lists = fixture.makeListRepository()
+        let lists = fixture.makeListRepository(currentYear: currentYear)
         // The recorder and the manager share one store, seeded with the mock user's own purchases
         // so their summary rows can be opened. The mock never moves item counts or statuses.
         let purchaseStore = MockPurchaseStore(
@@ -114,7 +119,7 @@ struct AppDependencies: Sendable {
         )
         // The stats and budget mocks share one store seeded with the current year, so a budget
         // created through one shows in the other. The mock never moves purchase or item data.
-        let budgetStore = MockBudgetStore(currentYear: Calendar.current.component(.year, from: Date()), seed: fixture.budgetSeed)
+        let budgetStore = MockBudgetStore(currentYear: currentYear, seed: fixture.budgetSeed)
         return AppDependencies(
             authRepository: MockAuthenticationRepository(),
             listRepository: lists,
@@ -185,7 +190,8 @@ struct AppDependencies: Sendable {
         generatedClient: (any APIProtocol)?,
         reporter: any BootstrapFailureReporting,
         mockVersionState: MockVersionState? = nil,
-        fixture: MockFixture = .standard
+        fixture: MockFixture = .standard,
+        dateProvider: any DateProviding = LiveDateProvider()
     ) -> (state: BootstrapState, dependencies: AppDependencies) {
         let state = resolveBootstrap(mode: mode, clientAvailable: generatedClient != nil)
         switch state {
@@ -196,7 +202,7 @@ struct AppDependencies: Sendable {
             if mode == .real, let client = generatedClient {
                 return (state, makeReal(generatedClient: client))
             }
-            return (state, makeMock(versionState: mockVersionState, fixture: fixture))
+            return (state, makeMock(versionState: mockVersionState, fixture: fixture, dateProvider: dateProvider))
         }
     }
 }
@@ -256,6 +262,10 @@ struct ChristmasTrackerApp: App {
     private let sessionManager: SessionManager
     private let bootstrapState: BootstrapState
     private let uiTestOptions: UITestLaunchOptions
+    /// The app clock: live, or fixed by -uiTestNow (non-production only).
+    private let dateProvider: any DateProviding
+    private let personHueAssigner: PersistedPersonHueAssigner
+    private let viewModeStore: UserDefaultsDashboardViewModeStore
     private let privacyCoverCoordinator: PrivacyCoverCoordinator
     private let lockController: InactivityLockController
     private let lockCoordinator: LockCoordinator
@@ -277,6 +287,8 @@ struct ChristmasTrackerApp: App {
 
     // MARK: - Initialization
     init() {
+        // Register the bundled Nunito fonts (process scope, idempotent) before any view is built
+        AppFonts.registerAll()
         // Start crash/performance reporting before anything else
         SentryBootstrap.startIfConfigured()
         // Wipe 4.4 legacy credentials/data on first launch — must run before store reads
@@ -292,6 +304,10 @@ struct ChristmasTrackerApp: App {
             preconditionFailure("Invalid UI test launch arguments: \(uiTest.rejectedArguments.joined(separator: ", "))")
         }
         if uiTest.animationsDisabled { UIView.setAnimationsEnabled(false) }
+        let clock = uiTest.dateProvider(live: LiveDateProvider())
+        dateProvider = clock
+        personHueAssigner = PersistedPersonHueAssigner()
+        viewModeStore = UserDefaultsDashboardViewModeStore()
         if uiTest.resetState {
             let resetter = LiveLaunchStateResetter()
             Task.immediate { await uiTest.resetIfRequested(using: resetter) }
@@ -359,7 +375,8 @@ struct ChristmasTrackerApp: App {
             generatedClient: builtClient,
             reporter: SentryBootstrapFailureReporter(),
             mockVersionState: mockVersionState,
-            fixture: uiTest.fixture
+            fixture: uiTest.fixture,
+            dateProvider: clock
         )
         let dependencies = resolved.dependencies
         bootstrapState = resolved.state
@@ -398,8 +415,8 @@ struct ChristmasTrackerApp: App {
         let history = PurchaseHistoryService(repository: dependencies.purchaseHistoryLoader)
         purchaseHistoryService = history
 
-        // Create session manager with production clearables (11 total; statsService, budgetService
-        // and purchaseHistoryService are appended last, after purchaseService)
+        // Create session manager with production clearables (12 total; statsService, budgetService,
+        // purchaseHistoryService and the dashboard's person hue store are appended last)
         let clearables = makeProductionClearables(
             listDataStore: listDataStore,
             itemDataStore: itemDataStore,
@@ -411,7 +428,8 @@ struct ChristmasTrackerApp: App {
             purchaseService: ps,
             statsService: stats,
             budgetService: budgets,
-            purchaseHistoryService: history
+            purchaseHistoryService: history,
+            personHueAssigner: personHueAssigner
         )
         let sm = SessionManager(initialClearables: clearables)
         sessionManager = sm
@@ -525,6 +543,9 @@ struct ChristmasTrackerApp: App {
                 .environment(\.purchaseHistoryService, purchaseHistoryService)
                 .environment(\.linkPreviewService, linkPreviewService)
                 .environment(\.spendingCacheInvalidator, spendingCacheInvalidator)
+                .environment(\.dateProvider, dateProvider)
+                .environment(\.personHueAssigner, personHueAssigner)
+                .environment(\.viewModeStore, viewModeStore)
                 .updatePrompt(
                     service: versionService,
                     gate: versionGate,

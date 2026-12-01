@@ -13,6 +13,9 @@
   },
   "testTargets" : [
     {
+      "skippedTests" : [
+        "DashboardScreenshotPackUITests"
+      ],
       "target" : {
         "containerPath" : "container:ChristmasTracker.xcodeproj",
         "identifier" : "D3C371612F32DFD100C09FB4",

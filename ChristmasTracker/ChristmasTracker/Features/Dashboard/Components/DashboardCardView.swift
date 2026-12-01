@@ -1,0 +1,358 @@
+//
+//  DashboardCardView.swift
+//  ChristmasTracker
+//
+//  DSH1-S4 / spec 5.1: the Detailed card of one list. The whole card is ONE accessibility element
+//  (`dashboard.card.<id>`): label "NAME. TITLE.", and for a list you can buy on a value with the numbers.
+//  Your own list and the lists you follow have a label and no value; the types of the entry make that
+//  structural (a quiet entry has no counts to draw, so no counts, bar or legend view is created for it).
+//  The tag is its OWN element (`dashboard.tag.<id>`), a sibling of the card, and is not in the label.
+//  The segmented bar is hidden from accessibility: the value carries the numbers.
+//
+
+import SwiftUI
+
+struct DashboardCardView: View {
+    let entry: DashboardEntry
+    /// The person's hue; nil for your own list (brand green).
+    let hue: PersonHue?
+    let currencyCode: String
+    let locale: Locale
+    let onOpen: () -> Void
+    /// The list view setting. Detailed is drawn here; Compact and Rows are DashboardDenseEntryView.
+    var density: DashboardViewMode = .detailed
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    @ViewBuilder
+    var body: some View {
+        if density == .detailed {
+            detailedCard
+        } else {
+            DashboardDenseEntryView(
+                entry: entry, hue: hue, density: density, currencyCode: currencyCode, locale: locale, onOpen: onOpen
+            )
+        }
+    }
+
+    private var detailedCard: some View {
+        ZStack(alignment: .topTrailing) {
+            // The drawn card is hidden from accessibility; a clear button over it is the ONE element: it has
+            // the label, the value and the hint, and no children (so no text or bar is exposed inside it).
+            cardBody
+                .accessibilityHidden(true)
+                .overlay {
+                    Button(action: onOpen) {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(DashboardEntryAccessibility.label(for: entry))
+                    .optionalAccessibilityValue(
+                        DashboardEntryAccessibility.value(for: entry, currencyCode: currencyCode, locale: locale)
+                    )
+                    .accessibilityHint(DashboardEntryAccessibility.hint(for: entry))
+                    .accessibilityIdentifier(AccessibilityID.make("dashboard.card", id: entry.id))
+                }
+
+            if let tag = entry.tag {
+                Tag(state: tag)
+                    .padding(AppCardStyle.padding)
+                    .allowsHitTesting(false)
+                    .accessibilityIdentifier(AccessibilityID.make("dashboard.tag", id: entry.id))
+            }
+        }
+    }
+
+    // MARK: - Card
+
+    private var cardBody: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            header
+            switch entry.detail {
+            case .counts(let counts):
+                figures(counts)
+                progress(counts)
+            case .quiet(let quiet):
+                quietLine(quiet)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: AppSize.minRowHeight, alignment: .leading)
+        .appCard()
+        .overlay {
+            if let edgeColor {
+                RoundedRectangle(cornerRadius: AppCardStyle.cornerRadius, style: .continuous)
+                    .strokeBorder(edgeColor, lineWidth: AppCardStyle.borderWidth * 2)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var edgeColor: Color? {
+        switch entry.edge {
+        case .none: return nil
+        case .warn: return Color.highlightStrongColor
+        case .alert: return Color.budgetOverColor
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: AppSpacing.md) {
+            AvatarTile(state: AvatarTileState(name: entry.initial, style: hue.map { AvatarTileStyle.person($0) } ?? AvatarTileStyle.own))
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                Text(entry.displayName)
+                    .appText(.rowTitle)
+                    .foregroundStyle(Color.textPrimaryColor)
+                Text(entry.listTitle)
+                    .appText(.secondary)
+                    .foregroundStyle(Color.textMutedColor)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // The real tag is drawn over the card; this invisible copy keeps the words clear of it.
+            if let tag = entry.tag {
+                Tag(state: tag).hidden()
+            }
+        }
+    }
+
+    // MARK: - Counts (only a list you can buy on has them)
+
+    private func figures(_ counts: DashboardCounts) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppSpacing.md))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: AppSpacing.md))
+        return layout {
+            CardFigure(label: "Items", value: "\(counts.itemCount)", subLine: nil, color: Color.textPrimaryColor)
+            CardFigure(
+                label: "Bought", value: "\(counts.purchasedCount)", subLine: "of \(counts.itemCount)",
+                color: MetricColor.bought.color
+            )
+            if let spentOfLimit = counts.spentOfLimit {
+                CardFigure(
+                    label: "Spent", value: money(spentOfLimit.spent), subLine: "of \(money(spentOfLimit.limit))",
+                    color: MetricColor.spent.color
+                )
+            } else {
+                CardFigure(
+                    label: "Open", value: "\(counts.openCount)", subLine: "to buy", color: Color.textPrimaryColor
+                )
+            }
+        }
+    }
+
+    private func progress(_ counts: DashboardCounts) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            HStack(spacing: AppSpacing.sm) {
+                Text("Item progress")
+                    .appText(.statLabel)
+                    .foregroundStyle(Color.textMutedColor)
+                Spacer(minLength: AppSpacing.sm)
+                Text("\(counts.purchasedCount) of \(counts.itemCount)")
+                    .appText(.secondary)
+                    .foregroundStyle(Color.textPrimaryColor)
+                Image(systemName: AppIcons.chevron)
+                    .appText(.pillTag)
+                    .foregroundStyle(Color.textMutedColor)
+            }
+            DashboardItemsBar(bought: counts.purchasedCount, total: counts.itemCount, hue: hue)
+            HStack(spacing: AppSpacing.lg) {
+                DashboardLegendItem(text: "Bought \(counts.purchasedCount)", filled: true, hue: hue)
+                DashboardLegendItem(text: "Open \(counts.openCount)", filled: false, hue: hue)
+            }
+        }
+    }
+
+    // MARK: - Quiet entries (no numbers)
+
+    private func quietLine(_ quiet: DashboardQuietText) -> some View {
+        HStack(spacing: AppSpacing.sm) {
+            if quiet == .allBought {
+                Image(systemName: AppIcons.calm)
+                    .appText(.secondary)
+                    .foregroundStyle(MetricColor.bought.color)
+            }
+            Text(DashboardEntryAccessibility.quietWords(quiet))
+                .appText(.secondary)
+                .foregroundStyle(Color.textMutedColor)
+            Spacer(minLength: AppSpacing.sm)
+            Image(systemName: AppIcons.chevron)
+                .appText(.pillTag)
+                .foregroundStyle(Color.textMutedColor)
+        }
+    }
+
+    private func money(_ value: Decimal) -> String {
+        MoneyText.currency(value, code: currencyCode, locale: locale)
+    }
+}
+
+// MARK: - Words for VoiceOver
+
+/// The label, value and hint of an entry as plain functions, so the privacy rule is testable: only an entry
+/// with counts has a value that carries numbers; an own or following entry has none.
+nonisolated enum DashboardEntryAccessibility {
+
+    static func label(for entry: DashboardEntry) -> String {
+        "\(entry.displayName). \(entry.listTitle)."
+    }
+
+    static func value(for entry: DashboardEntry, currencyCode: String, locale: Locale) -> String? {
+        switch entry.detail {
+        case .counts(let counts):
+            var words = "\(counts.purchasedCount) of \(counts.itemCount) bought"
+            if let spentOfLimit = counts.spentOfLimit {
+                let spent = MoneyText.currency(spentOfLimit.spent, code: currencyCode, locale: locale)
+                let limit = MoneyText.currency(spentOfLimit.limit, code: currencyCode, locale: locale)
+                words += ", spent \(spent) of \(limit)"
+            }
+            return words
+        case .quiet(let quiet):
+            // Words only, no numbers. Your own list and the lists you follow carry no value at all.
+            switch quiet {
+            case .noItemsYet, .allBought: return quietWords(quiet)
+            case .yourList, .forName: return nil
+            }
+        }
+    }
+
+    static func hint(for entry: DashboardEntry) -> String {
+        switch entry.detail {
+        case .quiet(let quiet):
+            switch quiet {
+            case .yourList, .forName: return "\(quietWords(quiet)). Opens the list"
+            case .noItemsYet, .allBought: return "Opens the list"
+            }
+        case .counts:
+            return "Opens the list"
+        }
+    }
+
+    static func quietWords(_ quiet: DashboardQuietText) -> String {
+        switch quiet {
+        case .noItemsYet: return "No items yet"
+        case .allBought: return "All bought"
+        case .yourList: return "Your list"
+        case .forName(let name): return "For \(name)"
+        }
+    }
+}
+
+// MARK: - Parts
+
+private struct CardFigure: View {
+    let label: String
+    let value: String
+    let subLine: String?
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text(label)
+                .appText(.statLabel)
+                .foregroundStyle(Color.textMutedColor)
+            Text(value)
+                .appText(.rowTitle)
+                .foregroundStyle(color)
+            if let subLine {
+                Text(subLine)
+                    .appText(.secondary)
+                    .foregroundStyle(Color.textMutedColor)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct DashboardLegendItem: View {
+    let text: String
+    let filled: Bool
+    let hue: PersonHue?
+
+    var body: some View {
+        HStack(spacing: AppSpacing.xs) {
+            Capsule()
+                .fill(filled ? (hue?.color ?? Color.primaryColor) : Color.borderColor)
+                .frame(width: AppSpacing.md, height: AppSpacing.sm)
+                .accessibilityHidden(true)
+            Text(text)
+                .appText(.secondary)
+                .foregroundStyle(Color.textPrimaryColor)
+        }
+    }
+}
+
+/// The item progress bar: one segment per item up to 16 items, a continuous bar above that.
+/// Hidden from accessibility; the card's value carries the numbers.
+struct DashboardItemsBar: View {
+    static let segmentLimit = 16
+    private static let height = AppSpacing.sm
+
+    let bought: Int
+    let total: Int
+    let hue: PersonHue?
+
+    var body: some View {
+        Group {
+            if total <= Self.segmentLimit {
+                HStack(spacing: AppSpacing.xs) {
+                    ForEach(0..<max(total, 0), id: \.self) { index in
+                        Capsule().fill(index < bought ? fillColor : Color.borderColor)
+                    }
+                }
+            } else {
+                Capsule()
+                    .fill(Color.borderColor)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { proxy in
+                            Capsule()
+                                .fill(fillColor)
+                                .frame(width: proxy.size.width * fraction)
+                        }
+                    }
+            }
+        }
+        .frame(height: Self.height)
+        .accessibilityHidden(true)
+    }
+
+    private var fillColor: Color { hue?.color ?? Color.primaryColor }
+
+    private var fraction: CGFloat {
+        guard total > 0 else { return 0 }
+        return CGFloat(min(max(bought, 0), total)) / CGFloat(total)
+    }
+}
+
+#Preview("Cards") {
+    let locale = Locale(identifier: "en_US")
+    let counts = DashboardCounts(
+        itemCount: 12, purchasedCount: 8, openCount: 4,
+        spentOfLimit: SpentOfLimit(spent: 280, limit: 300)
+    )
+    return ScrollView {
+        VStack(spacing: AppSpacing.md) {
+            DashboardCardView(
+                entry: DashboardEntry(
+                    id: "a", personID: "p1", displayName: "Tommy D.", listTitle: "Tommy's Wishes", initial: "T",
+                    tag: .nearLimit, edge: .warn, detail: .counts(counts)
+                ),
+                hue: .c1, currencyCode: DashboardDefaults.currencyCode, locale: locale, onOpen: {}
+            )
+            DashboardCardView(
+                entry: DashboardEntry(
+                    id: "b", personID: "me", displayName: "Me", listTitle: "My Wish List", initial: "M",
+                    tag: .sharedWith(count: 2), edge: .none, detail: .quiet(.yourList)
+                ),
+                hue: nil, currencyCode: DashboardDefaults.currencyCode, locale: locale, onOpen: {}
+            )
+            DashboardCardView(
+                entry: DashboardEntry(
+                    id: "c", personID: "p2", displayName: "Jordan", listTitle: "Jordan's List", initial: "J",
+                    tag: nil, edge: .none, detail: .quiet(.allBought)
+                ),
+                hue: .c5, currencyCode: DashboardDefaults.currencyCode, locale: locale, onOpen: {}
+            )
+        }
+        .padding(AppSpacing.lg)
+    }
+    .background(Color.backgroundPrimaryColor)
+}

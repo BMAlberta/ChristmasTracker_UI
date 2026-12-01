@@ -48,14 +48,16 @@ struct DialogActionRealFilesTests {
         #expect(offenders.isEmpty, "dialog buttons without role: .destructive: \(offenders.joined(separator: "; "))")
     }
 
-    @Test("the scan examines at least 8 keyword action buttons (it would otherwise pass vacuously)")
+    @Test("the scan examines at least 7 keyword action buttons (it would otherwise pass vacuously)")
     func scanExaminesRealDialogButtons() throws {
         var examined = 0
         for scanned in try scannedFiles() {
             examined += DialogActionScanner.examinedButtons(in: scanned.source).count
         }
-        // Logout, Archive x2, Leave, Delete Item, Delete purchase, Budget delete, Co-owner remove.
-        #expect(examined >= 8, "only \(examined) keyword dialog buttons examined")
+        // Logout, Archive (List detail), Leave, Delete Item, Delete purchase, Budget delete, Co-owner remove.
+        // DSH1-S4: the Dashboard's swipe-to-archive dialog is gone (archiving is done from List detail), so
+        // the count dropped from 8 to 7.
+        #expect(examined >= 7, "only \(examined) keyword dialog buttons examined")
     }
 
     @Test("MembersSectionView's member Remove confirm button is destructive (outside the keyword rule)")

@@ -9,13 +9,13 @@ human: add Smoke to verify.sh later).
 - Format `<screen>.<element>`, lower camel case, for example `login.emailField`, `dashboard.root`.
 - Written as a string literal in the view. Never built from display text, never with string
   interpolation or `+`.
-- A data id is appended only through `AccessibilityID.make("dashboard.listRow", id: list.id)`, which
-  gives `dashboard.listRow.<id>`. The base must be a plain literal. The view scan tests enforce this.
+- A data id is appended only through `AccessibilityID.make("dashboard.card", id: entry.id)`, which
+  gives `dashboard.card.<id>`. The base must be a plain literal. The view scan tests enforce this.
 - Every identifier a UI test uses is declared once in `UITestIdentifiers.swift`.
 
 ## Page helpers
 
-One struct per screen in `Pages/` (`LoginScreen`, `DashboardScreen`). It holds the `XCUIApplication`,
+One struct per screen in `Pages/` (`LoginScreen`, `DashboardHomeScreen`). It holds the `XCUIApplication`,
 exposes elements as computed properties found by identifier
 (`app.descendants(matching: .any)[UITestIdentifiers...]`), and exposes actions (`signIn`) and
 `waitUntilVisible()`. Tests call helpers; they do not query the app directly.
@@ -29,7 +29,7 @@ production environment.
 | Argument | Meaning |
 | --- | --- |
 | `-apiModeOverride mock` | Mock mode, no server (existing flag). |
-| `-uiTestAnimationsOff` | Animations disabled. Reduce Motion is recorded in `UITestLaunchOptions.reduceMotion` only; no view reads it. |
+| `-uiTestAnimationsOff` | Animations disabled. Reduce Motion is recorded in `UITestLaunchOptions.reduceMotion` only; the system setting is read by `SkeletonView` (static under Reduce Motion). |
 | `-uiTestResetState` | Before anything is built: clear the Keychain, enrollment-history UserDefaults and the network cache. See the warning below. |
 | `-uiTestDynamicType <size>` | One of xSmall, small, medium, large, xLarge, xxLarge, xxxLarge, accessibility1 to accessibility5. |
 | `-uiTestAppearance <light or dark>` | Forces the color scheme. |
@@ -109,7 +109,25 @@ E2E identifiers (declared in `UITestIdentifiers.swift`):
 
 | Identifier | Where |
 | --- | --- |
-| `dashboard.listRow.<id>` | each list row on the dashboard |
+| `dashboard.root` | the dashboard scroll view |
+| `dashboard.header` | the header container (pill, plus button, greeting, sentence, cells) |
+| `dashboard.pill` or `dashboard.pillSoon` | the countdown pill; label is the full phrase. `dashboard.pillSoon` is the emphasized (gold) pill at 7 days or fewer and on Christmas Day |
+| `dashboard.new` | the 44pt plus button, label "Create list"; opens the Create list form |
+| `dashboard.sentence` | the state sentence, one element (headline, supporting line, tone chip words) |
+| `dashboard.statBought`, `dashboard.statSpent`, `dashboard.statBudget` | the three stat cells, one element each (label, value, sub line) |
+| `dashboard.bannerStale`, `dashboard.bannerRetry` | the stale banner message ("Couldn't update. Showing saved data.") and its Retry button |
+| `dashboard.updatedNote` | "Updated just now", after a refresh that recovered from the stale banner |
+| `dashboard.loading` | the loading skeleton of the header, one busy element with a label |
+| `dashboard.emptyCreate` | "Create a list" button of the empty state |
+| `dashboard.error` | the full error of a first load with nothing to show (Try Again) |
+| `dashboard.sectionShopping`, `dashboard.sectionDone`, `dashboard.sectionOwn`, `dashboard.sectionFollowing` | section labels, above their cards |
+| `dashboard.viewSwitchDetailed`, `dashboard.viewSwitchCompact`, `dashboard.viewSwitchRows` | the list view switch in the SHOPPING FOR header (icon-only buttons, 44pt, labels "Detailed cards", "Compact cards", "Rows"); the chosen one has the selected trait. Absent when there is no SHOPPING FOR section |
+| `dashboard.card.<id>` | one Detailed or Compact card, ONE element: label "NAME. TITLE."; value with the numbers for lists you can buy on only (own and following have no value) |
+| `dashboard.row.<id>` | one row of the Rows density, ONE element with the same label and value as the card |
+| `dashboard.tag.<id>` | the entry's tag (any density), its own element beside the card or row, never inside it; label is its words |
+| `dashboard.archived` | the "Archived lists (n)" link row, only when archived lists exist |
+| `archived.root` | the archived lists screen (Rows style: one grouped card of rows) |
+| `archived.row.<id>` | one archived list, ONE element: label "NAME. TITLE.", no value, no tag, at least 64pt high; rows touch (1pt divider) |
 | `listDetail.root` | list detail scroll content, once loaded |
 | `listDetail.itemStatus` | an item row, only while its status marker is shown (viewers never see it) |
 | `listDetail.purchaseCount` | the Progress card, only when the stats card is shown |
@@ -128,7 +146,16 @@ scripts/ui-test.sh Smoke
 scripts/ui-test.sh Full
 scripts/ui-test.sh Smoke --repeat 5
 scripts/ui-test.sh E2E
+scripts/ui-test.sh Dashboard
+scripts/ui-test.sh Screenshots
 ```
+
+`Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs only `DashboardScreenshotPackUITests`, the
+screenshot pack for design review (it asserts no pixels, and `Full` skips it). It attaches 37 named images
+(`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`); export them from the xcresult bundle path the
+script prints, into an empty folder outside the repo, and do not commit them:
+`xcrun xcresulttool export attachments --path <bundle> --output-path <empty folder>`.
 
 Plans are `ChristmasTracker/Smoke.xctestplan` (SignInSmokeUITests only), `E2E.xctestplan`, `Full.xctestplan` (all UI
 tests: the smoke test and the reset test; the Xcode template tests were deleted) and

@@ -1,0 +1,37 @@
+{
+  "configurations" : [
+    {
+      "id" : "5C1E0B0A-1D2B-4F43-9A41-0E7A2B6D1003",
+      "name" : "Configuration 1",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "selectedTests" : [
+        "DashboardHeaderUITests",
+        "DashboardSectionsUITests",
+        "DashboardStateUITests",
+        "DashboardPillLayoutUITests",
+        "DashboardAccessibilityUITests",
+        "DashboardDensityUITests",
+        "DashboardScrollKeptUITests",
+        "DashboardStatCellLayoutUITests",
+        "ArchivedListsUITests",
+        "E2EDashboardPersonaTests",
+        "E2EDashboardEmptyUserTests"
+      ],
+      "target" : {
+        "containerPath" : "container:ChristmasTracker.xcodeproj",
+        "identifier" : "D3C371612F32DFD100C09FB4",
+        "name" : "ChristmasTrackerUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

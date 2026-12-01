@@ -14,8 +14,41 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     case allListScenarios
     /// The standard lists with a budget where one person is near the limit and one is over it.
     case budgetNearLimit
-    /// No lists and no items.
+    /// No lists, no items, no spend and no budget.
     case emptyLists
+
+    // DSH1-S3: the dashboard fixtures. Standard lists unless noted; years follow the app clock.
+    /// Nothing bought; budget 1000 with limits 600 (Tommy) and 300 (Jordan).
+    case dashFresh
+    /// Tommy 560 of 600, Jordan 100 of 300, Pat 250: total 910 of 1000.
+    case dashNear
+    /// Tommy 560 of 600, Jordan 330 of 300, Pat 270: total 1160 of 1000.
+    case dashOver
+    /// Nobody over a limit, the total over: 224.99 of 200.
+    case dashOverTotal
+    /// Every item on both buyable lists bought.
+    case dashAllBought
+    /// Only your own list, not shared.
+    case dashSolo
+    /// Only your own list, shared with three people.
+    case dashSoloShared
+    /// A viewer list and a co-owner list; nothing to buy on.
+    case dashViewerOnly
+    /// Two archived lists only.
+    case dashArchivedOnly
+    /// The over figures, plus a second Jordan list of the year before.
+    case dashOlderYear
+    /// Two buyable lists for Tommy in different years.
+    case dashDuplicates
+    /// The list repository answers ok, throws, ok.
+    case dashStale
+    /// The list repository takes `slowLoadDelay` seconds per call.
+    case dashSlowLoad
+    /// Every dashboard section filled, with the over figures.
+    case dashStress
+
+    /// The list repository delay of `dashSlowLoad`: long enough to see the loading skeleton.
+    static let slowLoadDelay: TimeInterval = 4
 
     @MainActor
     func makeListRepository() -> MockListRepository {
@@ -23,6 +56,27 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         case .standard, .budgetNearLimit: MockListRepository()
         case .allListScenarios: MockListRepository(includeAllScenarios: true)
         case .emptyLists: MockListRepository(withMockData: false)
+        default: makeListRepository(currentYear: MockListData.ownerOfChildList.year)
+        }
+    }
+
+    /// The same lists with their years taken from `currentYear` (archived: the year before), so the
+    /// lists line up with `makeBudgetStore(currentYear:)` on any date.
+    @MainActor
+    func makeListRepository(currentYear: Int) -> MockListRepository {
+        switch self {
+        case .standard, .budgetNearLimit: MockListRepository(currentYear: currentYear)
+        case .allListScenarios: MockListRepository(includeAllScenarios: true, currentYear: currentYear)
+        case .emptyLists: MockListRepository(withMockData: false, currentYear: currentYear)
+        case .dashStale:
+            // A new repository restarts the script: the launch load answers, the next call (a pull to
+            // refresh) throws, the one after answers.
+            MockListRepository(currentYear: currentYear, fetchListsScript: [true, false, true])
+        case .dashSlowLoad:
+            MockListRepository(currentYear: currentYear, delay: Self.slowLoadDelay)
+        case .dashFresh, .dashNear, .dashOver, .dashOverTotal, .dashAllBought, .dashSolo, .dashSoloShared,
+             .dashViewerOnly, .dashArchivedOnly, .dashOlderYear, .dashDuplicates, .dashStress:
+            MockListRepository(currentYear: currentYear, seed: MockDashboardData.lists(for: self, year: currentYear))
         }
     }
 
@@ -34,7 +88,7 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     ) -> MockItemRepository {
         switch self {
         case .emptyLists: MockItemRepository(capabilities: capabilities, seed: [])
-        case .standard, .allListScenarios, .budgetNearLimit: MockItemRepository(capabilities: capabilities)
+        default: MockItemRepository(capabilities: capabilities)
         }
     }
 
@@ -42,7 +96,12 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     var budgetSeed: MockBudgetStore.Seed? {
         switch self {
         case .budgetNearLimit: .nearLimit
-        case .standard, .allListScenarios, .emptyLists: nil
+        case .dashFresh: .fresh
+        case .dashNear: .near
+        case .dashOver, .dashOlderYear, .dashStress: .over
+        case .dashOverTotal: .overTotal
+        case .emptyLists, .dashSolo, .dashSoloShared, .dashViewerOnly, .dashArchivedOnly: .empty
+        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashSlowLoad: nil
         }
     }
 

@@ -23,10 +23,13 @@ final class SignInSmokeUITests: XCTestCase {
 
         login.signIn(email: "test@example.com", password: "Password123!")
 
-        let dashboard = DashboardScreen(app: app)
-        XCTAssertTrue(dashboard.waitUntilVisible(), "The lists screen did not appear after signing in")
-        XCTAssertTrue(dashboard.segmentPicker.exists)
+        let home = DashboardHomeScreen(app: app)
+        XCTAssertTrue(home.root.waitForExistence(timeout: 15), "The lists screen (dashboard.root) did not appear after signing in")
+        XCTAssertTrue(home.sentence.waitForExistence(timeout: 25), "The header sentence (dashboard.sentence) did not appear")
         XCTAssertTrue(login.waitUntilGone(), "The sign-in fields are still shown after signing in")
-        XCTAssertTrue(dashboard.waitForListRow(), "No mock list row (dashboard.listRow) is shown on the lists screen")
+        XCTAssertTrue(
+            home.cards.firstMatch.waitForExistence(timeout: 15),
+            "No mock list card (dashboard.card.<id>) is shown on the lists screen"
+        )
     }
 }

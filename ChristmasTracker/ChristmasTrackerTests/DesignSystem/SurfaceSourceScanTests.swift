@@ -163,7 +163,6 @@ struct SurfaceSourceScanTests {
     @Test func formerHandBuiltCardFilesUseAppCard() throws {
         let tree = try tree()
         let files = [
-            "Features/Dashboard/Components/ListPreviewCard.swift",
             "Features/Items/Views/ItemDetailView.swift",
             "Features/Profile/Views/ProfileView.swift",
             "DesignSystem/Components/Loading/SkeletonView.swift",
