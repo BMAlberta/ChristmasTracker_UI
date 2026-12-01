@@ -2,7 +2,7 @@
 //  Tag.swift
 //  ChristmasTracker
 //
-//  DSH-1: a pill tag, 24pt tall at the default size, 8pt radius, tinted fill. The words are always the
+//  DSH-1: a pill tag, 24pt tall at the default size, 10pt radius (DSH1b-S3, `AppRadius.tag`), tinted fill. The words are always the
 //  text colour; warn and alert carry an icon. The tag is one accessibility element reading its words.
 //
 
@@ -10,6 +10,10 @@ import SwiftUI
 
 struct Tag: View {
     let state: TagState
+
+    /// Tags are 10pt (design language section 4); pills stay at `AppRadius.pill`.
+    static let cornerRadius = AppRadius.tag
+
     @ScaledMetric(relativeTo: .caption) private var minHeight = AppSize.tagHeight
 
     var body: some View {
@@ -27,7 +31,7 @@ struct Tag: View {
         .frame(minHeight: minHeight)
         .background(
             state.tone.fillColor,
-            in: RoundedRectangle(cornerRadius: AppRadius.pill, style: .continuous)
+            in: RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.accessibilityLabel)

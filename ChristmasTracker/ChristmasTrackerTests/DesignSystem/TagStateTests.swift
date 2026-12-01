@@ -78,9 +78,9 @@ struct TagStateTests {
         #expect(tag.resolvedIcon == AppIcons.gift)
     }
 
-    @Test("The tag is 24pt tall with an 8pt radius")
+    @Test("The tag is 24pt tall with a 10pt radius (design language: pills 8, tags 10)")
     func geometry() {
         #expect(AppSize.tagHeight == 24)
-        #expect(AppRadius.pill == 8)
+        #expect(Tag.cornerRadius == 10)
     }
 }
