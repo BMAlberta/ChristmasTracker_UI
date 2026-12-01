@@ -226,12 +226,11 @@ private struct DashboardScreenView: View {
     }
 
     private func errorBody(_ presentation: DashboardErrorPresentation) -> some View {
-        InlineErrorBanner(
+        FullErrorStateView(
             state: DashboardLoadState.fullErrorState(message: presentation.message),
-            onTryAgain: { Task { await model.refresh() } }
+            onRetry: { Task { await model.refresh() } },
+            messageIdentifier: "dashboard.error"
         )
-        .padding(EdgeInsets.appScreenPadding)
-        .accessibilityIdentifier("dashboard.error")
     }
 }
 

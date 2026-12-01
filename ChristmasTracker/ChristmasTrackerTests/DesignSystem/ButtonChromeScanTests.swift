@@ -17,7 +17,7 @@ struct ButtonChromeScanTests {
 
     static let primaryButtonFiles = [
         "DesignSystem/Components/EmptyStateView.swift",
-        "DesignSystem/Components/ErrorStateView.swift",
+        "DesignSystem/Components/FullErrorStateView.swift",
         "Features/Authentication/Views/LoginView.swift",
         "Features/Authentication/Views/RegistrationView.swift",
         "Features/Authentication/Views/BiometricSetupView.swift",
@@ -245,7 +245,7 @@ struct ButtonChromeScanTests {
         let files = [
             "Features/Profile/Views/ProfileView.swift",
             "DesignSystem/Components/EmptyStateView.swift",
-            "DesignSystem/Components/ErrorStateView.swift"
+            "DesignSystem/Components/FullErrorStateView.swift"
         ]
         for file in files {
             let source = try code(file, in: tree)

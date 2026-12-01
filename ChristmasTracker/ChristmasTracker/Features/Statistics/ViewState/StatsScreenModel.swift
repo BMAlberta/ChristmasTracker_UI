@@ -168,11 +168,20 @@ final class StatsScreenModel {
         staleBanners.first
     }
 
-    /// The full error of a screen with nothing to show: Try Again only.
+    /// The full error of a screen with nothing to show (ERR1-E2): Retry only.
+    var fullErrorState: FullErrorState? {
+        guard screenState == nil else { return nil }
+        let presentation = ScreenLoadPresentation.make(hasCachedData: false, failures: loadFailures)
+        guard let banner = presentation.fullError else { return nil }
+        return FullErrorState(what: "your stats", banner: banner)
+    }
+
+    /// The fallback banner of a screen with nothing to show when the policy gave banners and no
+    /// full error (two categories failing): Try Again only. Nil on a full error.
     var failureBanner: InlineErrorBannerState? {
         guard screenState == nil else { return nil }
         let presentation = ScreenLoadPresentation.make(hasCachedData: false, failures: loadFailures)
-        guard let banner = presentation.fullError ?? presentation.banners.first else { return nil }
+        guard presentation.fullError == nil, let banner = presentation.banners.first else { return nil }
         return LoadBannerPresentation.state(for: banner, dismissible: false)
     }
 

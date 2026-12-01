@@ -137,20 +137,17 @@ struct ItemDetailView: View {
             LoadingView(message: "Loading item...")
         case .error:
             if let fullError = loadPresentation.fullError {
-                fullErrorContent(LoadBannerPresentation.state(for: fullError, dismissible: false))
+                FullErrorStateView(
+                    state: FullErrorState(what: "this item", banner: fullError),
+                    onRetry: { retryLoad() }
+                )
             }
         case .notLoaded:
-            fullErrorContent(
-                InlineErrorBannerState(message: ItemDetailScreenState.notLoadedMessage, canRetry: true, isDismissible: false)
+            FullErrorStateView(
+                state: FullErrorState(what: "this item", message: ItemDetailScreenState.notLoadedMessage),
+                onRetry: { retryLoad() }
             )
         }
-    }
-
-    /// The full error: an InlineErrorBanner in a centered container.
-    private func fullErrorContent(_ state: InlineErrorBannerState) -> some View {
-        InlineErrorBanner(state: state, onTryAgain: { retryLoad() })
-            .padding(EdgeInsets.appScreenPadding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
 
     private func retryLoad() {

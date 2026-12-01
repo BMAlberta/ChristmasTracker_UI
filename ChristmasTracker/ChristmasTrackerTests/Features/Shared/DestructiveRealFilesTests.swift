@@ -23,7 +23,7 @@ struct DestructiveRealFilesTests {
     }
 
     private func scannedFiles(file: String = #filePath) throws -> [Scanned] {
-        // TH1-T4: DesignSystem/ joins the scope (ErrorStateView's raw-red exception is gone).
+        // TH1-T4: DesignSystem/ joins the scope (the old ErrorStateView raw-red exception is gone; ErrorStateView itself is deleted in ERR1-E2).
         let tree = try #require(ItemSourceTree.load(from: file), "Could not find the app source folder")
         var result: [Scanned] = []
         for url in tree.all {
@@ -114,7 +114,7 @@ struct DestructiveRealFilesTests {
         #expect(dialog.chain.contains("destructiveTint()"))
     }
 
-    // ALLOWLIST: none. TH1-T4: ErrorStateView now uses Color.destructiveColor, so DesignSystem/ is scanned too.
+    // ALLOWLIST: none. TH1-T4: DesignSystem/ is scanned too (FullErrorStateView uses Color.destructiveColor).
     @Test("OLD: ProfileView paints Logout with raw .red; no view under Features/, App/ or DesignSystem/ may use raw red")
     func noRawRedInViews() throws {
         var offenders: [String] = []

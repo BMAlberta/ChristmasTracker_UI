@@ -109,9 +109,9 @@ struct BudgetEditorView: View {
                     .foregroundStyle(Color.textMutedColor)
             }
         case .failed(let reason):
-            InlineErrorBanner(
-                state: InlineErrorBannerState(message: reason, actions: [.tryAgain]),
-                onTryAgain: { Task { await model.loadOptions() } }
+            FullErrorStateView(
+                state: FullErrorState(what: "your budgets", message: reason),
+                onRetry: { Task { await model.loadOptions() } }
             )
             Text("You can still save a budget with just a total.")
                 .font(.appCallout)

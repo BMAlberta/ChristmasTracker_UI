@@ -230,16 +230,16 @@ struct SurfaceSourceScanTests {
 
     // MARK: 7. State screens
 
-    @Test func errorStateViewUsesTheDestructiveTokenAndNoRed() throws {
-        let source = try code("DesignSystem/Components/ErrorStateView.swift", in: try tree())
+    @Test func fullErrorStateViewUsesTheDestructiveTokenAndNoRed() throws {
+        let source = try code("DesignSystem/Components/FullErrorStateView.swift", in: try tree())
         #expect(source.contains("Color.destructiveColor"))
         let lines = try ItemSourceScan.matchingLines(#"\.red\b"#, in: source)
-        #expect(lines.isEmpty, "ErrorStateView uses .red at lines \(lines)")
+        #expect(lines.isEmpty, "FullErrorStateView uses .red at lines \(lines)")
     }
 
     @Test func stateScreensUseThePrimaryBackgroundToken() throws {
         let tree = try tree()
-        for file in ["EmptyStateView.swift", "ErrorStateView.swift", "Loading/LoadingView.swift"] {
+        for file in ["EmptyStateView.swift", "FullErrorStateView.swift", "Loading/LoadingView.swift"] {
             let path = "DesignSystem/Components/\(file)"
             #expect(try code(path, in: tree).contains("Color.backgroundPrimaryColor"), "\(path) lacks Color.backgroundPrimaryColor")
         }

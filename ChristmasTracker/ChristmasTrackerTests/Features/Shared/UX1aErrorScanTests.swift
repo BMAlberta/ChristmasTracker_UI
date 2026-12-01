@@ -11,11 +11,16 @@
 //   2. no `.alert(` that shows an error message;
 //   3. no view reads a service's shared error: `<name>Service.error` or `.clearError`;
 //   4. no use of the removed `ListErrorBanner`, `ErrorStateView`, `ListErrorDismissal`,
-//      `ListArchiveCompletion` or `ListDetailRefresh.banner`;
+//      `ListArchiveCompletion` or `ListDetailRefresh.banner`. ERR1-E2: `FullErrorStateView` (the one
+//      full-error state, DesignSystem) is allowed in every scanned folder; ErrorStateView.swift is
+//      deleted;
 //   5. no ad-hoc Try Again or Retry button: the string literals "Try Again" and "Retry" belong to
 //      InlineErrorBannerState (DesignSystem) only;
 //   6. positive: each error screen builds its banner with `InlineErrorBanner(` and takes its load
-//      presentation from its pure state.
+//      presentation from its pure state (stale and action errors; the full error is a
+//      FullErrorStateView);
+//   7. ERR1-E2: a scoped screen file builds no error tile or card of its own: no
+//      `exclamationmark.circle` and no "Couldn't load" literal outside DesignSystem.
 //
 //  DOCUMENTED ALLOWLIST AND EXCLUSIONS
 //   - Features/Authentication (login, registration, lock keep their own alert and inline error
@@ -23,8 +28,8 @@
 //   - Features/Purchases/Views/BudgetWarningPanel.swift uses the icon for a WARNING, not an error. It
 //     is outside the scanned folders and is listed in `iconAllowlist` so the exception is explicit
 //     and a test keeps it honest (the file must exist).
-//   - DesignSystem/ (InlineErrorBanner, ErrorStateView and its previews) is not scanned: the icon
-//     lives there by design. ErrorStateView may stay in DesignSystem; no scoped view may use it.
+//   - DesignSystem/ (InlineErrorBanner, FullErrorStateView and its previews) is not scanned: the icon
+//     lives there by design. ErrorStateView is deleted (ERR1-E2).
 //   - The purchase screens are already conforming and are not scanned (their own scan tests apply).
 //
 //  Every rule is proven on synthetic strings (it fires on the bad forms and stays quiet on the good
@@ -55,6 +60,8 @@ nonisolated enum UX1aErrorScan {
     static let removedTypesPattern =
         #"\b(ListErrorBanner|ErrorStateView|ListErrorDismissal|ListArchiveCompletion)\b|\bListDetailRefresh\s*\.\s*banner\b"#
     static let adHocRetryPattern = #""(Try Again|Retry)""#
+    /// ERR1-E2 rule 7: an error tile (the circle icon, also matches `.fill`) or the full-error title literal.
+    static let ownErrorTilePattern = #"exclamationmark\.circle|Couldn.t load"#
 
     static func isInScope(_ relativePath: String) -> Bool {
         scopeFolders.contains { relativePath.hasPrefix($0) }
@@ -156,7 +163,8 @@ struct UX1aErrorScanTests {
         "ErrorStateView(title: t)",
         "var dismissal = ListErrorDismissal()",
         "ListArchiveCompletion.after(serviceError: e)",
-        "ListDetailRefresh.banner(for: error)"
+        "ListDetailRefresh.banner(for: error)",
+        "ErrorStateView(icon: i, title: t, message: m)"
     ])
     func removedTypesRuleFires(source: String) throws {
         #expect(try fires(UX1aErrorScan.removedTypesPattern, source), "\(source)")
@@ -167,7 +175,10 @@ struct UX1aErrorScanTests {
         "InlineErrorBanner(state: s)",
         "DismissedLoads()",
         "// ListErrorBanner was removed",
-        "let ListErrorBannerCount = 1"
+        "let ListErrorBannerCount = 1",
+        "FullErrorStateView(state: state, onRetry: retry)",
+        "struct FullErrorStateView: View {",
+        "let state = FullErrorState(what: \"your lists\", message: m)"
     ])
     func removedTypesRuleQuiet(source: String) throws {
         #expect(try !fires(UX1aErrorScan.removedTypesPattern, source), "\(source)")
@@ -190,6 +201,30 @@ struct UX1aErrorScanTests {
     ])
     func adHocRetryRuleQuiet(source: String) throws {
         #expect(try !fires(UX1aErrorScan.adHocRetryPattern, source), "\(source)")
+    }
+
+    @Test("rule 7 fires on an own error tile or a Couldn't load literal", arguments: [
+        #"Image(systemName: "exclamationmark.circle")"#,
+        #"Image(systemName: "exclamationmark.circle.fill")"#,
+        #"Text("Couldn't load your lists")"#,
+        #"let title = "Couldn't load \(what)""#,
+        #"Text("Couldn’t load this")"#,
+        "Image(systemName: AppIcons.alert) // fine, but the literal below is not\nlet i = \"exclamationmark.circle\""
+    ])
+    func ownErrorTileRuleFires(source: String) throws {
+        #expect(try fires(UX1aErrorScan.ownErrorTilePattern, source), "\(source)")
+    }
+
+    @Test("rule 7 stays quiet on the shared component, the triangle icon and comments", arguments: [
+        "FullErrorStateView(state: state, onRetry: retry)",
+        "FullErrorState(what: \"your lists\", message: m)",
+        "InlineErrorBanner(state: banner)",
+        #"Image(systemName: "exclamationmark.triangle")"#,
+        "// Image(systemName: \"exclamationmark.circle\") is gone",
+        "// Text(\"Couldn't load\") is gone"
+    ])
+    func ownErrorTileRuleQuiet(source: String) throws {
+        #expect(try !fires(UX1aErrorScan.ownErrorTilePattern, source), "\(source)")
     }
 
     @Test("the scope check accepts the scope folders and rejects Authentication and DesignSystem")
@@ -287,6 +322,21 @@ struct UX1aErrorScanTests {
         #expect(found.isEmpty, "a removed error type is still used or declared: \(found)")
     }
 
+    @Test("rule 7: no scoped screen builds its own error tile or Couldn't load title")
+    func noOwnErrorTile() throws {
+        let found = try offenders(UX1aErrorScan.ownErrorTilePattern, in: try scopedSources())
+
+        #expect(found.isEmpty, "an error tile or title is built outside DesignSystem: \(found)")
+    }
+
+    @Test("ERR1-E2: ErrorStateView.swift is deleted and FullErrorStateView.swift is its replacement")
+    func errorStateViewIsDeleted() throws {
+        let tree = try #require(ItemSourceTree.load(from: #filePath), "Could not find the app source folder")
+
+        #expect(!tree.exists("DesignSystem/Components/ErrorStateView.swift"), "ErrorStateView.swift must be deleted")
+        #expect(tree.exists("DesignSystem/Components/FullErrorStateView.swift"))
+    }
+
     @Test("rule 5: no ad-hoc Try Again or Retry button in the scope folders")
     func noAdHocRetryButton() throws {
         let found = try offenders(UX1aErrorScan.adHocRetryPattern, in: try scopedSources())
@@ -298,7 +348,7 @@ struct UX1aErrorScanTests {
     func screensUseInlineErrorBanner() throws {
         let sources = try scopedSources()
         for name in [
-            "DashboardView.swift", "ListDetailView.swift", "CreateListView.swift", "EditListView.swift",
+            "DashboardView.swift", "ListDetailBannersView.swift", "CreateListView.swift", "EditListView.swift",
             "AddMemberView.swift", "ChildrenView.swift", "AddChildView.swift", "ItemDetailView.swift",
             "ProfileView.swift", "StatsView.swift"
         ] {

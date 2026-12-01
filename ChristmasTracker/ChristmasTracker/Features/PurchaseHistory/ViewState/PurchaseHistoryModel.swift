@@ -85,8 +85,8 @@ final class PurchaseHistoryModel {
         return hasActiveFilters ? .noMatches : .noPurchasesYet
     }
 
-    /// The first page failure with nothing shown: Try Again only.
-    var failureBanner: InlineErrorBannerState? {
+    /// The first page failure with nothing shown (ERR1-E2): Retry only.
+    var fullErrorState: FullErrorState? {
         guard loadPhase == .failed, let lastFailure else { return nil }
         return PurchaseHistoryFailureBanners.fullError(for: lastFailure)
     }

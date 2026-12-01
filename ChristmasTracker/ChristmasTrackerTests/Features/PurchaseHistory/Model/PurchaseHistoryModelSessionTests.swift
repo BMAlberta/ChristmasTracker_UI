@@ -25,7 +25,7 @@ struct PurchaseHistoryModelSessionTests {
 
         #expect(sut.model.rows.isEmpty)
         #expect(sut.model.loadPhase == .loading)
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(sut.model.staleBanners.isEmpty)
         #expect(!sut.model.isRefreshing)
     }
@@ -46,7 +46,7 @@ struct PurchaseHistoryModelSessionTests {
         #expect(sut.model.rows.isEmpty)
         #expect(!sut.model.nextPageFailed)
         #expect(!sut.model.isLoadingNextPage)
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
     }
 
     @Test("A failure that arrives after the session ended shows nothing")
@@ -64,7 +64,7 @@ struct PurchaseHistoryModelSessionTests {
 
         #expect(sut.model.rows.isEmpty)
         #expect(sut.model.staleBanners.isEmpty)
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
     }
 
     @Test("reconcileSession resets a loaded model to the initial state")

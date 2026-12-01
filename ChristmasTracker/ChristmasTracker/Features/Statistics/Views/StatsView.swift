@@ -90,7 +90,9 @@ struct StatsContentView: View {
             ProgressView("Loading statistics...")
                 .frame(maxWidth: .infinity)
         case .failed:
-            if let failure = model.failureBanner {
+            if let fullError = model.fullErrorState {
+                FullErrorStateView(state: fullError, onRetry: { Task { await model.tryAgain() } })
+            } else if let failure = model.failureBanner {
                 InlineErrorBanner(state: failure, onTryAgain: { Task { await model.tryAgain() } })
             }
         case .content:

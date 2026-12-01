@@ -81,7 +81,8 @@ struct StatsScreenModelLoadTests {
 
         let message = BudgetError.network.userMessage
         #expect(sut.model.loadPhase == .failed(message: message))
-        #expect(sut.model.failureBanner == InlineErrorBannerState(message: message, actions: [.tryAgain]))
+        #expect(sut.model.fullErrorState == FullErrorState(what: "your stats", message: message))
+        #expect(sut.model.failureBanner == nil, "ERR1-E2: the full error is a FullErrorState, not a banner")
         #expect(sut.model.screenState == nil)
         #expect(sut.model.staleBanner == nil, "the stale banner is only for saved data")
     }
@@ -99,7 +100,7 @@ struct StatsScreenModelLoadTests {
 
         let message = BudgetError.forbidden.userMessage
         #expect(sut.model.loadPhase == .failed(message: message))
-        #expect(sut.model.failureBanner == InlineErrorBannerState(message: message, actions: [.tryAgain]))
+        #expect(sut.model.fullErrorState == FullErrorState(what: "your stats", message: message))
     }
 
     @Test("Try Again after a failed first load recovers to content and removes the failure banner")
@@ -110,12 +111,13 @@ struct StatsScreenModelLoadTests {
         sut.loader.enqueueFailure(BudgetError.server)
         sut.loader.enqueue(StatsFix.year(2026))
         await sut.model.onAppear()
-        #expect(sut.model.failureBanner != nil)
+        #expect(sut.model.fullErrorState != nil)
 
         await sut.model.tryAgain()
 
         #expect(sut.model.loadPhase == .content)
         #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(sut.model.screenState != nil)
     }
 

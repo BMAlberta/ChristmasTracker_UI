@@ -90,11 +90,14 @@ struct DashboardEntryAccessibilityTests {
         #expect(InlineErrorBannerAction.retry.title == "Retry")
     }
 
-    @Test("the full error state offers Try Again and cannot be dismissed")
+    // ERR1-E2: the dashboard's full error is a FullErrorState ("your lists"), not an InlineErrorBannerState.
+    @Test("the full error state is the shared FullErrorState for your lists with Retry")
     func fullErrorState() {
-        let state = DashboardLoadState.fullErrorState(message: ListError.network.userMessage)
+        let state: FullErrorState = DashboardLoadState.fullErrorState(message: ListError.network.userMessage)
+        #expect(state == FullErrorState(what: "your lists", message: ListError.network.userMessage))
+        #expect(state.title == "Couldn't load your lists")
         #expect(state.message == ListError.network.userMessage)
-        #expect(state.actions == [.tryAgain])
+        #expect(state.actionTitle == "Retry")
     }
 
     @Test("the item bar has one segment per item up to 16 and a continuous bar above")

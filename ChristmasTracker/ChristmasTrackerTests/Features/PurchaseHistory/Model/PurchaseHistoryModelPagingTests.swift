@@ -85,7 +85,7 @@ struct PurchaseHistoryModelPagingTests {
         #expect(sut.model.nextPageFailed)
         #expect(!sut.model.isLoadingNextPage)
         #expect(sut.model.loadPhase == .content)
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(sut.model.staleBanners.isEmpty)
 
         await sut.model.loadNextPageIfNeeded(currentRowId: "b")

@@ -124,7 +124,16 @@ struct ChildrenView: View {
     private var loadBanners: some View {
         let presentation = loadPresentation
         if let fullError = presentation.fullError {
-            loadBanner(fullError, dismissible: false)
+            FullErrorStateView(
+                state: FullErrorState(what: "your children", banner: fullError),
+                onRetry: {
+                    dismissedLoads.reset()
+                    Task { await childService.loadChildren() }
+                }
+            )
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
         }
         ForEach(Array(presentation.banners.enumerated()), id: \.offset) { _, banner in
             loadBanner(banner, dismissible: true)

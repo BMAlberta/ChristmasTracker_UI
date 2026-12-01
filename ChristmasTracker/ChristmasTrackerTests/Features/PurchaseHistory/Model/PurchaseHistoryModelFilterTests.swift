@@ -151,7 +151,7 @@ struct PurchaseHistoryModelFilterTests {
         sut.loader.gate.releaseAll()
         await first.value
 
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(sut.model.staleBanners.isEmpty)
         #expect(sut.model.loadPhase == .content)
         #expect(sut.rowIds() == ["new"])
@@ -186,7 +186,7 @@ struct PurchaseHistoryModelFilterTests {
         await sut.model.select(year: 2025)
 
         #expect(sut.model.loadPhase == .failed)
-        #expect(sut.model.failureBanner?.actions == [.tryAgain])
+        #expect(sut.model.fullErrorState?.actionTitle == "Retry")
         #expect(sut.model.rows.isEmpty)
     }
 }
