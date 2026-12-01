@@ -18,7 +18,7 @@ struct Tag: View {
                 Image(systemName: icon)
                     .appText(.pillTag)
             }
-            Text(state.text)
+            Text(state.displayText)
                 .appText(.pillTag)
         }
         .foregroundStyle(state.tone.labelColor)

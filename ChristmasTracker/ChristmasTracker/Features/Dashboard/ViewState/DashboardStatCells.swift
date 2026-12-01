@@ -34,12 +34,12 @@ nonisolated struct DashboardStatCells: Equatable, Sendable {
             if plan.totalSpent > plan.totalBudget {
                 budget = StatCellState(
                     label: "Budget", value: "-\(money(plan.totalSpent - plan.totalBudget))",
-                    subLine: "over \(money(plan.totalBudget))", metric: .budget, tone: .alert
+                    subLine: NonBreakingText.joined("over", money(plan.totalBudget)), metric: .budget, tone: .alert
                 )
             } else {
                 budget = StatCellState(
                     label: "Budget left", value: money(plan.remaining),
-                    subLine: "of \(money(plan.totalBudget))", metric: .budget,
+                    subLine: NonBreakingText.joined("of", money(plan.totalBudget)), metric: .budget,
                     tone: plan.totalSpent * 10 >= plan.totalBudget * 9 ? .warn : .normal
                 )
             }

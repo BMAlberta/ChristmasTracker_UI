@@ -164,11 +164,11 @@ private struct DashboardSentenceView: View {
                 .appText(.headline)
                 .foregroundStyle(iconColor)
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                Text(sentence.headline)
+                Text(sentence.displayHeadline)
                     .appText(.headline)
                     .foregroundStyle(HeaderGradientSpec.textColor)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(sentence.supporting)
+                Text(sentence.displaySupporting)
                     .appText(.sentence)
                     .foregroundStyle(HeaderGradientSpec.textColor)
                     .fixedSize(horizontal: false, vertical: true)

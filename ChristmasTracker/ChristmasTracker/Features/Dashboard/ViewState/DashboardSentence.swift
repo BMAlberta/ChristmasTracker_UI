@@ -14,11 +14,26 @@ nonisolated enum DashboardTone: Equatable, Sendable {
 }
 
 nonisolated struct DashboardSentence: Equatable, Sendable {
+    /// Plain words (ordinary spaces): VoiceOver and the text contract.
     let headline: String
     let supporting: String
+    /// The same words as drawn: money pairs are joined with non-breaking spaces (DSH1b-S2).
+    let displayHeadline: String
+    let displaySupporting: String
     let tone: DashboardTone
     /// "Near limit" or "Over budget" for the warn and alert tones.
     let chipText: String?
+
+    /// `headline` and `supporting` may hold non-breaking spaces; the plain fields are the same words with
+    /// ordinary spaces.
+    init(headline: String, supporting: String, tone: DashboardTone, chipText: String?) {
+        self.headline = NonBreakingText.spoken(headline)
+        self.supporting = NonBreakingText.spoken(supporting)
+        self.displayHeadline = headline
+        self.displaySupporting = supporting
+        self.tone = tone
+        self.chipText = chipText
+    }
 
     /// The icon follows the tone: calm, warning, alert.
     var iconName: String {
@@ -42,6 +57,7 @@ nonisolated struct DashboardSentence: Equatable, Sendable {
         func money(_ value: Decimal) -> String {
             MoneyText.currency(value, code: currencyCode, locale: locale)
         }
+        let nb = NonBreakingText.space
         func plain(_ headline: String, _ supporting: String) -> DashboardSentence {
             DashboardSentence(headline: headline, supporting: supporting, tone: .none, chipText: nil)
         }
@@ -85,7 +101,7 @@ nonisolated struct DashboardSentence: Equatable, Sendable {
             }
             if let worst {
                 return DashboardSentence(
-                    headline: "You're \(money(worst.over)) over budget for \(worst.person.displayName)",
+                    headline: "You're \(money(worst.over))\(nb)over budget for \(worst.person.displayName)",
                     supporting: "\(worst.person.displayName)'s limit is \(money(worst.person.budget)) and you've spent \(money(worst.person.spent)).",
                     tone: .alert,
                     chipText: "Over budget"
@@ -94,8 +110,8 @@ nonisolated struct DashboardSentence: Equatable, Sendable {
             // Rule 4b: the total budget is exceeded.
             if budget.totalBudget > 0, budget.totalSpent > budget.totalBudget {
                 return DashboardSentence(
-                    headline: "You're \(money(budget.totalSpent - budget.totalBudget)) over your budget",
-                    supporting: "You've spent \(money(budget.totalSpent)) of \(money(budget.totalBudget)).",
+                    headline: "You're \(money(budget.totalSpent - budget.totalBudget))\(nb)over your budget",
+                    supporting: "You've spent \(money(budget.totalSpent))\(nb)of\(nb)\(money(budget.totalBudget)).",
                     tone: .alert,
                     chipText: "Over budget"
                 )
@@ -112,15 +128,15 @@ nonisolated struct DashboardSentence: Equatable, Sendable {
             if budget.totalSpent * 10 >= budget.totalBudget * 9 {
                 return DashboardSentence(
                     headline: "You've used \(percentUsed(spent: budget.totalSpent, total: budget.totalBudget))% of your budget",
-                    supporting: "\(money(budget.remaining)) left.",
+                    supporting: "\(money(budget.remaining))\(nb)left.",
                     tone: .warn,
                     chipText: "Near limit"
                 )
             }
             // Rule 7: a budget is set.
             return plain(
-                "\(money(budget.remaining)) left in your budget",
-                "You've spent \(money(budget.totalSpent)) of \(money(budget.totalBudget))."
+                "\(money(budget.remaining))\(nb)left in your budget",
+                "You've spent \(money(budget.totalSpent))\(nb)of\(nb)\(money(budget.totalBudget))."
             )
         }
 

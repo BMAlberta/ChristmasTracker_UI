@@ -29,9 +29,11 @@ struct StatCell: View {
                         .appText(.pillTag)
                         .foregroundStyle(Color.textPrimaryColor)
                 }
-                Text(state.subLine)
+                Text(state.displaySubLine)
                     .appText(.secondary)
                     .foregroundStyle(Color.textPrimaryColor)
+                    // A money pair in the sub line ("over $1,000.00") never breaks, so the line keeps the width it needs.
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
