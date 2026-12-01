@@ -2,6 +2,6 @@
 
 Status: CONFORMANT
 
-Synced from the backend at commit b52957ced3499c865ffa165bd16b15045309a9b9 (decisions revision 41, spec sha256 43800da4ba32) on 2026-11-15T21:29:38Z.
+Synced from the backend at commit c3f19fbf5d9877bf110dc7542695e551ac306cb8 (decisions revision 51, spec sha256 da7031872952) on 2026-12-01T18:54:08Z.
 The spec is validated against real responses in the backend's test suite (decision C9).
 API models come from this spec. Do not hand-edit contract/openapi.json; rerun scripts/sync-contract.sh.
