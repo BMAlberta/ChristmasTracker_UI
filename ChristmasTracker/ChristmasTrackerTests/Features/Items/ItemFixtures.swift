@@ -62,7 +62,8 @@ nonisolated enum ItemFixtures {
         purchases: [ListItemPurchaseSummary]? = nil,
         totalQuantityPurchased: Int? = nil,
         quantityPurchased: Int? = nil,
-        quantityRemaining: Int? = nil
+        quantityRemaining: Int? = nil,
+        quantityPurchasedByMe: Int? = nil
     ) -> ListItem {
         ListItem(
             id: id,
@@ -84,7 +85,8 @@ nonisolated enum ItemFixtures {
             purchases: purchases,
             totalQuantityPurchased: totalQuantityPurchased,
             quantityPurchased: quantityPurchased,
-            quantityRemaining: quantityRemaining
+            quantityRemaining: quantityRemaining,
+            quantityPurchasedByMe: quantityPurchasedByMe
         )
     }
 
@@ -128,7 +130,8 @@ nonisolated enum ItemFixtures {
         canDelete: Bool = true,
         updatedAt: Date? = nil,
         quantityPurchased: Int? = nil,
-        quantityRemaining: Int? = nil
+        quantityRemaining: Int? = nil,
+        quantityPurchasedByMe: Int? = nil
     ) -> Components.Schemas.Item {
         Components.Schemas.Item(
             id: id,
@@ -148,7 +151,8 @@ nonisolated enum ItemFixtures {
             canEdit: canEdit,
             canDelete: canDelete,
             quantityPurchased: quantityPurchased,
-            quantityRemaining: quantityRemaining
+            quantityRemaining: quantityRemaining,
+            quantityPurchasedByMe: quantityPurchasedByMe
         )
     }
 
@@ -165,6 +169,7 @@ nonisolated enum ItemFixtures {
             totalCost: totalCost,
             purchaser: purchaser,
             shippingStatus: .notTracked,
+            wrapped: false,
             purchasedAt: purchasedAt
         )
     }

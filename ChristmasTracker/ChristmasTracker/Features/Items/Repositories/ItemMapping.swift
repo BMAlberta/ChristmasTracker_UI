@@ -66,7 +66,8 @@ private nonisolated func buildListItem(
         purchases: purchases,
         totalQuantityPurchased: totalQuantityPurchased,
         quantityPurchased: item.quantityPurchased,
-        quantityRemaining: item.quantityRemaining
+        quantityRemaining: item.quantityRemaining,
+        quantityPurchasedByMe: item.quantityPurchasedByMe
     )
 }
 

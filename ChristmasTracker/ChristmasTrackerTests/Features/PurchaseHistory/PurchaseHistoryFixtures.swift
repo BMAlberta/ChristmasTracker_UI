@@ -58,7 +58,8 @@ nonisolated enum PurchaseHistoryFix {
             quantity: quantity,
             totalCost: totalCost,
             purchasedAt: purchasedAt,
-            shippingStatus: shippingStatus
+            shippingStatus: shippingStatus,
+            wrapped: false
         )
     }
 

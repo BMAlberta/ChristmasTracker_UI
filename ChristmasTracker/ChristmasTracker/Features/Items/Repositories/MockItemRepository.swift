@@ -182,8 +182,17 @@ actor MockItemRepository: ItemRepository {
             canDelete: flags.canDelete,
             updatedAt: seesActivity ? item.updatedAt : nil,
             purchases: keep ? item.purchases : nil,
-            totalQuantityPurchased: keep ? item.totalQuantityPurchased : nil
+            totalQuantityPurchased: keep ? item.totalQuantityPurchased : nil,
+            quantityPurchasedByMe: seesActivity ? callerQuantity(item) : nil
         )
+    }
+
+    /// The caller's summed purchase quantity from the stored purchases; nil when the item carries
+    /// none (created items), like a server that omits the field.
+    private func callerQuantity(_ item: ListItem) -> Int? {
+        item.purchases.map { purchases in
+            purchases.filter { $0.purchaser.id == currentUser.id }.reduce(0) { $0 + $1.quantity }
+        }
     }
 }
 

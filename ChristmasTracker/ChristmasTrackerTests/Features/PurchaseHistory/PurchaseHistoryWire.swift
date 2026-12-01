@@ -47,7 +47,7 @@ nonisolated enum PurchaseHistoryWire {
         "list": { "id": "\(listId)", "name": "\(listName)", "year": \(listYear) }, \
         "recipient": { "id": "\(recipientId)", "displayName": "\(recipientName)" }, \
         "quantity": \(quantity), "totalCost": \(totalCost), \
-        "purchasedAt": "\(purchasedAt)", "shippingStatus": "\(shippingStatus)" }
+        "purchasedAt": "\(purchasedAt)", "shippingStatus": "\(shippingStatus)", "wrapped": false }
         """
     }
 

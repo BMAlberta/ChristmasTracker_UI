@@ -70,7 +70,7 @@ nonisolated enum ManagementWire {
         "recipient": { "id": "user-1", "displayName": "Pat Recipient" }, \
         "item": { "id": "item-1", "name": "Fake Lamp", "listId": "list-1" }, \
         "purchasedAt": "2026-01-05T08:30:00.000Z", "createdAt": "2026-01-05T08:30:01.000Z", \
-        "updatedAt": "2026-01-05T08:30:02.000Z" }
+        "wrapped": false, "updatedAt": "2026-01-05T08:30:02.000Z" }
         """
     }
 

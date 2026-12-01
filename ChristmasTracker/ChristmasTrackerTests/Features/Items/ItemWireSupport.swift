@@ -98,7 +98,7 @@ nonisolated enum ItemWire {
         """
         { "id": "\(id)", "quantity": \(quantity), "totalCost": \(totalCost), \
         "purchaser": { "id": "\(purchaserId)", "displayName": "\(purchaserName)" }, \
-        "shippingStatus": "\(shippingStatus)", "purchasedAt": "\(purchasedAt)" }
+        "shippingStatus": "\(shippingStatus)", "purchasedAt": "\(purchasedAt)", "wrapped": false }
         """
     }
 

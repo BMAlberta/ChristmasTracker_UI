@@ -62,6 +62,10 @@
     {
       "name": "Link preview",
       "description": "Product image lookup from a page URL"
+    },
+    {
+      "name": "System",
+      "description": "Public service status"
     }
   ],
   "components": {
@@ -444,6 +448,57 @@
           }
         }
       },
+      "ListAlreadyExistsError": {
+        "type": "object",
+        "required": [
+          "success",
+          "error",
+          "meta"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "errorCode",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "integer",
+                "example": 5002
+              },
+              "errorCode": {
+                "type": "string",
+                "example": "LIST_ALREADY_EXISTS"
+              },
+              "message": {
+                "type": "string",
+                "example": "A list already exists for this recipient in this year"
+              },
+              "details": {
+                "type": "object",
+                "description": "Absent when the caller cannot view the existing list",
+                "required": [],
+                "properties": {
+                  "existingListId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Id of the existing list for this recipient and year (L19)"
+                  }
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "CapabilityFlags": {
         "type": "object",
         "required": [
@@ -637,7 +692,7 @@
           "email": {
             "type": "string",
             "format": "email",
-            "description": "Only present for owner/co-owner viewing their own list members"
+            "description": "Returned only by GET /lists/{id}/members, and only to the owner and co-owner of the list. Absent everywhere else: for any other caller of that endpoint, in the response of POST /lists/{id}/members, and in the members array of the list detail."
           },
           "role": {
             "$ref": "#/components/schemas/MembershipRole"
@@ -766,6 +821,11 @@
             "type": "integer",
             "minimum": 0,
             "description": "max(0, quantityRequested - quantityPurchased). Present only when the caller can see gift activity; omitted otherwise (P24, P3)."
+          },
+          "quantityPurchasedByMe": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Sum of quantity over the caller's own purchases of the item; 0 when the caller bought nothing (P27). Present only when the caller can see gift activity; absent (not null, not 0) for blind owners and co-owners, the recipient, VIEWER-role members and PUBLIC non-members (P3). Clients derive 'Purchased' (greater than 0) and 'Unavailable' (status PURCHASED and 0) from it; the server never sends an UNAVAILABLE status."
           }
         }
       },
@@ -793,6 +853,7 @@
           "quantity",
           "totalCost",
           "shippingStatus",
+          "wrapped",
           "purchaser",
           "recipient",
           "item",
@@ -856,6 +917,18 @@
             ],
             "format": "date-time"
           },
+          "wrapped": {
+            "type": "boolean",
+            "description": "S20: true when wrappedAt is set. Only the purchaser sees or sets it."
+          },
+          "wrappedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "S20: when the purchaser marked it wrapped; null when not wrapped."
+          },
           "purchaser": {
             "$ref": "#/components/schemas/PersonRef"
           },
@@ -905,6 +978,7 @@
           "totalCost",
           "purchaser",
           "shippingStatus",
+          "wrapped",
           "purchasedAt"
         ],
         "properties": {
@@ -924,6 +998,18 @@
           },
           "shippingStatus": {
             "$ref": "#/components/schemas/ShippingStatus"
+          },
+          "wrapped": {
+            "type": "boolean",
+            "description": "S20: same value as Purchase.wrapped."
+          },
+          "wrappedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "S20: same value as Purchase.wrappedAt."
           },
           "purchasedAt": {
             "type": "string",
@@ -1174,7 +1260,8 @@
           "quantity",
           "totalCost",
           "purchasedAt",
-          "shippingStatus"
+          "shippingStatus",
+          "wrapped"
         ],
         "properties": {
           "id": {
@@ -1239,6 +1326,18 @@
           },
           "shippingStatus": {
             "$ref": "#/components/schemas/ShippingStatus"
+          },
+          "wrapped": {
+            "type": "boolean",
+            "description": "S20: same value as Purchase.wrapped."
+          },
+          "wrappedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "S20: same value as Purchase.wrappedAt."
           }
         }
       },
@@ -1998,7 +2097,7 @@
       "post": {
         "summary": "Login user",
         "operationId": "login",
-        "description": "Authenticate with email and password. Web clients receive the refresh token as an HttpOnly cookie only. iOS clients (X-Client-Platform: ios) also receive the refresh token in the response body.\n",
+        "description": "Authenticate with email and password. Web clients receive the refresh token as an HttpOnly cookie only. iOS clients (X-Client-Platform: ios) also receive the refresh token in the response body. The password is verified before the account's active state (A21). A wrong password always answers 401 `INVALID_CREDENTIALS`, including for a disabled account. The 403 `ACCOUNT_DISABLED` response is returned only for the correct password of a disabled account.\n",
         "tags": [
           "Authentication"
         ],
@@ -2872,6 +2971,58 @@
         }
       }
     },
+    "/tracker/v2/health": {
+      "get": {
+        "summary": "Health check",
+        "operationId": "getHealth",
+        "description": "Public endpoint, no authentication required. Returns 200 whenever the process is serving requests; it does not check the database (the root-level `/readyz` does). The body is not wrapped in the success envelope. The general rate limiter skips this path, so it never returns 429. `commit` is for people and scripts that need to know which build is running; it is not an API client feature.\n",
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "The API is serving requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "timestamp",
+                    "environment",
+                    "commit"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "environment": {
+                      "type": "string",
+                      "example": "production"
+                    },
+                    "commit": {
+                      "type": "string",
+                      "description": "Short git commit the running build was made from; `unknown` or `dev` when not built from a checkout.\n",
+                      "example": "550de0d"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/tracker/v2/items/{itemId}/purchases": {
       "post": {
         "summary": "Create a purchase",
@@ -3296,101 +3447,6 @@
           },
           "422": {
             "$ref": "#/components/responses/UnprocessableEntityError"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimitError"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
-          }
-        }
-      }
-    },
-    "/tracker/v2/items/{id}/status": {
-      "patch": {
-        "summary": "Update item status",
-        "operationId": "updateItemStatus",
-        "description": "Manually update item status (owner/co-owner only)",
-        "tags": [
-          "Items"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Item ID"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "status"
-                ],
-                "properties": {
-                  "status": {
-                    "$ref": "#/components/schemas/ItemStatus"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "maxLength": 500
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Status updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean"
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/Item"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/Meta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          },
-          "401": {
-            "$ref": "#/components/responses/UnauthorizedError"
-          },
-          "403": {
-            "$ref": "#/components/responses/ForbiddenError"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFoundError"
           },
           "429": {
             "$ref": "#/components/responses/RateLimitError"
@@ -4074,7 +4130,14 @@
             "$ref": "#/components/responses/NotFoundError"
           },
           "409": {
-            "$ref": "#/components/responses/ConflictError"
+            "description": "A list already exists for this recipient in this year (L5). details.existingListId is present only when the caller can view the existing list; an archived list counts; absent otherwise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListAlreadyExistsError"
+                }
+              }
+            }
           },
           "429": {
             "$ref": "#/components/responses/RateLimitError"
@@ -4618,6 +4681,11 @@
                     "maxLength": 100,
                     "description": "An empty string clears the field.",
                     "example": "1Z999AA10123456784"
+                  },
+                  "wrapped": {
+                    "type": "boolean",
+                    "description": "true marks the purchase wrapped and stamps wrappedAt; sending true again keeps the first wrappedAt. false clears it. Independent of shippingStatus and of the item's status.",
+                    "example": true
                   }
                 }
               }
@@ -4801,6 +4869,18 @@
               "$ref": "#/components/schemas/ShippingStatus"
             },
             "description": "Filter by shipping status"
+          },
+          {
+            "in": "query",
+            "name": "wrapped",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "Filter by wrapped state: \"true\" returns wrapped purchases, \"false\" the ones still to wrap. Any other value is a 400. Combines with the other filters."
           },
           {
             "in": "query",
