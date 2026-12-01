@@ -66,7 +66,7 @@ struct PurchaseHistoryModelRefreshTests {
         #expect(sut.model.loadPhase == .content)
         #expect(sut.model.staleBanners.map(\.message) == [Self.staleText])
         #expect(sut.model.staleBanners.first?.actions == [.tryAgain, .dismiss])
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(!sut.model.isRefreshing)
     }
 
@@ -111,7 +111,7 @@ struct PurchaseHistoryModelRefreshTests {
         await sut.model.refresh()
 
         #expect(sut.model.loadPhase == .failed)
-        #expect(sut.model.failureBanner?.actions == [.tryAgain])
+        #expect(sut.model.fullErrorState?.actionTitle == "Retry")
         #expect(sut.model.staleBanners.isEmpty)
     }
 
@@ -127,7 +127,7 @@ struct PurchaseHistoryModelRefreshTests {
         #expect(sut.rowIds() == ["a"])
         #expect(sut.model.loadPhase == .content)
         #expect(sut.model.staleBanners.isEmpty)
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(!sut.model.isRefreshing)
     }
 

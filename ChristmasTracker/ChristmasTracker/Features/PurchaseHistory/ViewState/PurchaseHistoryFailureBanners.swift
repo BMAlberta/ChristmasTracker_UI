@@ -21,10 +21,10 @@ enum PurchaseHistoryFailureBanners {
         return failure
     }
 
-    /// The full error of a screen with nothing to show: Try Again only.
-    static func fullError(for failure: LoadFailure) -> InlineErrorBannerState? {
+    /// The full error of a screen with nothing to show (ERR1-E2): Retry only.
+    static func fullError(for failure: LoadFailure) -> FullErrorState? {
         guard let banner = banner(for: failure, hasCachedData: false) else { return nil }
-        return LoadBannerPresentation.state(for: banner, dismissible: false)
+        return FullErrorState(what: "your purchases", banner: banner)
     }
 
     /// The dismissible banners over saved rows.

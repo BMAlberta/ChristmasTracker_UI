@@ -48,6 +48,8 @@ enum UITestIdentifiers {
         static let statBudget = "dashboard.statBudget"
         static let bannerStale = "dashboard.bannerStale"
         static let bannerRetry = "dashboard.bannerRetry"
+        /// ERR1-E2: the container of the full-error state (FullErrorStateView) when the first load failed.
+        static let error = "dashboard.error"
         /// The three view switches: icon-only buttons that carry the selected trait when chosen.
         static let viewSwitchDetailed = "dashboard.viewSwitchDetailed"
         static let viewSwitchCompact = "dashboard.viewSwitchCompact"

@@ -21,7 +21,6 @@ struct TypographySourceScanTests {
     /// corrects it from reality.
     static let identifierSizeAllowlist: Set<String> = [
         "DesignSystem/Components/EmptyStateView.swift",
-        "DesignSystem/Components/ErrorStateView.swift",
         "Features/Profile/Views/ProfileView.swift",
         "Features/Authentication/Views/BiometricSetupView.swift",
         "Features/Authentication/Views/LoginView.swift",

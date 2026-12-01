@@ -10,11 +10,10 @@ import Foundation
 
 nonisolated enum DashboardLoadState {
 
-    /// DSH1-S4: the full error of a first load with nothing to show. The message comes from the screen
-    /// model; the banner offers Try Again and cannot be dismissed.
-    static func fullErrorState(message: String) -> InlineErrorBannerState {
-        let banner = LoadBanner(message: message, retryTargets: [.lists])
-        return LoadBannerPresentation.state(for: banner, dismissible: false)
+    /// DSH1-S4 / ERR1-E2: the full error of a first load with nothing to show. The message comes from
+    /// the screen model; the state offers Retry.
+    static func fullErrorState(message: String) -> FullErrorState {
+        FullErrorState(what: "your lists", message: message)
     }
 
     /// DSH1-S4: the stale banner above saved data. Its one action is Retry.

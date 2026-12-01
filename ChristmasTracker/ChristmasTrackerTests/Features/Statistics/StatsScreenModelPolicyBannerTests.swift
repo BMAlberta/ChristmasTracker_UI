@@ -12,8 +12,9 @@
 //   - a stats failure and a budgets failure of the same category are ONE banner;
 //   - a session end shows no banner.
 //
-//  ASSUMPTION (reported): `staleBanner` and `failureBanner` keep their names and meaning (the
-//  existing StatsScreenModel properties); the amendment names no new Stats property.
+//  ERR1-E2: the full error (nothing to show, policy outcome .fullError) is `fullErrorState`, a
+//  FullErrorState with what "your stats". `failureBanner` stays for the non-full-error outcome
+//  with nothing on screen and is nil for a full error. `staleBanner` is unchanged.
 //
 //  Determinism: gated fakes. No sleeps, no yield loops. Fake data only.
 //
@@ -36,13 +37,14 @@ struct StatsScreenModelPolicyBannerTests {
         return LoadBannerPresentation.state(for: banner)
     }
 
-    private func expectedFullErrorBanner(for error: BudgetError) throws -> InlineErrorBannerState {
+    /// ERR1-E2: the full error is a FullErrorState ("your stats") built from the policy's banner.
+    private func expectedFullErrorState(for error: BudgetError) throws -> FullErrorState {
         let presentation = ScreenLoadPresentation.make(
             hasCachedData: false,
             failures: [LoadFailure(error, source: .stats)]
         )
         let banner = try #require(presentation.fullError)
-        return LoadBannerPresentation.state(for: banner, dismissible: false)
+        return FullErrorState(what: "your stats", banner: banner)
     }
 
     // MARK: Saved data on screen
@@ -116,9 +118,11 @@ struct StatsScreenModelPolicyBannerTests {
 
         await sut.model.onAppear()
 
-        #expect(sut.model.failureBanner == (try expectedFullErrorBanner(for: error)))
-        #expect(sut.model.failureBanner?.message == error.userMessage)
-        #expect(sut.model.failureBanner?.actions == [.tryAgain])
+        #expect(sut.model.fullErrorState == (try expectedFullErrorState(for: error)))
+        #expect(sut.model.fullErrorState?.title == "Couldn't load your stats")
+        #expect(sut.model.fullErrorState?.message == error.userMessage)
+        #expect(sut.model.fullErrorState?.actionTitle == "Retry")
+        #expect(sut.model.failureBanner == nil, "the full-error outcome is not a banner")
         #expect(sut.model.staleBanner == nil, "the stale banner is only for saved data")
     }
 
@@ -130,7 +134,7 @@ struct StatsScreenModelPolicyBannerTests {
 
         await sut.model.onAppear()
 
-        #expect(sut.model.failureBanner?.message != LoadFailurePolicy.staleDataText)
+        #expect(sut.model.fullErrorState?.message != LoadFailurePolicy.staleDataText)
     }
 
     @Test("a session end with nothing cached shows no banner")
@@ -142,6 +146,7 @@ struct StatsScreenModelPolicyBannerTests {
         await sut.model.onAppear()
 
         #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(sut.model.staleBanner == nil)
     }
 }

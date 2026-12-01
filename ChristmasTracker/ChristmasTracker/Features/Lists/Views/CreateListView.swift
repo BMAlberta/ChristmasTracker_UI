@@ -129,13 +129,12 @@ struct CreateListView: View {
                     .accessibilityLabel("Loading your children")
             }
             if let childrenFailure = childrenLoad.fullError {
-                InlineErrorBanner(
-                    state: LoadBannerPresentation.state(for: childrenFailure),
-                    onTryAgain: {
+                FullErrorStateView(
+                    state: FullErrorState(what: "your children", banner: childrenFailure),
+                    onRetry: {
                         dismissedLoads.reset()
                         Task { await childService.loadChildren() }
-                    },
-                    onDismiss: { dismissedLoads.dismiss(childrenFailure.retryTargets) }
+                    }
                 )
             }
             if options.showsEmptyHint {

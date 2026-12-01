@@ -125,12 +125,10 @@ struct ListDetailView: View {
         if let detail, let state {
             detailContent(detail: detail, state: state)
         } else if !listService.isLoadingDetail, let fullError = loadPresentation.fullError {
-            InlineErrorBanner(
-                state: LoadBannerPresentation.state(for: fullError, dismissible: false),
-                onTryAgain: { Task { await retry(fullError.retryTargets) } }
+            FullErrorStateView(
+                state: FullErrorState(what: "this list", banner: fullError),
+                onRetry: { Task { await retry(fullError.retryTargets) } }
             )
-            .padding(EdgeInsets.appScreenPadding)
-            .frame(maxHeight: .infinity, alignment: .center)
         } else {
             LoadingView(message: "Loading list...")
         }

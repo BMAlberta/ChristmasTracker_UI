@@ -46,6 +46,12 @@ struct DashboardHomeScreen {
     var statBudget: XCUIElement { element(UITestIdentifiers.Dashboard.statBudget) }
     var bannerStale: XCUIElement { element(UITestIdentifiers.Dashboard.bannerStale) }
     var bannerRetry: XCUIElement { element(UITestIdentifiers.Dashboard.bannerRetry) }
+    /// ERR1-E2: the full-error state; its label is "Couldn't load your lists. <message>. Nothing was lost".
+    var fullError: XCUIElement { element(UITestIdentifiers.Dashboard.error) }
+    /// ERR1-E2: the full-error state's primary button (title "Retry").
+    var fullErrorRetry: XCUIElement { app.buttons["Retry"] }
+    /// The old full-error banner's button. Must not exist on a full-error screen any more.
+    var oldTryAgain: XCUIElement { app.buttons["Try Again"] }
     var viewSwitchDetailed: XCUIElement { element(UITestIdentifiers.Dashboard.viewSwitchDetailed) }
     var viewSwitchCompact: XCUIElement { element(UITestIdentifiers.Dashboard.viewSwitchCompact) }
     var viewSwitchRows: XCUIElement { element(UITestIdentifiers.Dashboard.viewSwitchRows) }

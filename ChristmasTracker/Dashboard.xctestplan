@@ -17,6 +17,8 @@
         "DashboardHeaderUITests",
         "DashboardSectionsUITests",
         "DashboardStateUITests",
+        "DashboardFullErrorUITests",
+        "FullErrorReachabilityUITests",
         "DashboardPillLayoutUITests",
         "DashboardAccessibilityUITests",
         "DashboardDensityUITests",

@@ -14,7 +14,8 @@
   "testTargets" : [
     {
       "skippedTests" : [
-        "DashboardScreenshotPackUITests"
+        "DashboardScreenshotPackUITests",
+        "FullErrorScreenshotPackUITests"
       ],
       "target" : {
         "containerPath" : "container:ChristmasTracker.xcodeproj",

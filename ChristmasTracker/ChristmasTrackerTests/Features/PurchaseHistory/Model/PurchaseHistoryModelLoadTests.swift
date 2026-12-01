@@ -44,8 +44,9 @@ struct PurchaseHistoryModelLoadTests {
         await sut.model.onAppear()
 
         #expect(sut.model.loadPhase == .failed)
-        #expect(sut.model.failureBanner?.message == PurchaseHistoryError.network.userMessage)
-        #expect(sut.model.failureBanner?.actions == [.tryAgain])
+        #expect(sut.model.fullErrorState?.message == PurchaseHistoryError.network.userMessage)
+        #expect(sut.model.fullErrorState?.title == "Couldn't load your purchases")
+        #expect(sut.model.fullErrorState?.actionTitle == "Retry")
         #expect(sut.model.staleBanners.isEmpty)
         #expect(sut.model.rows.isEmpty)
     }
@@ -60,7 +61,7 @@ struct PurchaseHistoryModelLoadTests {
         await sut.model.tryAgain()
 
         #expect(sut.model.loadPhase == .content)
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(sut.rowIds() == ["a"])
         #expect(sut.loader.calls.last?.cursor == nil)
     }
@@ -73,7 +74,7 @@ struct PurchaseHistoryModelLoadTests {
         await sut.model.onAppear()
 
         #expect(sut.model.loadPhase == .failed)
-        #expect(sut.model.failureBanner?.message == PurchaseHistoryError.server.userMessage)
+        #expect(sut.model.fullErrorState?.message == PurchaseHistoryError.server.userMessage)
     }
 
     @Test("A cancelled load shows nothing and lets onAppear load again")
@@ -85,7 +86,7 @@ struct PurchaseHistoryModelLoadTests {
         await sut.model.onAppear()
 
         #expect(sut.model.loadPhase == .loading)
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(sut.model.staleBanners.isEmpty)
 
         await sut.model.onAppear()
@@ -101,12 +102,12 @@ struct PurchaseHistoryModelLoadTests {
         await sut.model.onAppear()
 
         #expect(sut.model.loadPhase == .failed)
-        #expect(sut.model.failureBanner?.message == PurchaseHistoryError.notFound.userMessage)
-        #expect(sut.model.failureBanner?.actions == [.tryAgain])
+        #expect(sut.model.fullErrorState?.message == PurchaseHistoryError.notFound.userMessage)
+        #expect(sut.model.fullErrorState?.actionTitle == "Retry")
 
         await sut.model.tryAgain()
         #expect(sut.model.loadPhase == .content)
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(sut.rowIds() == ["a"])
     }
 
@@ -134,7 +135,7 @@ struct PurchaseHistoryModelLoadTests {
         await sut.model.onAppear()
 
         #expect(sut.model.loadPhase == .failed)
-        #expect(sut.model.failureBanner?.actions == [.tryAgain])
+        #expect(sut.model.fullErrorState?.actionTitle == "Retry")
     }
 
     @Test("A second onAppear while the first load is in flight does not load again")
@@ -161,7 +162,7 @@ struct PurchaseHistoryModelLoadTests {
 
         await sut.model.onAppear()
 
-        #expect(sut.model.failureBanner == nil)
+        #expect(sut.model.fullErrorState == nil)
         #expect(sut.model.staleBanners.isEmpty)
         #expect(sut.model.loadPhase == .loading)
         #expect(sut.model.rows.isEmpty)

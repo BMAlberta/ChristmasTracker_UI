@@ -27,7 +27,7 @@ struct PurchaseHistoryModelInitialTests {
         #expect(!model.hasActiveFilters)
         #expect(model.emptyKind == nil)
         #expect(model.recipientOptions.isEmpty)
-        #expect(model.failureBanner == nil)
+        #expect(model.fullErrorState == nil)
         #expect(model.staleBanners.isEmpty)
         #expect(sut.loader.callCount == 0)
     }

@@ -127,7 +127,7 @@ struct StatsScreenModelLifecycleFailureTests {
 
         #expect(sut.model.selectedYear == 2025)
         #expect(sut.stats.failure(forYear: 2025) == .network, "precondition")
-        #expect(sut.model.failureBanner != nil, "2025 has nothing cached: it shows its own failure")
+        #expect(sut.model.fullErrorState != nil, "2025 has nothing cached: it shows its own failure")
 
         sut.manager.enqueueList([BudgetServiceFix.budget(2026)])
         await sut.model.select(year: 2026)

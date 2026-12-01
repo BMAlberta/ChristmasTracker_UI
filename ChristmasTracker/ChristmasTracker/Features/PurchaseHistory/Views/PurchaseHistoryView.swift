@@ -101,8 +101,8 @@ struct PurchaseHistoryView: View {
             ProgressView("Loading purchases...")
                 .frame(maxWidth: .infinity)
         case .failed:
-            if let failure = model.failureBanner {
-                InlineErrorBanner(state: failure, onTryAgain: { Task { await model.tryAgain() } })
+            if let failure = model.fullErrorState {
+                FullErrorStateView(state: failure, onRetry: { Task { await model.tryAgain() } })
             }
         case .content:
             if let kind = model.emptyKind {
