@@ -9,16 +9,16 @@ import SwiftUI
 
 struct TabBarView: View {
     
-    @State private var selection: TabSelection = .dashboard
+    @State private var selection: TabSelection = .lists
     
     var body: some View {
         TabView(selection: $selection) {
             // Dashboard Tab
             DashboardView()
                 .tabItem {
-                    Label(TabSelection.dashboard.title, systemImage: TabSelection.dashboard.icon)
+                    Label(TabSelection.lists.title, systemImage: TabSelection.lists.icon)
                 }
-                .tag(TabSelection.dashboard)
+                .tag(TabSelection.lists)
             
             // Stats Tab
             StatsView()
