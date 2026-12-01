@@ -82,7 +82,7 @@ The hues avoid red and gold on purpose, because those carry budget meaning.
 **Assignment (client-side, no API).** The first time the app sees a person id it gives that person the next unused hue in the assignment order, and saves the choice on the device against the person id. A person keeps their hue across lists, years and sessions on that device. With more than eight people the order starts again at the first hue. The saved choices are cleared at sign out. Two devices (or the web) can show different hues for the same person; the initial and the name are always shown next to a hue, so this is cosmetic. The order puts the five most distinct hues first, because most families have three to five recipients. Plum and Violet, and Indigo and Violet, are the closest pairs (in dark mode too close to separate by hue alone) and only meet in a family of seven or eight.
 
 **Usage rule (keeps identity apart from meaning).** Five hues are the same hex as metric colours: Blue is Spent, Plum is Budget, Cocoa is Wrapped, Teal is In transit, Violet is Surprise. Violet is last in the assignment order, so it only appears on a person in a family of eight. That is accepted, and kept safe by this rule:
-- Person hues appear only on avatar tiles, on bars and chart slices that sit beside the person's name, and on the person's own icon tile. They never colour a number or a status.
+- Person hues appear only on avatar tiles, on budget bars and chart slices that sit beside the person's name (not on item progress bars, see 5.10), and on the person's own icon tile. They never colour a number or a status.
 - Metric colours appear only on numbers, stat cells, icons and pills that carry their own label ("Spent", "Budget", "Wrapped"). They never colour a person.
 - A person hue and a metric colour never share one component. On Stats, the share bar and the "who you spent on" list use hues; the SPENT figure above them uses the metric colour and its label.
 - Colour never identifies a person alone: the initial and the name are always present.
@@ -164,7 +164,7 @@ Chips: fully round, 44pt high, a pressed state fills with the primary colour and
 
 ### 5.10 Progress bars and share bars
 
-6pt bar for budgets, in the person's hue. The share bar is 14pt with gaps between segments. Over-limit rows say so in words as well as colour.
+6pt bar for budgets, in the person's hue. Item progress bars (items bought out of items on a list) are not budget bars: filled segments use `m-bought` and open segments the neutral line colour, so a person hue never sits beside a number it shares a hex with (decided 2026-12-01). The share bar is 14pt with gaps between segments. Over-limit rows say so in words as well as colour.
 
 ### 5.11 Charts
 
@@ -174,7 +174,7 @@ Default is the share bar, chosen for compactness. A two-option segmented control
 
 - **Empty:** a tinted tile with a relevant icon, a short bold line, one sentence of help, one action.
 - **Loading:** skeleton blocks in the shape of the real content, shimmering. With Reduce Motion, static.
-- **Error (full-error state):** shown when a screen has nothing to display and cannot load. The same card as empty, centered in the content area: a tinted tile (cranberry tint, `exclamationmark.circle` in cranberry), a bold line naming what failed ("Couldn't load your lists"), one sentence of cause and help in plain words taken from the shared failure policy, the line "Nothing was lost" where that is true (a failed read always; never claim it for a failed write unless it is), and one primary button, "Retry". Words are `text`, never cranberry. It is one VoiceOver element for the message, then the button. The banner (below) is for errors that sit above content that is still shown, and for form and action errors. One component builds the full-error state for every screen; screens do not compose their own.
+- **Error (full-error state):** shown when a screen has nothing to display and cannot load. The same card as empty, centered in the content area: a tinted tile (cranberry tint, `exclamationmark.circle` in cranberry), a bold line naming what failed ("Couldn't load your lists"), one sentence of cause and help in plain words taken from the shared failure policy, the line "Nothing was lost" where that is true (a failed read always; never claim it for a failed write unless it is), and one primary button, "Retry" (48pt tall, width hugging the label plus 24pt each side). The card is centered horizontally and optically centered vertically (about 40% from the top of the content area), inside a scroll view with a bottom inset for the tab bar, so Retry stays reachable at accessibility sizes. Words are `text`, never cranberry. It is one VoiceOver element for the message, then the button. The banner (below) is for errors that sit above content that is still shown, and for form and action errors. One component builds the full-error state for every screen; screens do not compose their own.
 - **Banner:** inline, 18pt radius. Cranberry tint for errors, gold tint for warnings, neutral for notices.
 
 ### 5.13 Toasts
@@ -233,6 +233,7 @@ Decided, no API needed: person hues are assigned and stored on the device (secti
 - Brian's real app icon arrives at final specs; the prototype's gift art is a placeholder, and the home-screen icon direction is the dimensional treatment.
 - The priority-to-words map is provisional.
 - Seasonal accent customization for birthdays is not designed.
+- The Dashboard prototype still draws item progress bars in the person's hue; the real app uses `m-bought` (5.10).
 - The prototypes were not republished for the hue assignment order; they assign hues in their own sample order. The order in 3.2 governs the real app.
 
 ## 12. Prototype index
