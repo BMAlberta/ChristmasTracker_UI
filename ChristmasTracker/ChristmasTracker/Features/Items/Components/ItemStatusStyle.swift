@@ -104,6 +104,7 @@ extension Color {
         case .budgetOver: self = .budgetOverColor
         case .highlightStrong: self = .highlightStrongColor
         case .budgetWarningBar: self = .budgetWarningBarColor
+        case .onPrimary: self = .onPrimaryColor
         }
     }
 

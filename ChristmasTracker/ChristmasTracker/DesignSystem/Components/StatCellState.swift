@@ -13,9 +13,22 @@ nonisolated struct StatCellState: Equatable, Sendable {
     /// Shown in capitals by the view; stored as written ("Bought").
     let label: String
     let value: String
+    /// Plain words (ordinary spaces): VoiceOver and the text contract.
     let subLine: String
+    /// The sub line as drawn: a money pair is joined with non-breaking spaces (DSH1b-S2).
+    let displaySubLine: String
     let metric: MetricColor
     let tone: StatTone
+
+    /// `subLine` may hold non-breaking spaces; the plain field has ordinary spaces.
+    init(label: String, value: String, subLine: String, metric: MetricColor, tone: StatTone) {
+        self.label = label
+        self.value = value
+        self.subLine = NonBreakingText.spoken(subLine)
+        self.displaySubLine = subLine
+        self.metric = metric
+        self.tone = tone
+    }
 
     /// Icon that carries a non-normal tone.
     var toneIcon: String? { tone.icon }

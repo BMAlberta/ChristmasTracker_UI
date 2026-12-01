@@ -11,9 +11,9 @@ import Testing
 @Suite("ThemeToken and table Tests")
 struct ThemeTokenTableTests {
 
-    @Test("There are 20 tokens")
+    @Test("There are 21 tokens (20 and on-primary, DSH1b-S1)")
     func tokenCount() {
-        #expect(ThemeToken.allCases.count == 20)
+        #expect(ThemeToken.allCases.count == 21)
     }
 
     @Test("The two PAL1 tokens have the revised values and colorset names")

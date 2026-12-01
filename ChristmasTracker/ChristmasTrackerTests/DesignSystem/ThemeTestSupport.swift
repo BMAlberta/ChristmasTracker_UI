@@ -36,7 +36,8 @@ nonisolated enum ThemeTestSupport {
         .budgetWarning: ("#D6B25E", "#E4C76A"),
         .budgetOver: ("#B23A48", "#E8737E"),
         .highlightStrong: ("#9C7A2E", "#E4C76A"),
-        .budgetWarningBar: ("#9C7A2E", "#E4C76A")
+        .budgetWarningBar: ("#9C7A2E", "#E4C76A"),
+        .onPrimary: ("#FFFFFF", "#0F1A17")
     ]
 
     static let expectedColorsetNames: [ThemeToken: String] = [
@@ -59,7 +60,8 @@ nonisolated enum ThemeTestSupport {
         .budgetWarning: "budgetWarningColor",
         .budgetOver: "budgetOverColor",
         .highlightStrong: "highlightStrongColor",
-        .budgetWarningBar: "budgetWarningBarColor"
+        .budgetWarningBar: "budgetWarningBarColor",
+        .onPrimary: "onPrimaryColor"
     ]
 
     static func expectedHex(_ token: ThemeToken, _ mode: ThemeMode) -> String {

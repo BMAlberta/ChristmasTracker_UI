@@ -1,6 +1,6 @@
 # iOS spec 01: Dashboard (Lists tab)
 
-Status: draft v2, 2026-11-29, from the design chat. Brian's decisions of 2026-11-28 are applied: three stat cells; the over-budget sentence also fires when the total budget is exceeded. Decisions of 2026-11-29 from the implementing agent's questions are applied: no search, filter or swipe actions; co-owner tag; current-year rule; copy for viewer-only and archived-only users; countdown pill dates; Retry wording; progress as a value; the `dashOver` fixture. Prototype: https://claude.ai/artifact/Guj6G6son4T2bR587cPK9c (scenario IDs below match the prototype's scenario switcher where they exist). Shared values (type, colour, radii, components) are in `Docs/design/ios-design-language.md` and are not repeated here. Test approach is in `Docs/process/ios-ui-testing-proposal.md` (proposal, not yet approved by the orchestrator).
+Status: draft v2.2, 2026-11-30, from the design chat (v2.1 resolved the DSH1 handoff questions, section 12; v2.2 corrects item 1 after the agent explained the scan; v2 was 2026-11-29). Brian's decisions of 2026-11-28 are applied: three stat cells; the over-budget sentence also fires when the total budget is exceeded. Decisions of 2026-11-29 from the implementing agent's questions are applied: no search, filter or swipe actions; co-owner tag; current-year rule; copy for viewer-only and archived-only users; countdown pill dates; Retry wording; progress as a value; the `dashOver` fixture. Prototype: https://claude.ai/artifact/Guj6G6son4T2bR587cPK9c (scenario IDs below match the prototype's scenario switcher where they exist). Shared values (type, colour, radii, components) are in `Docs/design/ios-design-language.md` and are not repeated here. Test approach is in `Docs/process/ios-ui-testing-proposal.md` (proposal, not yet approved by the orchestrator).
 
 The iOS orchestrator chat turns this into packages. Nothing here changes the API or the capability model. Where the spec needs data the API may not give, it is listed in section 9.
 
@@ -134,14 +134,14 @@ Lanes: **Mock** = the app in its existing mock mode (`API_MODE` mock, determinis
 
 | ID | Prototype scenario | Given | Then | Lane |
 |---|---|---|---|---|
-| DSH-1 | typical | Three lists, items bought, no budget problem | Sentence rule 7 or 8; three cells; Shopping For lists three cards | Mock or E2E |
+| DSH-1 | typical | Several lists, items bought, no budget problem | Sentence rule 7 or 8; three cells; Shopping For shows one card for each list you can buy on | Mock or E2E |
 | DSH-2 | fresh | Nothing bought | Sentence rule 5; BOUGHT 0 | Fixture |
 | DSH-3 | near | Budget 90% or more used; one person near limit | Warn chip and cell; Near limit tag on that person. No search, filter or swipe action exists on the screen | Fixture |
 | DSH-4 | over | One person over limit | Alert chip, "You're $X over budget for NAME"; Over by tag; budget cell "-$X" | Fixture `dashOver`; E2E (Hank's budgets) for the real case |
 | DSH-4b | over total | Total budget exceeded, no person over | Alert chip, "You're $X over your budget" | Fixture |
 | DSH-5 | week | Seven days or fewer to Christmas | Countdown pill is gold with a clock | Fixture |
 | DSH-6 | done | Everything bought | Lists under NOTHING LEFT TO BUY | Fixture |
-| DSH-7 | mixed | Own, child, member, viewer lists and one archived | Four sections in order; viewer shows no counts; Archived link with count | Mock or E2E |
+| DSH-7 | mixed | Own, child, member, viewer lists and one archived | Sections appear in the order of section 2 and only when they have lists; viewer shows no counts; Archived link with count | Mock or E2E |
 | DSH-8 | solo | Only your own list | Rule 2 or 3; no counts anywhere | E2E |
 | DSH-9 | empty | No lists | Rule 1 sentence; Create a list button opens the form | E2E (lane B) |
 | DSH-10 | stale | Refresh fails with cached data | Banner shown with "Retry"; data kept; Retry clears it | Fixture |
@@ -172,8 +172,26 @@ Decided: three stat cells; over-budget sentence on total (2026-11-28). Agent que
 
 ## 10. Identifiers (for tests)
 
-`dash.header`, `dash.pill`, `dash.new`, `dash.sentence`, `dash.stat.bought`, `dash.stat.spent`, `dash.stat.budget`, `dash.banner.stale`, `dash.banner.retry`, `dash.viewSwitch.detailed`, `dash.viewSwitch.compact`, `dash.viewSwitch.rows`, `dash.section.shopping`, `dash.section.done`, `dash.section.own`, `dash.section.following`, `dash.card.<listId>`, `dash.row.<listId>`, `dash.tag.<listId>`, `dash.archived`.
+The prefix is `dashboard.` (decided 2026-11-30; the first draft said `dash.`): `dashboard.header`, `dashboard.pill`, `dashboard.new`, `dashboard.sentence`, `dashboard.stat.bought`, `dashboard.stat.spent`, `dashboard.stat.budget`, `dashboard.banner.stale`, `dashboard.banner.retry`, `dashboard.viewSwitch.detailed`, `dashboard.viewSwitch.compact`, `dashboard.viewSwitch.rows`, `dashboard.section.shopping`, `dashboard.section.done`, `dashboard.section.own`, `dashboard.section.following`, `dashboard.card.<listId>`, `dashboard.row.<listId>`, `dashboard.tag.<listId>`, `dashboard.archived`.
 
 ## 11. Icons (SF Symbols, to verify in the SF Symbols app)
 
 plus `plus`; gift `gift`; snowflake `snowflake`; countdown soon `clock`; calm `checkmark.circle`; alert `exclamationmark.circle`; warn `exclamationmark.triangle`; chevron `chevron.right`; wallet `wallet.bifold`; budget `chart.pie`; en route `box.truck`; viewer `person`; co-owner `person.2`; birthday `birthday.cake`; view switch: detailed `rectangle.grid.1x2`, compact `list.bullet.rectangle` or `rectangle.grid.1x2` with smaller metrics (pick when viewing), rows `list.bullet`. No icon here lacks a symbol.
+
+## 12. Decisions from the DSH1 handoff (2026-11-30)
+
+From `Docs/handoffs/2026-11-30-ios-to-brian-dsh1.md`. Numbers match that list.
+
+1. **First-load error:** the design is the full-error state in design language 5.12 (tinted tile, bold line, one sentence, Retry), not a banner in a centered container. No Dashboard exception in the scan. For DSH1 the current build (banner in a centered container, which follows `LoadFailurePolicy`) is accepted as interim. The full-error state is built once in DesignSystem on top of the shared failure policy and rule 4 of the scan is changed once for every screen, in a small package that lands before List detail (which has the same state). The inline banner stays for the stale case (content shown).
+2. **Header:** add the on-primary text colour token (design language 3.1 defines it) and build the gradient with the snowflake motif. Done before List detail, which shares the header.
+3. **Legend and meta line:** "Bought n / Open n" with no "k by you" is accepted until the per-list bought-by-you counts exist (API ask). The spec text in 5.1 and 5.2 is the target.
+4. **No density switch without a SHOPPING FOR section:** accepted. The switch only changes the cards in that section.
+5. **Rows without an edge, tag icon in place of the initial:** accepted as designed. The name is always shown; the tag text is the state.
+6. **Accessibility sizes:** the pill on its own row, wrapping at spaces, is accepted. The sentence may take several lines and push the stat cells below the fold: accepted, the header scrolls with the content and is never pinned or shortened. Compact and Rows dropping the avatar and chevron at accessibility sizes is accepted.
+7. **"$X of $Y" must not split across lines:** use non-breaking spaces so the pair stays together. This is a defect to fix, not a decision.
+8. **Spec text:** DSH-1 and DSH-7 are corrected above. The copy for viewer-only, archived-only, the countdown pill and the Christmas rules is final (decided 2026-11-29), not interim.
+9. **Colours:** a gold tint for the warn tag and cell is accepted if the text on it passes 4.5:1. Indigo in dark mode is 4.57:1 (the earlier text said 4.7; corrected in the design language). The own-list initial in dark mode is 3.73:1, accepted because avatar initials are at least 16pt bold, which counts as large text (3:1). Tag radius is 10 as in the design language. The tag copy is "Over by $X" (the design language is corrected to match).
+10. **Identifiers:** `dashboard.*` (section 10).
+11. **View mode survives sign-out; hues are cleared at sign out:** accepted. The view mode is a device preference, not personal data.
+12. **Mock list renamed "Guest Sample List":** accepted.
+13. **One branch per story:** a process question for Brian, not a design one.

@@ -123,12 +123,12 @@ struct DashboardCardView: View {
         return layout {
             CardFigure(label: "Items", value: "\(counts.itemCount)", subLine: nil, color: Color.textPrimaryColor)
             CardFigure(
-                label: "Bought", value: "\(counts.purchasedCount)", subLine: "of \(counts.itemCount)",
+                label: "Bought", value: "\(counts.purchasedCount)", subLine: DashboardCardWords.ofSubLine("\(counts.itemCount)"),
                 color: MetricColor.bought.color
             )
             if let spentOfLimit = counts.spentOfLimit {
                 CardFigure(
-                    label: "Spent", value: money(spentOfLimit.spent), subLine: "of \(money(spentOfLimit.limit))",
+                    label: "Spent", value: money(spentOfLimit.spent), subLine: DashboardCardWords.ofSubLine(money(spentOfLimit.limit)),
                     color: MetricColor.spent.color
                 )
             } else {
@@ -146,7 +146,7 @@ struct DashboardCardView: View {
                     .appText(.statLabel)
                     .foregroundStyle(Color.textMutedColor)
                 Spacer(minLength: AppSpacing.sm)
-                Text("\(counts.purchasedCount) of \(counts.itemCount)")
+                Text(DashboardCardWords.progress(bought: counts.purchasedCount, total: counts.itemCount))
                     .appText(.secondary)
                     .foregroundStyle(Color.textPrimaryColor)
                 Image(systemName: AppIcons.chevron)
@@ -155,8 +155,8 @@ struct DashboardCardView: View {
             }
             DashboardItemsBar(bought: counts.purchasedCount, total: counts.itemCount, hue: hue)
             HStack(spacing: AppSpacing.lg) {
-                DashboardLegendItem(text: "Bought \(counts.purchasedCount)", filled: true, hue: hue)
-                DashboardLegendItem(text: "Open \(counts.openCount)", filled: false, hue: hue)
+                DashboardLegendItem(text: DashboardCardWords.legend("Bought", count: counts.purchasedCount), filled: true, hue: hue)
+                DashboardLegendItem(text: DashboardCardWords.legend("Open", count: counts.openCount), filled: false, hue: hue)
             }
         }
     }

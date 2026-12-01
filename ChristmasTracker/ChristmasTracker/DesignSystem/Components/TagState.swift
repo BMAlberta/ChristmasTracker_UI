@@ -9,12 +9,17 @@
 import Foundation
 
 nonisolated struct TagState: Equatable, Sendable {
+    /// Plain words (ordinary spaces): VoiceOver and the text contract.
     let text: String
+    /// The words as drawn: a money pair is joined with non-breaking spaces (DSH1b-S2).
+    let displayText: String
     let tone: TagTone
     var icon: String?
 
+    /// `text` may hold non-breaking spaces; the plain field has ordinary spaces.
     init(text: String, tone: TagTone, icon: String? = nil) {
-        self.text = text
+        self.text = NonBreakingText.spoken(text)
+        self.displayText = text
         self.tone = tone
         self.icon = icon
     }
@@ -35,6 +40,9 @@ nonisolated struct TagState: Equatable, Sendable {
     }
 
     static func overBy(_ amount: Decimal, currencyCode: String, locale: Locale) -> TagState {
-        TagState(text: "Over by \(MoneyText.currency(amount, code: currencyCode, locale: locale))", tone: .alert)
+        TagState(
+            text: NonBreakingText.joined("Over", "by", MoneyText.currency(amount, code: currencyCode, locale: locale)),
+            tone: .alert
+        )
     }
 }

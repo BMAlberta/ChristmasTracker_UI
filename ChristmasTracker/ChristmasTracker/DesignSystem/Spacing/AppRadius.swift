@@ -24,9 +24,9 @@ enum AppRadius {
     static let tile: CGFloat = 13
     /// Avatar tiles (13 to 14).
     static let avatar: CGFloat = 14
-    /// Pills and the dashboard tag.
+    /// Pills (the countdown pill).
     static let pill: CGFloat = 8
-    /// Tags in the design language (10); the dashboard tag uses `pill`.
+    /// Tags (10), including the dashboard tag.
     static let tag: CGFloat = 10
 }
 

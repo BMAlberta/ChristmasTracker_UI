@@ -137,11 +137,11 @@ nonisolated enum DashboardEntryMeta {
     static func line(for entry: DashboardEntry, currencyCode: String, locale: Locale) -> String {
         switch entry.detail {
         case .counts(let counts):
-            var line = "\(counts.purchasedCount) of \(counts.itemCount) bought"
+            var line = DashboardCardWords.progress(bought: counts.purchasedCount, total: counts.itemCount) + " bought"
             if let spentOfLimit = counts.spentOfLimit {
                 let spent = MoneyText.currency(spentOfLimit.spent, code: currencyCode, locale: locale)
                 let limit = MoneyText.currency(spentOfLimit.limit, code: currencyCode, locale: locale)
-                line += " \u{00B7} \(spent) of \(limit)"
+                line += " \u{00B7} " + NonBreakingText.joined(spent, "of", limit)
             }
             return line
         case .quiet(let quiet):

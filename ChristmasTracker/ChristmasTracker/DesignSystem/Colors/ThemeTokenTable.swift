@@ -35,6 +35,7 @@ nonisolated enum ThemeToken: String, CaseIterable, Sendable {
     case budgetOver
     case highlightStrong
     case budgetWarningBar
+    case onPrimary
 
     /// The asset catalog colorset that holds this token.
     var colorsetName: String {
@@ -59,6 +60,7 @@ nonisolated enum ThemeToken: String, CaseIterable, Sendable {
         case .budgetOver: return "budgetOverColor"
         case .highlightStrong: return "highlightStrongColor"
         case .budgetWarningBar: return "budgetWarningBarColor"
+        case .onPrimary: return "onPrimaryColor"
         }
     }
 }
@@ -88,6 +90,7 @@ nonisolated enum ThemeTokenTable {
         case .budgetOver: return ("#B23A48", "#E8737E")
         case .highlightStrong: return ("#9C7A2E", "#E4C76A")
         case .budgetWarningBar: return ("#9C7A2E", "#E4C76A")
+        case .onPrimary: return ("#FFFFFF", "#0F1A17")
         }
     }
 

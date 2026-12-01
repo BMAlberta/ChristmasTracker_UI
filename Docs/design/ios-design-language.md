@@ -89,7 +89,7 @@ The hues avoid red and gold on purpose, because those carry budget meaning.
 
 Use: avatar tile fill is the hue at 16% over the surface, with the initial in the full hue. Chart slices and bars use the full hue.
 
-Contrast, checked 2026-11-29: every hue as the initial on its 16% tint is at least 4.5:1 in light mode and at least 4.7:1 in dark mode except Plum in dark mode at 4.48:1, which is acceptable because the initial is large and bold (3:1 is the bar for large text).
+Contrast, checked 2026-11-29 and corrected 2026-11-30: every hue as the initial on its 16% tint is at least 4.6:1 in light mode and at least 4.48:1 in dark mode (Plum 4.48, Indigo 4.57, the rest above 4.7). Avatar initials are at least 16pt bold, which counts as large text, so 3:1 is the bar and every hue clears it. The own-list brand green initial in dark mode measures 3.73:1 and also relies on the large-text bar.
 
 ### 3.3 Metric colours (meaning, not identity)
 
@@ -137,7 +137,7 @@ Rounded square, the hue at 16% over the surface, icon in the full hue. Used for 
 
 ### 5.5 Pills and tags
 
-Pill: icon plus word, 24pt tall, 8pt radius, tinted background, text always `text`. Variants: mine/bought (green tint), route/shipped, wrapped (cocoa tint), surprise (dashed outline, violet tint), line (outline only, for "Not shipped yet"). Over-budget tag is cranberry tint, icon plus "$X over".
+Pill: icon plus word, 24pt tall, 8pt radius, tinted background, text always `text`. Variants: mine/bought (green tint), route/shipped, wrapped (cocoa tint), surprise (dashed outline, violet tint), line (outline only, for "Not shipped yet"). Over-budget tag is cranberry tint, icon plus "Over by $X".
 
 Priority is shown as bars plus the word (see the item spec). The priority-to-words map is provisional.
 
@@ -174,7 +174,7 @@ Default is the share bar, chosen for compactness. A two-option segmented control
 
 - **Empty:** a tinted tile with a relevant icon, a short bold line, one sentence of help, one action.
 - **Loading:** skeleton blocks in the shape of the real content, shimmering. With Reduce Motion, static.
-- **Error:** the same card as empty with a retry button and the line "Nothing was lost" where that is true. Never claim it unless it is.
+- **Error (full-error state):** shown when a screen has nothing to display and cannot load. The same card as empty, centered in the content area: a tinted tile (cranberry tint, `exclamationmark.circle` in cranberry), a bold line naming what failed ("Couldn't load your lists"), one sentence of cause and help in plain words taken from the shared failure policy, the line "Nothing was lost" where that is true (a failed read always; never claim it for a failed write unless it is), and one primary button, "Retry". Words are `text`, never cranberry. It is one VoiceOver element for the message, then the button. The banner (below) is for errors that sit above content that is still shown, and for form and action errors. One component builds the full-error state for every screen; screens do not compose their own.
 - **Banner:** inline, 18pt radius. Cranberry tint for errors, gold tint for warnings, neutral for notices.
 
 ### 5.13 Toasts

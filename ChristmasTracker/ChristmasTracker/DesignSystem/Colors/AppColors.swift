@@ -12,6 +12,9 @@ extension Color {
     /// Primary brand color (Evergreen)
     /// Light: #1F4D3A, Dark: #4FA58A
     static let primaryColor = Color("primaryColor")
+    /// Text and icons on a primary fill (and on the dashboard header gradient in light mode)
+    /// Light: #FFFFFF, Dark: #0F1A17
+    static let onPrimaryColor = Color("onPrimaryColor")
     /// Accent color (Cranberry)
     /// Light: #B23A48, Dark: #E8737E
     static let accentColor = Color("accentColor")

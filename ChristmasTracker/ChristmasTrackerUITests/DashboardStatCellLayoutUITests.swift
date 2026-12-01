@@ -39,6 +39,23 @@ final class DashboardStatCellLayoutUITests: DashboardUITestCase {
         )
     }
 
+    /// DSH1b-S2: the money pair of the BUDGET cell ("over $1,000.00") is not split at the default size. The cell
+    /// has the same other lines as BOUGHT (label, value, one sub line; the alert icon sits on the sub line), so it
+    /// is as tall as BOUGHT exactly when the pair is on one line. Before the fix the sub line broke after "over"
+    /// (seen in the S1 dashOver screenshot: the cell was about 57pt taller). The pair strings themselves are
+    /// pinned by `DashboardNonBreakingTests`; the meta line of Compact and Rows is hidden from the accessibility
+    /// tree, so no frame query can see it and unit coverage is what pins it.
+    @MainActor
+    func testDSH4_statCells_budgetPairIsNotSplitAtDefaultTextSize() throws {
+        let home = launchDashboard(fixture: "dashOver")
+        requireCells(home)
+        XCTAssertTrue(home.statBudget.label.contains("over $1,000.00"), "BUDGET label: \(home.statBudget.label)")
+        XCTAssertEqual(
+            home.statBudget.frame.height, home.statBought.frame.height, accuracy: 1,
+            "the BUDGET cell is taller than the BOUGHT cell: its 'over $1,000.00' breaks (\(home.statBudget.frame.height)pt vs \(home.statBought.frame.height)pt)"
+        )
+    }
+
     @MainActor
     func testDSH4_statCells_cellsFitTheScreenAndDoNotOverlapAtDefaultTextSize() throws {
         let home = launchDashboard(fixture: "dashOver")
