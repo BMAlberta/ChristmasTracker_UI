@@ -153,7 +153,7 @@ struct DashboardCardView: View {
                     .appText(.pillTag)
                     .foregroundStyle(Color.textMutedColor)
             }
-            DashboardItemsBar(bought: counts.purchasedCount, total: counts.itemCount, hue: hue)
+            DashboardItemsBar(bought: counts.purchasedCount, total: counts.itemCount)
             HStack(spacing: AppSpacing.lg) {
                 DashboardLegendItem(text: DashboardCardWords.legend("Bought", count: counts.purchasedCount), filled: true, hue: hue)
                 DashboardLegendItem(text: DashboardCardWords.legend("Open", count: counts.openCount), filled: false, hue: hue)
@@ -288,7 +288,9 @@ struct DashboardItemsBar: View {
 
     let bought: Int
     let total: Int
-    let hue: PersonHue?
+
+    /// Filled segments always use the bought metric color (meaning, not identity).
+    static let fillMetric: MetricColor = .bought
 
     var body: some View {
         Group {
@@ -314,7 +316,7 @@ struct DashboardItemsBar: View {
         .accessibilityHidden(true)
     }
 
-    private var fillColor: Color { hue?.color ?? Color.primaryColor }
+    private var fillColor: Color { Self.fillMetric.color }
 
     private var fraction: CGFloat {
         guard total > 0 else { return 0 }

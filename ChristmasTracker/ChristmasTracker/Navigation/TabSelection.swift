@@ -8,7 +8,7 @@
 import Foundation
 
 enum TabSelection: String, CaseIterable, Identifiable {
-    case dashboard
+    case lists
     case stats
     case profile
     
@@ -16,7 +16,7 @@ enum TabSelection: String, CaseIterable, Identifiable {
     
     var title: String {
         switch self {
-        case .dashboard: return "Dashboard"
+        case .lists: return "Lists"
         case .stats: return "Stats"
         case .profile: return "Profile"
         }
@@ -24,7 +24,7 @@ enum TabSelection: String, CaseIterable, Identifiable {
     
     var icon: String {
         switch self {
-        case .dashboard: return "house.fill"
+        case .lists: return "house.fill"
         case .stats: return "chart.bar.fill"
         case .profile: return "person.fill"
         }

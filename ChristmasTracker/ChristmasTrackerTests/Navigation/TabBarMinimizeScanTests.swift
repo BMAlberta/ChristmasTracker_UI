@@ -75,7 +75,7 @@ struct TabBarMinimizeScanTests {
     func tabsUnchanged() throws {
         let code = try code(Self.tabBar, in: try tree())
         #expect(!code.contains(".tint("), "the app tint now lives in ChristmasTrackerApp, not the tab bar")
-        for tag in [".tag(TabSelection.dashboard)", ".tag(TabSelection.stats)", ".tag(TabSelection.profile)"] {
+        for tag in [".tag(TabSelection.lists)", ".tag(TabSelection.stats)", ".tag(TabSelection.profile)"] {
             #expect(code.contains(tag), "missing tab: \(tag)")
         }
         #expect(code.components(separatedBy: ".tag(").count - 1 == 3, "the number of tabs changed")

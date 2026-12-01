@@ -56,7 +56,7 @@ struct DashboardDenseEntryView: View {
         let content = VStack(alignment: .leading, spacing: AppSpacing.sm) {
             topLine
             if !isRows, case .counts(let counts) = entry.detail {
-                DashboardItemsBar(bought: counts.purchasedCount, total: counts.itemCount, hue: hue)
+                DashboardItemsBar(bought: counts.purchasedCount, total: counts.itemCount)
             }
         }
         .frame(maxWidth: .infinity, minHeight: Self.contentMinHeight, alignment: .leading)

@@ -1,6 +1,6 @@
 # iOS spec 01: Dashboard (Lists tab)
 
-Status: draft v2.2, 2026-11-30, from the design chat (v2.1 resolved the DSH1 handoff questions, section 12; v2.2 corrects item 1 after the agent explained the scan; v2 was 2026-11-29). Brian's decisions of 2026-11-28 are applied: three stat cells; the over-budget sentence also fires when the total budget is exceeded. Decisions of 2026-11-29 from the implementing agent's questions are applied: no search, filter or swipe actions; co-owner tag; current-year rule; copy for viewer-only and archived-only users; countdown pill dates; Retry wording; progress as a value; the `dashOver` fixture. Prototype: https://claude.ai/artifact/Guj6G6son4T2bR587cPK9c (scenario IDs below match the prototype's scenario switcher where they exist). Shared values (type, colour, radii, components) are in `Docs/design/ios-design-language.md` and are not repeated here. Test approach is in `Docs/process/ios-ui-testing-proposal.md` (proposal, not yet approved by the orchestrator).
+Status: draft v2.3, 2026-12-01, from the design chat (v2.3 applies the screenshot review: item progress bar colour and the Lists tab label, section 12 items 14 and 15; v2.1 resolved the DSH1 handoff questions, section 12; v2.2 corrects item 1 after the agent explained the scan; v2 was 2026-11-29). Brian's decisions of 2026-11-28 are applied: three stat cells; the over-budget sentence also fires when the total budget is exceeded. Decisions of 2026-11-29 from the implementing agent's questions are applied: no search, filter or swipe actions; co-owner tag; current-year rule; copy for viewer-only and archived-only users; countdown pill dates; Retry wording; progress as a value; the `dashOver` fixture. Prototype: https://claude.ai/artifact/Guj6G6son4T2bR587cPK9c (scenario IDs below match the prototype's scenario switcher where they exist). Shared values (type, colour, radii, components) are in `Docs/design/ios-design-language.md` and are not repeated here. Test approach is in `Docs/process/ios-ui-testing-proposal.md` (proposal, not yet approved by the orchestrator).
 
 The iOS orchestrator chat turns this into packages. Nothing here changes the API or the capability model. Where the spec needs data the API may not give, it is listed in section 9.
 
@@ -98,7 +98,7 @@ Person identity: each person gets one of eight hues, assigned on the device and 
 One setting with three options, switched in the SHOPPING FOR header: Detailed cards, Compact cards, Rows. Icon-only segmented control, 44pt targets, each with a VoiceOver label. Remembered on the device. Scroll position is kept when switching.
 
 ### 5.1 Detailed card
-Avatar (initial), person name, list title, optional tag (top right). Three cells: ITEMS, BOUGHT (of N), and SPENT (of the person's limit) when a limit exists, otherwise BY YOU. Item progress: "ITEM PROGRESS n of m" with a chevron, a segmented bar (continuous bar above 16 items), and a legend "You n / Others n / Open n". The whole card is one button.
+Avatar (initial), person name, list title, optional tag (top right). Three cells: ITEMS, BOUGHT (of N), and SPENT (of the person's limit) when a limit exists, otherwise BY YOU. Item progress: "ITEM PROGRESS n of m" with a chevron, a segmented bar (continuous bar above 16 items), and a legend "You n / Others n / Open n". The filled segments are the bought colour (`m-bought`, green), never the person's hue; open segments are the neutral line colour (decided 2026-12-01, section 12 item 15). The whole card is one button.
 
 ### 5.2 Compact card
 Smaller avatar, name, one meta line ("n of m bought · k by you · $S of $L"), tag or chevron, segmented bar.
@@ -195,3 +195,10 @@ From `Docs/handoffs/2026-11-30-ios-to-brian-dsh1.md`. Numbers match that list.
 11. **View mode survives sign-out; hues are cleared at sign out:** accepted. The view mode is a device preference, not personal data.
 12. **Mock list renamed "Guest Sample List":** accepted.
 13. **One branch per story:** a process question for Brian, not a design one.
+
+## 13. Decisions from the screenshot review (2026-12-01)
+
+From `Docs/design/review-dsh1-2026-12-01.md`.
+
+14. **Tab label:** the first tab is "Lists" (it was built as "Dashboard"). Rename the label and any identifier or test that uses the old word.
+15. **Item progress bar colour:** `m-bought` green for filled segments on Detailed, Compact and Rows, light and dark. Person hue stays on the avatar tile and on budget bars. Reason: the first assigned hue (Blue) equals the Spent colour, so a blue item bar beside the SPENT figure read as money. Applies to List detail if it adds a progress bar.
