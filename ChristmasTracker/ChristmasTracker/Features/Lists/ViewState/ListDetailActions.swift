@@ -83,7 +83,8 @@ nonisolated struct ListDetailActions: Equatable, Sendable {
 
     private static func plusAction(capabilities: ListCapabilities, archived: Bool) -> ListPlusAction? {
         guard !archived, capabilities.canCreateItem else { return nil }
-        if capabilities.canAddOffList && !capabilities.isRecipient {
+        // Blind views never mention surprises: only the sighted kind gets the surprise plus.
+        if capabilities.canAddOffList && ListDetailViewKind(capabilities) == .sighted {
             return .addSurprise
         }
         return .addItem

@@ -44,7 +44,7 @@ nonisolated enum ListDetailMeta {
 ## Rules (acceptance)
 
 1. View kind: `isRecipient` is `.recipient` even if every other flag is set. Else `canSeeGiftActivity` is `.sighted`. Else `canCreateItem || canEditList` is `.blindContributor`, otherwise `.viewer`.
-2. Plus: nil when archived (D5, client rule, deviation from L16) or `!canCreateItem`. Else `.addSurprise` when `canAddOffList` (and not `isRecipient`), otherwise `.addItem`. A recipient with `canCreateItem` gets `.addItem` even if `canAddOffList` were true.
+2. Plus: nil when archived (D5, client rule, deviation from L16) or `!canCreateItem`. Else `.addSurprise` when `canAddOffList` (and not `isRecipient`), otherwise `.addItem`. A recipient with `canCreateItem` gets `.addItem` even if `canAddOffList` were true. Tightened in LST1-6a: `.addSurprise` only for the `.sighted` view kind (`canAddOffList && viewKind == .sighted`); blind kinds always get `.addItem`, so a blind view never mentions surprises.
 3. Menu rows, in order: `.editList` if `canEditList`; `.members` if `canSeeMembers`; `.archive` if `canDeleteList` and not archived; `.leave` if `canLeaveList` (D6, viewers included). Never a "Purchases on this list" row. A DRAFT list is treated like ACTIVE.
 4. `showsBuy(itemStatus:)`: true only when `canPurchase`, list not archived, and status is `.available` or `.partial`. Never for a recipient or blind kinds (their `canPurchase` is false, but the rule does not rely on it: `viewKind == .sighted` is also required).
 5. Members sheet rules as the comments above (D10: per-member Remove stays outside this type). No role is read.

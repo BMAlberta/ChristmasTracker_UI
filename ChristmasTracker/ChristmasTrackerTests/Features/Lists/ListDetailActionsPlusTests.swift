@@ -42,6 +42,15 @@ struct ListDetailActionsPlusTests {
         #expect(makeSUT(F.caps(isRecipient: true, canAddOffList: true, canCreateItem: true)).plus == .addItem)
     }
 
+    @Test("A blind non-recipient with canCreateItem and canAddOffList gets add item, never add surprise")
+    func blindContributorWithOffListGetsAddItem() {
+        let capabilities = F.caps(canAddOffList: true, canCreateItem: true)
+        #expect(makeSUT(capabilities).viewKind == .blindContributor)
+        #expect(makeSUT(capabilities).plus == .addItem)
+        let withSeeOffList = F.caps(canAddOffList: true, canSeeOffList: true, canCreateItem: true)
+        #expect(makeSUT(withSeeOffList).plus == .addItem)
+    }
+
     @Test("Blind co-owner gets add item")
     func blindCoOwnerAddItem() {
         #expect(makeSUT(F.blindCoOwner).plus == .addItem)
@@ -97,7 +106,7 @@ struct ListDetailActionsPlusTests {
                 let expected: ListPlusAction?
                 if status == .archived || !flags.canCreateItem {
                     expected = nil
-                } else if flags.canAddOffList && !flags.isRecipient {
+                } else if flags.canAddOffList && flags.canSeeGiftActivity && !flags.isRecipient {
                     expected = .addSurprise
                 } else {
                     expected = .addItem
