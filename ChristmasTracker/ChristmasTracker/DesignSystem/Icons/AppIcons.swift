@@ -35,6 +35,21 @@ nonisolated enum AppIcons {
     /// View switch: rows.
     static let viewRows = "list.bullet"
 
+    /// LST1-5a: list detail header and rows.
+    static let back = "chevron.left"
+    static let menu = "ellipsis"
+    static let surprise = "sparkles"
+    static let check = "checkmark"
+    static let cart = "cart"
+    static let edit = "pencil"
+    static let archive = "archivebox"
+    static let leave = "rectangle.portrait.and.arrow.right"
+    static let gallery = "square.grid.2x2"
+    /// Same symbol as `coOwner`; its own name for the members row.
+    static let members = "person.2"
+    /// Same symbol as `viewer`; its own name for "by you".
+    static let byYou = "person"
+
     struct Entry: Sendable {
         let name: String
         let symbol: String
@@ -58,6 +73,17 @@ nonisolated enum AppIcons {
         Entry(name: "birthday", symbol: birthday),
         Entry(name: "viewDetailed", symbol: viewDetailed),
         Entry(name: "viewCompact", symbol: viewCompact),
-        Entry(name: "viewRows", symbol: viewRows)
+        Entry(name: "viewRows", symbol: viewRows),
+        Entry(name: "back", symbol: back),
+        Entry(name: "menu", symbol: menu),
+        Entry(name: "surprise", symbol: surprise),
+        Entry(name: "check", symbol: check),
+        Entry(name: "cart", symbol: cart),
+        Entry(name: "edit", symbol: edit),
+        Entry(name: "archive", symbol: archive),
+        Entry(name: "leave", symbol: leave),
+        Entry(name: "gallery", symbol: gallery),
+        Entry(name: "members", symbol: members),
+        Entry(name: "byYou", symbol: byYou)
     ]
 }

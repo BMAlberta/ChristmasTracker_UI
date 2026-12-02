@@ -16,6 +16,13 @@ nonisolated enum ThemeTint {
     static let person = 0.16
     /// Metric color behind a stat cell.
     static let metric = 0.12
+    /// Stronger metric tint behind a strong stat cell: 26% in light, 22% in dark (LST1-5a).
+    static func metricStrong(_ mode: ThemeMode) -> Double {
+        switch mode {
+        case .light: return 0.26
+        case .dark: return 0.22
+        }
+    }
     /// Gold behind a warn tag or cell (gold is only ever a fill behind text-colored words).
     static let warn = 0.30
     /// Cranberry behind an alert tag or cell.

@@ -33,10 +33,11 @@ struct AppIconsTests {
         #expect(AppIcons.viewRows == "list.bullet")
     }
 
-    @Test("The list of all icons has 17 unique entries")
+    @Test("The list of all icons has 28 entries with unique names; two LST1-5a names alias existing symbols")
     func allList() {
-        #expect(AppIcons.all.count == 17)
-        #expect(Set(AppIcons.all.map(\.symbol)).count == 17)
+        #expect(AppIcons.all.count == 28)
+        #expect(Set(AppIcons.all.map(\.name)).count == 28)
+        #expect(Set(AppIcons.all.map(\.symbol)).count == 26)
     }
 
     @Test("Every symbol resolves with UIImage(systemName:)", arguments: AppIcons.all)

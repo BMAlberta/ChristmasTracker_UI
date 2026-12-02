@@ -125,7 +125,7 @@ struct ToneColorTests {
             }
         }
         for line in rows { print("CONTRASTDSH1|\(line)") }
-        #expect(rows.count == 2 * (8 + 6 + 4 + 3))
+        #expect(rows.count == 2 * (8 + 6 + 4 + 5))
     }
 
     private func row(_ name: String, _ mode: String, _ fg: ThemeRGB, _ bg: ThemeRGB) -> String {
