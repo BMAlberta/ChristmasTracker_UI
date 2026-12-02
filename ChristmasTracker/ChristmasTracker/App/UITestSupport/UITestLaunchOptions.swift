@@ -40,6 +40,8 @@ nonisolated struct UITestLaunchOptions: Equatable, Sendable {
     var baseURL: URL?
     /// -uiTestNow override: the fixed "now" of the app clock. nil when absent, rejected, or in production.
     var nowOverride: Date?
+    /// -uiTestComponentGallery (LST1-5d): show the list detail component gallery instead of the app. Never in production.
+    var showsComponentGallery = false
 
     static let none = UITestLaunchOptions(
         animationsDisabled: false, reduceMotion: false, dynamicTypeSize: nil,
@@ -74,6 +76,7 @@ nonisolated struct UITestLaunchOptions: Equatable, Sendable {
             options.reduceMotion = true
         }
         if arguments.contains("-uiTestResetState") { options.resetState = true }
+        if arguments.contains("-uiTestComponentGallery") { options.showsComponentGallery = true }
         options.dynamicTypeSize = value(after: "-uiTestDynamicType") { DynamicTypeSizeOption(rawValue: $0) }
         options.appearance = value(after: "-uiTestAppearance") { AppearanceOption(rawValue: $0) }
         if let fixture = value(after: "-mockFixture", accept: { MockFixture(rawValue: $0) }) {

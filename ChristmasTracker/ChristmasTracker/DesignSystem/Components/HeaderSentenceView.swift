@@ -19,6 +19,14 @@ nonisolated enum HeaderSentenceLabel {
     }
 }
 
+nonisolated enum HeaderSentenceLayout {
+    /// At accessibility sizes the icon stacks above the words so a long word keeps the full width and is
+    /// never broken mid-word (design language 5.12, spec 10). Below them the icon sits beside the words.
+    static func stacksIcon(dynamicTypeSize: DynamicTypeSize) -> Bool {
+        dynamicTypeSize.isAccessibilitySize
+    }
+}
+
 struct HeaderSentenceView: View {
     /// Plain words (ordinary spaces), for VoiceOver.
     let headline: String
@@ -30,29 +38,51 @@ struct HeaderSentenceView: View {
     let chip: TagState?
     let identifier: String
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .top, spacing: AppSpacing.md) {
-            Image(systemName: iconName)
-                .appText(.headline)
-                .foregroundStyle(HeaderGradientSpec.textColor)
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                Text(displayHeadline)
-                    .appText(.headline)
-                    .foregroundStyle(HeaderGradientSpec.textColor)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(displaySupporting)
-                    .appText(.sentence)
-                    .foregroundStyle(HeaderGradientSpec.textColor)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let chip {
-                    Tag(state: chip)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        layout
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(HeaderSentenceLabel.make(headline: headline, supporting: supporting, chipText: chip?.text))
         .accessibilityIdentifier(identifier)
+    }
+
+    @ViewBuilder
+    private var layout: some View {
+        if HeaderSentenceLayout.stacksIcon(dynamicTypeSize: dynamicTypeSize) {
+            VStack(alignment: .leading, spacing: AppSpacing.md) {
+                iconView
+                words
+            }
+        } else {
+            HStack(alignment: .top, spacing: AppSpacing.md) {
+                iconView
+                words
+            }
+        }
+    }
+
+    private var iconView: some View {
+        Image(systemName: iconName)
+            .appText(.headline)
+            .foregroundStyle(HeaderGradientSpec.textColor)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text(displayHeadline)
+                .appText(.headline)
+                .foregroundStyle(HeaderGradientSpec.textColor)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(displaySupporting)
+                .appText(.sentence)
+                .foregroundStyle(HeaderGradientSpec.textColor)
+                .fixedSize(horizontal: false, vertical: true)
+            if let chip {
+                Tag(state: chip)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

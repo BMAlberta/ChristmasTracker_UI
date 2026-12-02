@@ -151,13 +151,24 @@ scripts/ui-test.sh Screenshots
 ```
 
 `Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
-stat cells, archived, E2E personas). `Screenshots.xctestplan` runs two classes, `DashboardScreenshotPackUITests` and
-`FullErrorScreenshotPackUITests`, the screenshot packs for design review (they assert no pixels, and `Full` skips
-both; `Dashboard` does not include the second). It attaches 43 named images: 37 from the dashboard pack
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs three classes, `DashboardScreenshotPackUITests`,
+`FullErrorScreenshotPackUITests` and `ListDetailComponentsScreenshotPackUITests`, the screenshot packs for design
+review (they assert no pixels, and `Full` skips all three; `Dashboard` does not include the last two). It attaches 43
+named images from the first two packs: 37 from the dashboard pack
 (`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`) and 6 from the full-error pack
-(`fullError-<dashboard|children>-<light|dark|accessibility5>`). Export them from the xcresult bundle path the
-script prints, into an empty folder outside the repo, and do not commit them:
-`xcrun xcresulttool export attachments --path <bundle> --output-path <empty folder>`.
+(`fullError-<dashboard|children>-<light|dark|accessibility5>`); plus the component gallery shots (below). Export them
+from the xcresult bundle path the script prints, into a NEW EMPTY folder outside the repo (never reuse one), and do
+not commit them: `xcrun xcresulttool export attachments --path <bundle> --output-path <new empty folder>`.
+
+`ListDetailComponentsScreenshotPackUITests` (LST1-5d) shows the list detail components (stat cells, tags, header
+sentences, pills, priority, group headers, view switches, skeleton, gallery grid, toast) in a UI-test-only gallery,
+`ListDetailComponentGallery`, reached with the launch argument `-uiTestComponentGallery` (ignored in production, like
+the other launch flags). It launches without a fixture or sign-in, scrolls the one screen until the marker
+`gallery.end` is on screen, and attaches a shot at the top and after each swipe, in four modes: light, dark,
+accessibility5 and accessibility5 dark. The toast shows only while the last section is on screen (so it never covers
+another component); the pack ends with one extra shot named `...-<nn>-toast`. Names:
+`listDetailGallery-<light|dark|accessibility5|accessibility5-dark>-<nn>`.
+Identifiers: `gallery.root`, `gallery.end`, `gallery.section.<title>`.
 
 Plans are `ChristmasTracker/Smoke.xctestplan` (SignInSmokeUITests only), `E2E.xctestplan`, `Full.xctestplan` (all UI
 tests: the smoke test and the reset test; the Xcode template tests were deleted) and

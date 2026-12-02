@@ -520,6 +520,9 @@ struct ChristmasTrackerApp: App {
             Group {
                 if let configurationError = ConfigurationErrorState.state(for: bootstrapState) {
                     ConfigurationErrorView(state: configurationError)
+                } else if uiTestOptions.showsComponentGallery {
+                    // LST1-5d: UI-test only; `.none` (false) in production.
+                    ListDetailComponentGallery()
                 } else {
                     appContent
                 }
