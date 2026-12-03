@@ -80,8 +80,11 @@ if [ "$QUICK" -eq 0 ]; then
 
   echo "=== verify: simulator lock script tests ==="
   step "simulator lock script tests" scripts/test-sim-lock.sh || { echo "=== verify: SIM LOCK SCRIPT TESTS FAILED ==="; FAIL=1; }
+
+  echo "=== verify: ui-test script tests ==="
+  step "ui-test script tests" scripts/test-ui-test.sh || { echo "=== verify: UI-TEST SCRIPT TESTS FAILED ==="; FAIL=1; }
 else
-  echo "=== verify: release, destination and simulator lock script tests SKIPPED (--quick) ==="
+  echo "=== verify: release, destination, simulator lock and ui-test script tests SKIPPED (--quick) ==="
 fi
 
 echo "=== verify: prohibited frameworks in changed lines ==="
