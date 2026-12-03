@@ -1,15 +1,24 @@
 #!/bin/bash
 # Run a UI test plan, optionally several times in a row (the flake check).
 #
-#   scripts/ui-test.sh <plan> [--repeat N]
+#   scripts/ui-test.sh <plan> [--repeat N] [--only <Class>[/<test>]]... [--workers N]
 #
-# <plan> is a test plan in the scheme: Smoke (SignInSmokeUITests only), Full (all UI tests) or E2E
+# <plan> is a test plan in the scheme: Smoke (SignInSmokeUITests only), Dashboard, Full (all UI tests) or E2E
 # (the real-API tests against the local E2E instance; see Docs/process/ui-test-conventions.md).
 # E2E: needs GET ${E2E_BASE_URL:-http://localhost:3011}/livez to answer (else exit 3, no build).
 # E2E_BASE_URL and E2E_REGISTRATION_CODE are passed to the tests when set; neither is ever printed.
 # E2E exits 3 when every test was skipped.
 # --repeat N runs the plan N consecutive times, reports any run that differs from the first,
 # and exits non-zero if any run fails. Override the destination with DEST="...".
+# --only <Class>[/<test>] (repeatable) narrows the run to those classes/tests of ChristmasTrackerUITests
+#   (-only-testing). A selection that matches no test fails (exit 1, "no tests matched"); a malformed or
+#   valueless --only is a usage error (exit 2). Re-run one failing test with --only, not the whole plan.
+# --workers N (or CT_UI_WORKERS=N; the flag wins) runs N parallel simulator clones; the default is
+#   DEFAULT_WORKERS below (see Docs/process/ui-test-timing.md). N must be a positive integer (else exit 2).
+#   E2E always runs 1 worker. One sim lock covers the whole run, clones included.
+# After each run the script prints and records the 10 slowest tests, totals by class, and overhead
+#   (wall minus the sum of test durations; with workers > 1 the sum can exceed wall).
+# CT_UI_TEST_DRY_RUN=1 prints the resolved options and exits 0 before any lock, simulator or build.
 # The unit tests are not run here (scripts/test.sh); UI timing is kept apart from unit timing.
 #
 # Prints a one-screen summary and writes a commit-stamped result file under
@@ -17,26 +26,47 @@
 cd "$(dirname "$0")/.." || exit 1
 source "scripts/lib/destination.sh"
 source "scripts/lib/sim-lock.sh"
+source "scripts/lib/ui-test-lib.sh"
 
+DEFAULT_WORKERS=1
+USAGE="usage: scripts/ui-test.sh <plan> [--repeat N] [--only <Class>[/<test>]]... [--workers N]"
 PLAN=""
 REPEAT=1
+ONLY=()
+WORKERS_FLAG=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --repeat)
       REPEAT="${2:-}"
       if ! [[ "$REPEAT" =~ ^[1-9][0-9]*$ ]]; then
-        echo "usage: scripts/ui-test.sh <plan> [--repeat N]   (N must be a positive integer)" >&2
+        echo "$USAGE   (N must be a positive integer)" >&2
         exit 2
       fi
       shift 2
       ;;
+    --only)
+      if [ "$#" -lt 2 ] || ! ui_valid_selection "$2"; then
+        echo "$USAGE   (--only needs <Class> or <Class>/<test>, got: ${2:-nothing})" >&2
+        exit 2
+      fi
+      ONLY+=("$2")
+      shift 2
+      ;;
+    --workers)
+      if [ "$#" -lt 2 ] || ! ui_valid_workers "$2"; then
+        echo "$USAGE   (--workers must be a positive integer, got: ${2:-nothing})" >&2
+        exit 2
+      fi
+      WORKERS_FLAG="$2"
+      shift 2
+      ;;
     -*)
-      echo "usage: scripts/ui-test.sh <plan> [--repeat N]" >&2
+      echo "$USAGE" >&2
       exit 2
       ;;
     *)
       if [ -n "$PLAN" ]; then
-        echo "usage: scripts/ui-test.sh <plan> [--repeat N]   (one plan only)" >&2
+        echo "$USAGE   (one plan only)" >&2
         exit 2
       fi
       PLAN="$1"
@@ -45,8 +75,33 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 if [ -z "$PLAN" ]; then
-  echo "usage: scripts/ui-test.sh <plan> [--repeat N]   (plans: Smoke, Full, E2E)" >&2
+  echo "$USAGE   (plans: Smoke, Dashboard, Full, E2E)" >&2
   exit 2
+fi
+
+# Workers: flag wins over CT_UI_WORKERS over the default.
+WORKERS="${WORKERS_FLAG:-${CT_UI_WORKERS:-$DEFAULT_WORKERS}}"
+if ! ui_valid_workers "$WORKERS"; then
+  echo "$USAGE   (CT_UI_WORKERS must be a positive integer, got: $WORKERS)" >&2
+  exit 2
+fi
+if [ "$PLAN" = "E2E" ] && [ "$WORKERS" -gt 1 ]; then
+  echo "note: E2E runs against one shared backend instance; forcing 1 worker (requested $WORKERS)"
+  WORKERS=1
+fi
+if [ "${#ONLY[@]}" -gt 0 ]; then ONLY_TEXT="${ONLY[*]}"; else ONLY_TEXT="(all)"; fi
+
+PARALLEL_ARGS=(-parallel-testing-enabled NO)
+if [ "$WORKERS" -gt 1 ]; then
+  PARALLEL_ARGS=(-parallel-testing-enabled YES -parallel-testing-worker-count "$WORKERS")
+fi
+ONLY_ARGS=()
+for sel in "${ONLY[@]}"; do ONLY_ARGS+=("-only-testing:ChristmasTrackerUITests/$sel"); done
+
+if [ -n "${CT_UI_TEST_DRY_RUN:-}" ]; then
+  echo "dry-run: plan=$PLAN repeat=$REPEAT workers=$WORKERS only=$ONLY_TEXT"
+  echo "dry-run: args: ${PARALLEL_ARGS[*]} ${ONLY_ARGS[*]}"
+  exit 0
 fi
 
 E2E_URL=""
@@ -89,6 +144,8 @@ RESULT_FILE="$RESULTS_DIR/${COMMIT:0:10}-${PLAN}-${STAMP}.txt"
   echo "dirty: $DIRTY"
   echo "plan: $PLAN"
   echo "repeat: $REPEAT"
+  echo "workers: $WORKERS"
+  echo "only: $ONLY_TEXT"
   echo "destination: $DEST"
   echo "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   if [ "$PLAN" = "E2E" ]; then
@@ -117,7 +174,8 @@ for i in $(seq 1 "$REPEAT"); do
     -destination "$DEST" \
     -derivedDataPath "/tmp/ct-derived" \
     -resultBundlePath "$RESULT" \
-    -parallel-testing-enabled NO \
+    "${PARALLEL_ARGS[@]}" \
+    ${ONLY_ARGS[@]+"${ONLY_ARGS[@]}"} \
     -skipPackagePluginValidation > "$LOG" 2>&1
   STATUS=$?
   SECONDS_TAKEN=$(( $(date +%s) - RUN_START ))
@@ -141,7 +199,11 @@ for i in $(seq 1 "$REPEAT"); do
     if [ ! -d "$RESULT" ]; then
       FAILURES="no result bundle (tests did not start); see $LOG"
     elif [ $((PASSED + FAILED)) -eq 0 ]; then
-      FAILURES="no tests ran; see $LOG"
+      if [ "${#ONLY[@]}" -gt 0 ]; then
+        FAILURES="no tests matched selection ($ONLY_TEXT) or none ran; see $LOG"
+      else
+        FAILURES="no tests ran; see $LOG"
+      fi
     fi
     [ -z "$FIRST_FAILURES" ] && FIRST_FAILURES="$FAILURES"
   fi
@@ -158,6 +220,18 @@ for i in $(seq 1 "$REPEAT"); do
   if [ -n "$FAILURES" ]; then
     echo "$FAILURES" | sed 's/^/    first failures: /' >> "$RESULT_FILE"
   fi
+  if [ -d "$RESULT" ]; then
+    TESTS_JSON="/tmp/ct-ui-tests-$i.json"
+    if xcrun xcresulttool get test-results tests --path "$RESULT" > "$TESTS_JSON" 2>/dev/null && [ -s "$TESTS_JSON" ]; then
+      TIMING="$(ui_timing_report "$TESTS_JSON" "$SECONDS_TAKEN" "$WORKERS" 2>/dev/null)"
+      if [ -n "$TIMING" ]; then
+        echo "$TIMING" | sed "s/^/  /"
+        echo "$TIMING" | sed "s/^/    timing: /" >> "$RESULT_FILE"
+      fi
+    else
+      echo "  (timing unavailable: could not read test results from the bundle)"
+    fi
+  fi
 done
 
 TOTAL=$(( $(date +%s) - TOTAL_START ))
@@ -167,7 +241,7 @@ TOTAL=$(( $(date +%s) - TOTAL_START ))
   if [ "$ANY_FAILED" -ne 0 ]; then echo "overall: fail"; elif [ "$ALL_SKIPPED" -eq 1 ]; then echo "overall: skipped"; else echo "overall: pass"; fi
 } >> "$RESULT_FILE"
 
-echo "--- ui test plan $PLAN: $REPEAT run(s), ${TOTAL}s wall ---"
+echo "--- ui test plan $PLAN: $REPEAT run(s), ${TOTAL}s wall, workers $WORKERS, only $ONLY_TEXT ---"
 if [ -n "$DIFFERING" ]; then echo "--- runs that differ from run 1:$DIFFERING ---"; fi
 if [ -n "$FIRST_FAILURES" ]; then
   echo "--- first failures ---"
