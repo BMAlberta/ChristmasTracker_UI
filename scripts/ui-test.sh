@@ -28,7 +28,7 @@ source "scripts/lib/destination.sh"
 source "scripts/lib/sim-lock.sh"
 source "scripts/lib/ui-test-lib.sh"
 
-DEFAULT_WORKERS=1
+DEFAULT_WORKERS=3   # measured sweet spot, see Docs/process/ui-test-timing.md; CT_UI_WORKERS or --workers 1 gives the old serial run
 USAGE="usage: scripts/ui-test.sh <plan> [--repeat N] [--only <Class>[/<test>]]... [--workers N]"
 PLAN=""
 REPEAT=1

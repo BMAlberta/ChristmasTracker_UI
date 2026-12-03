@@ -55,9 +55,9 @@ expect_usage_error "unknown flag exits 2" Smoke --nope
 expect_usage_error "missing plan exits 2" --only ClassA
 
 # --- S3: --workers ---
-test_start "default is serial: -parallel-testing-enabled NO"
+test_start "default worker count is DEFAULT_WORKERS from the script"
 run_ui Dashboard
-if [ "$RC" -eq 0 ] && echo "$OUT" | grep -q "workers=$(grep -m1 '^DEFAULT_WORKERS=' "$UI" | cut -d= -f2)"; then test_pass; else test_fail "rc=$RC out=$OUT"; fi
+if [ "$RC" -eq 0 ] && echo "$OUT" | grep -q "workers=$(grep -m1 '^DEFAULT_WORKERS=' "$UI" | sed 's/^DEFAULT_WORKERS=\([0-9]*\).*/\1/')"; then test_pass; else test_fail "rc=$RC out=$OUT"; fi
 
 test_start "--workers 1 is today's behaviour"
 run_ui Dashboard --workers 1
