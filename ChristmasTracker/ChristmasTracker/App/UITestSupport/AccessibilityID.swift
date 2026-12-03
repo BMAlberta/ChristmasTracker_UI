@@ -15,4 +15,9 @@ nonisolated enum AccessibilityID {
     static func make(_ base: String, id: String) -> String {
         base + "." + id
     }
+
+    /// `base`, `id` and `suffix` joined by dots: `list.item.<id>.pill`. The suffix is a plain literal.
+    static func make(_ base: String, id: String, suffix: String) -> String {
+        base + "." + id + "." + suffix
+    }
 }

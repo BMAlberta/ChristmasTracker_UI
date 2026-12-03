@@ -151,9 +151,10 @@ scripts/ui-test.sh Screenshots
 ```
 
 `Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
-stat cells, archived, E2E personas). `Screenshots.xctestplan` runs three classes, `DashboardScreenshotPackUITests`,
-`FullErrorScreenshotPackUITests` and `ListDetailComponentsScreenshotPackUITests`, the screenshot packs for design
-review (they assert no pixels, and `Full` skips all three; `Dashboard` does not include the last two). It attaches 43
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs four classes, `DashboardScreenshotPackUITests`,
+`FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests` and `ListDetailBodyScreenshotPackUITests`,
+the screenshot packs for design review (they assert no pixels, and `Full` skips all four; `Dashboard` does not include
+the last three). It attaches 43
 named images from the first two packs: 37 from the dashboard pack
 (`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`) and 6 from the full-error pack
 (`fullError-<dashboard|children>-<light|dark|accessibility5>`); plus the component gallery shots (below). Export them
@@ -169,6 +170,29 @@ accessibility5 and accessibility5 dark. The toast shows only while the last sect
 another component); the pack ends with one extra shot named `...-<nn>-toast`. Names:
 `listDetailGallery-<light|dark|accessibility5|accessibility5-dark>-<nn>`.
 Identifiers: `gallery.root`, `gallery.end`, `gallery.section.<title>`.
+
+`ListDetailBodyScreenshotPackUITests` (LST1-6b) shows the real list detail body (`ListDetailBody`: header, item rows,
+gallery cards, groups, empty card) built from the real content model with fixture data, no network and no sign-in.
+The app's UI-test-only host `ListDetailBodyScenarioHost` is reached with `-uiTestListDetailBody <scenario>` (ignored
+in production, like the other flags; an unknown or missing scenario stops the app at launch like a bad fixture). It
+is checked after the configuration-error branch in `ChristmasTrackerApp`. The item view is local to the host (no
+stored setting). Scenarios: `shopper`, `shopperCompact`, `shopperGallery`, `nearLimit`, `overBudget`, `allBought`,
+`coOwner`, `member`, `recipient`, `viewer`, `blindCoOwner`, `archived`, `emptyCanAdd`, `emptyRecipient`,
+`emptyCannotAdd`, `stress` and `stressGallery` (long words, for the largest text size). One test per scenario; each
+launches the app in four modes (light, dark, accessibility5, accessibility5-dark), takes a shot at the top and after
+each swipe up until two shots in a row are identical (at most 14 swipes). The class is in `Screenshots` and skipped in
+`Full`. Names: `listDetailBody-<scenario>-<light|dark|accessibility5|accessibility5-dark>-<nn>`. Identifiers on the
+host: `listDetail.root` plus the spec 02 section 13 `list.*` identifiers. The host is a test aid for 6b; LST1-6c puts
+the same body behind the real screen.
+
+`ListDetailBodyUITests` (LST1-6b, in `Full`, not pixel based) pins the body's accessibility contract at runtime on the
+same host (page helper `Pages/ListDetailBodyScreen.swift`, identifiers in `UITestIdentifiers.ListBody`): shopper (the
+spent cell's label is the content model's, a row's label carries its state words, Buy buttons exist for open and partly
+bought items only), over budget (`list.sentence` label includes the chip words "Over budget"), recipient and viewer (no
+`.buy` element, no `list.stat.*`, no state word in any row or sentence label, no surprise item, viewer has no
+`list.add`), archived (no `list.add`, no Buy). `list.chip` and `list.item.<id>.pill` are not queryable: the chip tag
+and the pills are drawn but hidden from VoiceOver, because spec 10 makes the sentence and each row one element (see the
+note in spec 02 section 13).
 
 Plans are `ChristmasTracker/Smoke.xctestplan` (SignInSmokeUITests only), `E2E.xctestplan`, `Full.xctestplan` (all UI
 tests: the smoke test and the reset test; the Xcode template tests were deleted) and

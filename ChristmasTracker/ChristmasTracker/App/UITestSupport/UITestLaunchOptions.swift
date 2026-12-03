@@ -10,7 +10,8 @@
 //
 //  Flags: -uiTestAnimationsOff, -uiTestResetState, -uiTestDynamicType <size>,
 //  -uiTestAppearance <light|dark>, -mockFixture <fixture>, -uiTestBaseURL <http(s)://host[:port]>,
-//  -uiTestNow <yyyy-MM-dd | ISO 8601 date-time> (fixes the app clock).
+//  -uiTestNow <yyyy-MM-dd | ISO 8601 date-time> (fixes the app clock), -uiTestComponentGallery,
+//  -uiTestListDetailBody <scenario> (LST1-6b).
 //
 
 import Foundation
@@ -42,6 +43,9 @@ nonisolated struct UITestLaunchOptions: Equatable, Sendable {
     var nowOverride: Date?
     /// -uiTestComponentGallery (LST1-5d): show the list detail component gallery instead of the app. Never in production.
     var showsComponentGallery = false
+    /// -uiTestListDetailBody <scenario> (LST1-6b): show the list detail body of a fixture scenario instead of the app.
+    /// nil when absent, rejected, or in production.
+    var listDetailBodyScenario: ListDetailBodyScenario?
 
     static let none = UITestLaunchOptions(
         animationsDisabled: false, reduceMotion: false, dynamicTypeSize: nil,
@@ -77,6 +81,7 @@ nonisolated struct UITestLaunchOptions: Equatable, Sendable {
         }
         if arguments.contains("-uiTestResetState") { options.resetState = true }
         if arguments.contains("-uiTestComponentGallery") { options.showsComponentGallery = true }
+        options.listDetailBodyScenario = value(after: "-uiTestListDetailBody") { ListDetailBodyScenario(rawValue: $0) }
         options.dynamicTypeSize = value(after: "-uiTestDynamicType") { DynamicTypeSizeOption(rawValue: $0) }
         options.appearance = value(after: "-uiTestAppearance") { AppearanceOption(rawValue: $0) }
         if let fixture = value(after: "-mockFixture", accept: { MockFixture(rawValue: $0) }) {

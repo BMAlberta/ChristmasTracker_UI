@@ -56,4 +56,12 @@ enum AppSize {
     static let priorityBarShort: CGFloat = 8
     static let priorityBarMedium: CGFloat = 12
     static let priorityBarTall: CGFloat = 16
+    /// Item thumbnail tile of a Detailed row at the default size (LST1-6b). Compact rows use `avatarSmall`.
+    static let itemThumbnail: CGFloat = 48
+    /// Gap between the priority glyph and its word at the default size; scales with the text so the two never touch.
+    static let priorityLabelGap: CGFloat = 6
+    /// Gap between a group header's icon tile and its label at the default size; scales with the text.
+    static let groupHeaderGap: CGFloat = 8
+    /// Height of the image tile of a gallery card at the default size (LST1-6b).
+    static let galleryImageHeight: CGFloat = 96
 }

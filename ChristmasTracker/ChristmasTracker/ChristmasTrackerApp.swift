@@ -523,6 +523,9 @@ struct ChristmasTrackerApp: App {
                 } else if uiTestOptions.showsComponentGallery {
                     // LST1-5d: UI-test only; `.none` (false) in production.
                     ListDetailComponentGallery()
+                } else if let scenario = uiTestOptions.listDetailBodyScenario {
+                    // LST1-6b: UI-test only; nil in production.
+                    ListDetailBodyScenarioHost(scenario: scenario)
                 } else {
                     appContent
                 }

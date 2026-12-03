@@ -35,13 +35,16 @@ struct PriorityBars: View {
 struct PriorityLabel: View {
     let state: PriorityBarsState
 
+    @ScaledMetric(relativeTo: .caption) private var gap = AppSize.priorityLabelGap
+
     var body: some View {
-        HStack(spacing: AppSpacing.xs) {
+        HStack(spacing: gap) {
             PriorityBars(state: state, isDecorative: true)
             Text(state.word)
                 .appText(.secondary)
                 .foregroundStyle(PriorityBarsState.wordPair.color)
-                .fixedSize(horizontal: false, vertical: true)
+                // A one-word priority is never broken inside the word ('Hig / h'); the row stacks instead.
+                .fixedSize(horizontal: true, vertical: true)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.accessibilityLabel)

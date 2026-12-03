@@ -13,7 +13,17 @@ import Foundation
 /// Main actor by the project default: it reads the main actor spacing tokens.
 struct PriorityBarsState: Equatable, Sendable {
     let priority: ListItemPriority
-    let hue: PersonHue
+    /// A person hue, or brand green for the recipient's own list (the avatar is brand green there too).
+    let style: AvatarTileStyle
+
+    init(priority: ListItemPriority, hue: PersonHue) {
+        self.init(priority: priority, style: .person(hue))
+    }
+
+    init(priority: ListItemPriority, style: AvatarTileStyle) {
+        self.priority = priority
+        self.style = style
+    }
 
     /// Bar heights at the default size, shortest first (the glyph rises left to right).
     static let barHeights: [CGFloat] = [AppSize.priorityBarShort, AppSize.priorityBarMedium, AppSize.priorityBarTall]
@@ -43,6 +53,6 @@ struct PriorityBarsState: Equatable, Sendable {
 
     var word: String { priority.word }
     var accessibilityLabel: String { "\(priority.word) priority" }
-    var filledPair: ThemeColorPair { hue.pair }
-    var emptyPair: ThemeColorPair { hue.tintPair }
+    var filledPair: ThemeColorPair { style.initialPair }
+    var emptyPair: ThemeColorPair { style.tintPair }
 }

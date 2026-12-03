@@ -104,4 +104,17 @@ enum UITestIdentifiers {
         /// Must NOT exist for a viewer.
         static let purchaseCount = "listDetail.purchaseCount"
     }
+
+    /// LST1-6b: the list detail body (spec 02 section 13), shown by the scenario host.
+    enum ListBody {
+        static let sentence = "list.sentence"
+        static let statBought = "list.stat.bought"
+        static let statByYou = "list.stat.byYou"
+        static let statSpent = "list.stat.spent"
+        static let add = "list.add"
+        static let itemPrefix = "list.item"
+        static let buySuffix = ".buy"
+        static func item(id: String) -> String { itemPrefix + "." + id }
+        static func buy(id: String) -> String { item(id: id) + buySuffix }
+    }
 }

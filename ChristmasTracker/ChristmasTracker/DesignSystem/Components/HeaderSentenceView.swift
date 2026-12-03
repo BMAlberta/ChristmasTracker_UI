@@ -37,13 +37,18 @@ struct HeaderSentenceView: View {
     let iconName: String
     let chip: TagState?
     let identifier: String
+    /// The chip words when the caller draws the chip itself (the list detail draws it above the sentence): they
+    /// are read as part of this one element. Nil when `chip` is given or there is no chip.
+    var spokenChipText: String?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         layout
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(HeaderSentenceLabel.make(headline: headline, supporting: supporting, chipText: chip?.text))
+        .accessibilityLabel(HeaderSentenceLabel.make(
+            headline: headline, supporting: supporting, chipText: chip?.text ?? spokenChipText
+        ))
         .accessibilityIdentifier(identifier)
     }
 

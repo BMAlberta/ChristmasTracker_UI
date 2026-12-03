@@ -74,6 +74,8 @@ About this list only. First matching rule wins:
 | 9 | Current-year list, spend is 90% or more of the limit | warn, "Near limit" | You've used N% of NAME's budget | $X left. |
 | 10 | Otherwise | none | N items still open (singular: "1 item still open") | Highest priority: ITEM NAME |
 
+**Rule 0, blind co-owner (not in the prototype; approved by Brian 2026-12-01, decision D3):** the viewer is not the recipient, cannot see gift activity, can create items or edit the list, and the list is not empty. No tone, no chip. Headline "Add items to NAME's list", supporting line "Manage this list." An empty list for this viewer uses rule 4 or 5.
+
 The sentence in rule 10 names the top-priority open item, so it never repeats the cells. Tone is never colour alone: the chip carries an icon and words. **Year rule (consistent with the Dashboard):** limits, Over budget and Near limit apply to current-year lists only; an older-year list shows no limit state and its spend cell shows the amount without a limit.
 
 ### 4.4 Stat cells
@@ -230,6 +232,8 @@ Component snapshots (shared parts used here): item row (Detailed, Compact), gall
 ## 13. Identifiers (for tests)
 
 `list.header`, `list.back`, `list.menu`, `list.add`, `list.title`, `list.meta`, `list.chip`, `list.sentence`, `list.stat.bought`, `list.stat.byYou`, `list.stat.spent`, `list.banner.stale`, `list.banner.retry`, `list.itemView.detailed`, `list.itemView.compact`, `list.itemView.gallery`, `list.group.open`, `list.group.bought`, `list.group.surprises`, `list.group.items`, `list.item.<itemId>`, `list.item.<itemId>.pill`, `list.item.<itemId>.buy`, `list.empty`, `list.empty.add`, `menu.edit`, `menu.members`, `menu.purchases`, `menu.archive`, `menu.leave`, `members.row.<personId>`, `members.remove`, `members.add`, `buy.sheet`, `buy.quantity`, `buy.cost`, `buy.more`, `buy.submit`, `buy.cancel`, `buy.warn.confirm`, `buy.warn.change`.
+
+**Not queryable (LST1-6b, spec 10 wins):** `list.chip` and `list.item.<itemId>.pill` are not accessibility elements. Section 10 makes the header sentence one element (its label includes the tone chip words) and each item row one element (its label includes the state words), so the chip tag and the pills are drawn but hidden from VoiceOver. Tests assert the chip words in the `list.sentence` label and the state words in the `list.item.<itemId>` label.
 
 ## 14. Icons (SF Symbols, to verify in the SF Symbols app)
 

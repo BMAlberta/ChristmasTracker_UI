@@ -14,6 +14,7 @@ struct ListGroupHeader<Accessory: View>: View {
     private let accessory: Accessory
 
     @ScaledMetric(relativeTo: .caption) private var tileSize = AppSize.groupTile
+    @ScaledMetric(relativeTo: .caption) private var tileGap = AppSize.groupHeaderGap
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(state: ListGroupHeaderState, @ViewBuilder accessory: () -> Accessory) {
@@ -44,7 +45,7 @@ struct ListGroupHeader<Accessory: View>: View {
     }
 
     private var heading: some View {
-        HStack(alignment: .top, spacing: AppSpacing.sm) {
+        HStack(alignment: .top, spacing: tileGap) {
             Image(systemName: state.iconName)
                 .appText(.pillTag)
                 .foregroundStyle(state.tint.iconPair.color)
