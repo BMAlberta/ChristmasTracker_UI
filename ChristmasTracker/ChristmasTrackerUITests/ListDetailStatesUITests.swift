@@ -109,7 +109,6 @@ final class ListDetailStatesUITests: ListDetailUITestCase {
 
     // MARK: LST-9 archived
 
-    /// KNOWN FLAKY (backlog B-5, the Save Password family): see `ListDetailSheetsUITests`.
     @MainActor
     func testLST9_archived_chipNoPlusNoBuyNoLimitStateNoRestore() throws {
         let home = launchDashboard(fixture: "dashArchivedOnly")

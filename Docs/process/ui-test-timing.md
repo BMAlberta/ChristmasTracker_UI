@@ -100,3 +100,27 @@ Not changed.
 - Serial Full plan (not required to choose the count).
 - Per-worker logs (the class-distribution finding is from the single-class timing instead).
 - Workers 2, 5, 6 (outside the requested set).
+
+## Sign-in time, form versus signed-in launch (UIT-SP-3, 2026-12-04)
+
+Measured on one fresh simulator clone (`scripts/ui-test.sh Full --only <throwaway test> --workers 2`, a throwaway test that was
+not committed). "Pass" order: signed-in, form, signed-in, form, so passes 1 and 2 are cold and 3 and 4 warm.
+
+| Path | Cold | Warm |
+|---|---|---|
+| Real form: launch, type email and password, tap Sign In, dashboard shown AND the "Save Password?" sheet dismissed | 15.99 s | 11.05 s |
+| `-uiTestSignedIn`: launch to dashboard shown (no form, no sheet) | 6.17 s | 5.38 s |
+| Saved per sign-in | about 9.8 s | about 5.7 s |
+
+Why the form is slower: both paths pay the launch (launch to the form being visible was 4.95 s cold and 5.24 s warm, about what the
+signed-in launch takes to reach the dashboard); the form path then adds typing the two fields, the tap, the sheet arriving
+4.6 s (cold) or 2.7 s (warm) after the tap, and the tap and wait to dismiss it (about 11 s cold and 6 s warm in total). The OLD helper also paid an
+unconditional 3 s wait on every sign-in and, on a cold clone, still missed the sheet. Nearly every test in `Full` signs in
+through `launchDashboard`, so each of those tests now saves about 5.7 s warm. Fresh-clone single-test runs after the fix:
+`testLST10_emptyCanAdd_cardAndAddTheFirstItem` 14.7 to 20.6 s per run (it was 30 s or more and failing on the clone's first
+run), `testBuyOpensRecordPurchaseForThatItem` 13.8 to 16.4 s, `ItemStatusIdentifierUITests` 13.0 to 15.2 s,
+`testDSH12_scrollPositionIsKeptWhenTheDensityChanges` 19.1 to 23.4 s.
+
+Whole `Full` plan after the fix (one run, 3 workers, `49f16ec`): 887 s wall, 140 tests, sum of test durations 2198 s. It is not
+directly comparable to the 2026-12-02 figure (430 s, a smaller plan before the LST1 classes were added), so no whole-plan
+speed-up is claimed here.
