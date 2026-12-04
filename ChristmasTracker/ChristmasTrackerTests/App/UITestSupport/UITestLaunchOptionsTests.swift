@@ -405,6 +405,64 @@ struct UITestLaunchOptionsTests {
         #expect(options.effectiveBaseURL(configured: configured).absoluteString == "http://localhost:3011")
     }
 
+    // MARK: Signed-in launch flag (-uiTestSignedIn)
+
+    @Test("signedIn is false in none and when the flag is absent")
+    func signedInAbsent() {
+        #expect(UITestLaunchOptions.none.signedIn == false)
+        #expect(parse([]).signedIn == false)
+        #expect(parse(Self.combined).signedIn == false)
+    }
+
+    @Test("-uiTestSignedIn alone sets signedIn, is valid and rejects nothing")
+    func signedInAlone() {
+        let options = parse(["-uiTestSignedIn"])
+        #expect(options.signedIn)
+        #expect(options.rejectedArguments.isEmpty)
+        #expect(options.isValid)
+        #expect(options.animationsDisabled == false)
+        #expect(options.resetState == false)
+        #expect(options.fixture == .standard)
+    }
+
+    @Test("-uiTestSignedIn with other flags sets signedIn and leaves the others unchanged")
+    func signedInWithOthers() {
+        let options = parse(Self.combined + ["-uiTestSignedIn"])
+        var expected = parse(Self.combined)
+        expected.signedIn = true
+        #expect(options.signedIn)
+        #expect(options == expected)
+        #expect(options.animationsDisabled)
+        #expect(options.reduceMotion)
+        #expect(options.dynamicTypeSize == .accessibility3)
+        #expect(options.appearance == .dark)
+        #expect(options.fixture == .budgetNearLimit)
+        #expect(options.resetState)
+        #expect(options.rejectedArguments.isEmpty)
+        #expect(options.isValid)
+    }
+
+    @Test("production ignores -uiTestSignedIn")
+    func signedInProductionIgnored() {
+        let options = parse(["-uiTestSignedIn"], production: true)
+        #expect(options == .none)
+        #expect(options.signedIn == false)
+        #expect(parse(Self.combined + ["-uiTestSignedIn"], production: true) == .none)
+    }
+
+    @Test("-uiTestSignedIn is not consumed as the value of a preceding value flag")
+    func signedInNotSwallowed() {
+        let withDate = parse(["-uiTestNow", "2031-11-15", "-uiTestSignedIn"])
+        #expect(withDate.signedIn)
+        #expect(withDate.nowOverride != nil)
+        #expect(withDate.rejectedArguments.isEmpty)
+
+        let missing = parse(["-uiTestAppearance", "-uiTestSignedIn"])
+        #expect(missing.signedIn)
+        #expect(missing.appearance == nil)
+        #expect(missing.rejectedArguments == ["-uiTestAppearance=<missing>"])
+    }
+
     @Test("effectiveBaseURL returns the configured URL without an override or after a rejection")
     func effectiveBaseURLConfigured() throws {
         let configured = try #require(URL(string: "https://api.example.com"))

@@ -61,7 +61,7 @@ final class DashboardScreenshotPackUITests: DashboardUITestCase {
         seed.app.terminate()
         let app = UITestLaunch.launchApp(
             fixture: fixture, dynamicType: variant.dynamicType, appearance: variant.appearance,
-            now: Self.pinnedNow, resetState: false
+            now: Self.pinnedNow, resetState: false, signedIn: true
         )
         return signInAndWait(app: app)
     }

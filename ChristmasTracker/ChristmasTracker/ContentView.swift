@@ -16,6 +16,8 @@ struct ContentView: View {
         Group {
             if authService.isAuthenticated {
                 TabBarView()
+            } else if UITestLaunchOptions.current().signedIn {
+                UITestSigningInView()
             } else {
                 LoginView()
             }
