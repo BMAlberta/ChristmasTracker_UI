@@ -19,7 +19,7 @@ struct StatCell: View {
                 .foregroundStyle(Color.textPrimaryColor)
             Text(state.value)
                 .appText(.amount)
-                .foregroundStyle(state.tone.numberPair(metric: state.metric).color)
+                .foregroundStyle(state.numberPair.color)
                 // The number is never split over two lines ("$1,160.0" / "0"): it keeps its full width, and the
                 // cell is as wide as the number needs (the header picks a layout in which the cells fit).
                 .fixedSize(horizontal: true, vertical: false)
@@ -40,7 +40,7 @@ struct StatCell: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppSpacing.md)
         .background(
-            state.tone.fillPair(metric: state.metric).color,
+            state.fillPair.color,
             in: RoundedRectangle(cornerRadius: AppRadius.cell, style: .continuous)
         )
         .accessibilityElement(children: .ignore)
@@ -66,6 +66,32 @@ struct StatCell: View {
     .padding(AppSpacing.lg)
     .background(Color.backgroundPrimaryColor)
     .preferredColorScheme(.dark)
+}
+
+#Preview("Stat cells, strong, light and dark") {
+    VStack(spacing: AppSpacing.sm) {
+        HStack(spacing: AppSpacing.sm) {
+            StatCell(state: StatCellState(label: "Bought", value: "5", subLine: "of 8", metric: .bought, tone: .normal, strength: .strong))
+            StatCell(state: StatCellState(label: "Spent", value: "$255.49", subLine: "this list", metric: .spent, tone: .normal, strength: .strong))
+        }
+        HStack(spacing: AppSpacing.sm) {
+            StatCell(state: StatCellState(label: "Bought", value: "5", subLine: "of 8", metric: .bought, tone: .normal, strength: .strong))
+            StatCell(state: StatCellState(label: "Spent", value: "$255.49", subLine: "this list", metric: .spent, tone: .normal, strength: .strong))
+        }
+        .preferredColorScheme(.dark)
+    }
+    .padding(AppSpacing.lg)
+    .background(Color.backgroundPrimaryColor)
+}
+
+#Preview("Stat cells, strong, largest text") {
+    VStack(spacing: AppSpacing.sm) {
+        StatCell(state: StatCellState(label: "Bought", value: "5", subLine: "of 8", metric: .bought, tone: .normal, strength: .strong))
+        StatCell(state: StatCellState(label: "Spent", value: "$255.49", subLine: "this list", metric: .spent, tone: .normal, strength: .strong))
+    }
+    .padding(AppSpacing.lg)
+    .background(Color.backgroundPrimaryColor)
+    .dynamicTypeSize(.accessibility5)
 }
 
 #Preview("Stat cells, largest text") {

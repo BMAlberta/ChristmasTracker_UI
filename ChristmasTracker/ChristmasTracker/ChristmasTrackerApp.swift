@@ -113,24 +113,28 @@ struct AppDependencies: Sendable {
         // One list mock is shared, so members and children act on the lists the app shows.
         let lists = fixture.makeListRepository(currentYear: currentYear)
         // The recorder and the manager share one store, seeded with the mock user's own purchases
-        // so their summary rows can be opened. The mock never moves item counts or statuses.
+        // so their summary rows can be opened. A recorded purchase moves the mock item (LST1-8); budgets stay put.
         let purchaseStore = MockPurchaseStore(
             seed: MockPurchaseStore.seedPurchases(from: MockItemSeed.items, for: MockItemRepository.defaultUser)
         )
         // The stats and budget mocks share one store seeded with the current year, so a budget
         // created through one shows in the other. The mock never moves purchase or item data.
         let budgetStore = MockBudgetStore(currentYear: currentYear, seed: fixture.budgetSeed)
+        // LST1-8: a recorded mock purchase moves the mock item (counts, status, the caller's own count).
+        let items = fixture.makeItemRepository(
+            capabilities: { MockListRepository.capabilities(forListId: $0) ?? MockItemRepository.ownerCapabilities }
+        )
         return AppDependencies(
             authRepository: MockAuthenticationRepository(),
             listRepository: lists,
             memberRepository: MockMemberRepository(listRepository: lists),
             childRepository: MockChildRepository(listRepository: lists),
-            itemRepository: fixture.makeItemRepository(
-                capabilities: { MockListRepository.capabilities(forListId: $0) ?? MockItemRepository.ownerCapabilities }
-            ),
+            itemRepository: items,
             purchaseRecorder: MockPurchaseRecorder(
                 access: { MockPurchaseAccess.fromMockSeed(itemId: $0) },
-                store: purchaseStore
+                store: purchaseStore,
+                onRecorded: { await items.applyPurchase($0) },
+                scriptedFailures: fixture.scriptedPurchaseFailures
             ),
             purchaseManager: MockPurchaseManager(store: purchaseStore, currentUserId: { MockItemRepository.defaultUser.id }),
             statsLoader: MockStatsRepository(store: budgetStore),
@@ -266,6 +270,7 @@ struct ChristmasTrackerApp: App {
     private let dateProvider: any DateProviding
     private let personHueAssigner: PersistedPersonHueAssigner
     private let viewModeStore: UserDefaultsDashboardViewModeStore
+    private let listItemViewModeStore: UserDefaultsListItemViewModeStore
     private let privacyCoverCoordinator: PrivacyCoverCoordinator
     private let lockController: InactivityLockController
     private let lockCoordinator: LockCoordinator
@@ -308,6 +313,7 @@ struct ChristmasTrackerApp: App {
         dateProvider = clock
         personHueAssigner = PersistedPersonHueAssigner()
         viewModeStore = UserDefaultsDashboardViewModeStore()
+        listItemViewModeStore = UserDefaultsListItemViewModeStore()
         if uiTest.resetState {
             let resetter = LiveLaunchStateResetter()
             Task.immediate { await uiTest.resetIfRequested(using: resetter) }
@@ -520,6 +526,12 @@ struct ChristmasTrackerApp: App {
             Group {
                 if let configurationError = ConfigurationErrorState.state(for: bootstrapState) {
                     ConfigurationErrorView(state: configurationError)
+                } else if uiTestOptions.showsComponentGallery {
+                    // LST1-5d: UI-test only; `.none` (false) in production.
+                    ListDetailComponentGallery()
+                } else if let scenario = uiTestOptions.listDetailBodyScenario {
+                    // LST1-6b: UI-test only; nil in production.
+                    ListDetailBodyScenarioHost(scenario: scenario)
                 } else {
                     appContent
                 }
@@ -546,6 +558,7 @@ struct ChristmasTrackerApp: App {
                 .environment(\.dateProvider, dateProvider)
                 .environment(\.personHueAssigner, personHueAssigner)
                 .environment(\.viewModeStore, viewModeStore)
+                .environment(\.listItemViewModeStore, listItemViewModeStore)
                 .updatePrompt(
                     service: versionService,
                     gate: versionGate,

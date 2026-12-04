@@ -210,7 +210,7 @@ struct ListViewScanTests {
             "list.myRole", "let role: ListRole", "ListRoleBadge(list: list)"
         ]
         let good = [
-            #".accessibilityIdentifier("listDetail.editButton")"#,
+            #".accessibilityIdentifier("list.menu")"#,
             #".accessibilityIdentifier(AccessibilityID.make("dashboard.listRow", id: list.id))"#,
             "ListRowState(list: list)", "ListDetailState(detail: detail)", "ListRoleBadge.Tone"
         ]

@@ -46,7 +46,8 @@ nonisolated enum MockDashboardData {
             // a second Jordan list, one year earlier.
             let older = jordan.copy(id: "mock-list-member-older", name: "Jordan's Last Year", year: year - 1)
             return [tommy.copy(year: year), own.copy(year: year), jordan.copy(year: year), older]
-        case .dashDuplicates:
+        case .dashDuplicates, .listOlderYear:
+            // LST1-9: `listOlderYear` is the same list set; it adds items for the older list and a budget for its year.
             let older = tommy.copy(id: "mock-list-child-older", name: "Tommy's Last Year", year: year - 1)
             return [tommy.copy(year: year), own.copy(year: year), jordan.copy(year: year), older]
         case .dashStress:
@@ -59,7 +60,7 @@ nonisolated enum MockDashboardData {
                 MockListData.viewerMemberList.copy(year: year), MockListData.blindCoOwnerList.copy(year: year),
                 MockListData.archivedList.copy(year: year - 1)
             ]
-        case .standard, .allListScenarios, .budgetNearLimit, .emptyLists, .dashStale, .dashFullError, .childrenFullError, .dashSlowLoad:
+        case .standard, .allListScenarios, .budgetNearLimit, .emptyLists, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .purchaseError, .listScenarios, .listActionErrors, .dashSlowLoad:
             return nil
         }
     }

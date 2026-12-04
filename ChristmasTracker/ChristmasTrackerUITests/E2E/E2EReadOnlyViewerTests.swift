@@ -55,13 +55,15 @@ final class E2EReadOnlyViewerTests: XCTestCase {
 
         // Copy: no status wording in the item rows (the Backpack is PURCHASED on the server).
         for label in [kettle.label, backpack.label] {
-            for word in ["Purchased", "Available", "Partial", "Shipped", "Wrapped", "Gifted"] {
+            // The new row labels (LST1-6c) say "Bought by you", "Already bought" and "Surprise" for a sighted view.
+            for word in ["Purchased", "Available", "Partial", "Shipped", "Wrapped", "Gifted", "bought", "Bought", "Surprise"] {
                 XCTAssertFalse(label.contains(word), "An item row shows gift activity wording: \(word)")
             }
         }
 
-        // Identifiers: no status marker and no purchase counts anywhere on the screen.
-        XCTAssertEqual(detail.itemStatusMarkers.count, 0, "Item status markers are shown to a viewer")
-        XCTAssertFalse(detail.purchaseCount.exists, "Purchase counts are shown to a viewer")
+        // Identifiers (LST1-6c): no stat cell, no Buy button and no old status marker or count card anywhere.
+        XCTAssertEqual(detail.statCells.count, 0, "Stat cells are shown to a viewer")
+        XCTAssertEqual(detail.buyButtons.count, 0, "Buy buttons are shown to a viewer")
+        XCTAssertEqual(detail.retiredElements.count, 0, "An identifier of the old screen is shown to a viewer")
     }
 }

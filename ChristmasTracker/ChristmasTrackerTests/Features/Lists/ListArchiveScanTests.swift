@@ -135,7 +135,7 @@ struct ListArchiveScanTests {
             #"confirmationDialog("Delete this list?")"#
         ]
         let new = [
-            "ListArchiveConfirmation.title", #"Button("Archive List", role: .destructive)"#,
+            "ListDestructiveCopy.archive(listName: name)", #"Button("Archive List", role: .destructive)"#,
             #"let text = "Delete Item""#, "ListDeleteConfirmationTests"
         ]
         for text in old {

@@ -34,6 +34,8 @@ nonisolated struct TagState: Equatable, Sendable {
     static let coOwner = TagState(text: "Co-owner", tone: .quiet, icon: AppIcons.coOwner)
     static let notSharedYet = TagState(text: "Not shared yet", tone: .quiet)
     static let nearLimit = TagState(text: "Near limit", tone: .warn)
+    static let archived = TagState(text: "Archived", tone: .neutral, icon: AppIcons.clock)
+    static let allBought = TagState(text: "All bought", tone: .calm)
 
     static func sharedWith(count: Int) -> TagState {
         TagState(text: "Shared with \(count)", tone: .quiet)

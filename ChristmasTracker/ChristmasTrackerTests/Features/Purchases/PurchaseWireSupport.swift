@@ -73,7 +73,7 @@ nonisolated enum PurchaseWire {
         "recipient": { "id": "user-1", "displayName": "Pat Recipient" }, \
         "item": { "id": "\(itemId)", "name": "Fake Lamp", "listId": "list-1" }, \
         "purchasedAt": "\(purchasedAt)", "createdAt": "2026-01-05T08:30:01.000Z", \
-        "updatedAt": "2026-01-05T08:30:02.000Z" }
+        "wrapped": false, "updatedAt": "2026-01-05T08:30:02.000Z" }
         """
     }
 

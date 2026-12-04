@@ -26,9 +26,21 @@ actor MockListRepository: ListRepository {
     private var fetchListsScript: [Bool] = []
     private var fetchListsCalls = 0
 
+    /// LST1-6c: scripted `fetchListDetail` outcomes (true = answers, false = throws `ListError.server`), consumed in order.
+    private var fetchListDetailScript: [Bool] = []
+    private var fetchListDetailCalls = 0
+
     /// ERR1-E3: scripted `childrenOfUser` outcomes (true = answers, false = throws `ChildError.server`).
     private var fetchChildrenScript: [Bool] = []
     private var fetchChildrenCalls = 0
+
+    /// LST1-7: how many of the first `removeMemberFromList` calls throw `ListError.server` (a failed Remove
+    /// inside the open members sheet). Later calls answer. Removing a co-owner is not counted.
+    private var failingMemberRemovals = 0
+
+    /// LST1-9: how many of the first `removeCoOwner` and `deleteList` (Archive) calls throw `ListError.server`.
+    private var failingCoOwnerRemovals = 0
+    private var failingDeletes = 0
 
     // MARK: - Initialization
 
@@ -51,10 +63,19 @@ actor MockListRepository: ListRepository {
         seed: [ListDetail]? = nil,
         delay: TimeInterval = 0.5,
         fetchListsScript: [Bool]? = nil,
-        fetchChildrenScript: [Bool]? = nil
+        fetchChildrenScript: [Bool]? = nil,
+        fetchListDetailScript: [Bool]? = nil,
+        extraLists: [ListDetail] = [],
+        failingMemberRemovals: Int = 0,
+        failingCoOwnerRemovals: Int = 0,
+        failingDeletes: Int = 0
     ) {
         self.delay = delay
+        self.failingMemberRemovals = failingMemberRemovals
+        self.failingCoOwnerRemovals = failingCoOwnerRemovals
+        self.failingDeletes = failingDeletes
         self.fetchListsScript = fetchListsScript ?? []
+        self.fetchListDetailScript = fetchListDetailScript ?? []
         self.fetchChildrenScript = fetchChildrenScript ?? []
         if let seed {
             lists = seed
@@ -63,6 +84,7 @@ actor MockListRepository: ListRepository {
         } else if withMockData {
             lists = MockListData.allLists
         }
+        if seed == nil { lists += extraLists }
         if let currentYear, seed == nil {
             lists = lists.map { $0.settingYear($0.status == .archived ? currentYear - 1 : currentYear) }
         }
@@ -74,7 +96,8 @@ actor MockListRepository: ListRepository {
     /// The flags the mock shows for one of its scenario lists, or nil for an unknown id. The item
     /// mock reads this so mock mode never disagrees with itself.
     nonisolated static func capabilities(forListId id: String) -> ListCapabilities? {
-        MockListData.allScenarios.first { $0.id == id }?.capabilities
+        (MockListData.allScenarios + [MockListData.ownerWithCoOwnerList] + MockListData.listScenarioLists)
+            .first { $0.id == id }?.capabilities
     }
 
     // MARK: - List Repository
@@ -100,7 +123,9 @@ actor MockListRepository: ListRepository {
 
         try await Task.sleep(for: .seconds(delay))
 
-        if shouldFail {
+        let call = fetchListDetailCalls
+        fetchListDetailCalls += 1
+        if shouldFail || (call < fetchListDetailScript.count && !fetchListDetailScript[call]) {
             throw ListError.server
         }
 
@@ -204,6 +229,10 @@ actor MockListRepository: ListRepository {
         if shouldFail {
             throw ListError.server
         }
+        if failingCoOwnerRemovals > 0 {
+            failingCoOwnerRemovals -= 1
+            throw ListError.server
+        }
 
         guard let index = lists.firstIndex(where: { $0.id == listId }) else {
             throw ListError.notFound
@@ -231,6 +260,10 @@ actor MockListRepository: ListRepository {
         try await Task.sleep(for: .seconds(delay))
 
         if shouldFail {
+            throw ListError.server
+        }
+        if failingDeletes > 0 {
+            failingDeletes -= 1
             throw ListError.server
         }
 
@@ -279,6 +312,10 @@ actor MockListRepository: ListRepository {
     func removeMemberFromList(id: String, userId: String) async throws {
         try await Task.sleep(for: .seconds(delay))
         if shouldFail { throw ListError.server }
+        if failingMemberRemovals > 0 {
+            failingMemberRemovals -= 1
+            throw ListError.server
+        }
 
         guard let index = lists.firstIndex(where: { $0.id == id }) else {
             throw ListError.notFound
@@ -287,7 +324,9 @@ actor MockListRepository: ListRepository {
         // The owner and the co-owner can never be removed.
         guard userId != list.owner.id, userId != list.coOwner?.id else { throw ListError.forbidden }
 
-        if userId == MockListData.currentUser.id {
+        // The caller leaving: the mock lists name the caller `mock-user-me`, but the mock sign-in answers with
+        // `mock-test` (LST1-7: Leave from the app sends that id), so both mean "the caller".
+        if userId == MockListData.currentUser.id || userId == MockListData.signedInUserID {
             guard list.capabilities.canLeaveList else { throw ListError.forbidden }
             lists.remove(at: index)
             return
@@ -401,6 +440,9 @@ nonisolated private extension ListDetail {
 nonisolated enum MockListData {
 
     static let currentUser = ListPerson(id: "mock-user-me", displayName: "Alex Sample")
+
+    /// The id the mock sign-in gives the UI tests' user (test@example.com): the same definition the sign-in uses.
+    static let signedInUserID = MockAuthenticationRepository.userId(forEmail: "test@example.com")
 
     static let otherOwner = ListPerson(id: "mock-user-pat", displayName: "Pat Sample")
     static let child = ListPerson(id: "mock-child-charlie", displayName: "Tommy D.")
@@ -556,6 +598,101 @@ nonisolated enum MockListData {
         myRole: .owner, capabilities: archivedOwnerCapabilities, memberCount: 1, itemCount: 6, purchasedCount: 6,
         createdAt: created, updatedAt: updated, members: []
     )
+
+    /// LST1-7 (`listMembers` fixture only): an owner list with a co-owner and two members, for the Members sheet.
+    static let ownerWithCoOwnerList = ListDetail(
+        id: "mock-list-shared", name: "Riley's Shared List", theme: nil, year: 2026,
+        visibility: .private, status: .active,
+        recipient: ListPerson(id: "mock-user-riley", displayName: "Riley Sample"),
+        owner: currentUser, coOwner: otherOwner,
+        myRole: .owner, capabilities: ownerCapabilities, memberCount: 3, itemCount: 4, purchasedCount: 1,
+        createdAt: created, updatedAt: updated,
+        members: [
+            member("mock-mem-6", ListPerson(id: "mock-user-casey", displayName: "Casey Member"), role: .member),
+            member("mock-mem-7", otherPerson, role: .member)
+        ]
+    )
+
+    // MARK: LST1-9 (fixture `listScenarios` only): extra lists, all current-year, you own them unless noted
+
+    private static func scenarioList(
+        id: String, name: String, recipient: ListPerson, owner: ListPerson = currentUser,
+        coOwner: ListPerson? = nil, role: ListRole = .owner,
+        capabilities: ListCapabilities = ownerCapabilities, memberCount: Int = 1,
+        items: Int?, purchased: Int?, members: [ListMember]? = []
+    ) -> ListDetail {
+        ListDetail(
+            id: id, name: name, theme: nil, year: 2026, visibility: .private, status: .active,
+            recipient: recipient, owner: owner, coOwner: coOwner, myRole: role, capabilities: capabilities,
+            memberCount: memberCount, itemCount: items, purchasedCount: purchased,
+            createdAt: created, updatedAt: updated, members: members
+        )
+    }
+
+    private static let casey = ListPerson(id: "mock-user-casey", displayName: "Casey Member")
+    /// The signed-in test user as a roster person: the mock sign-in answers with `mock-test`.
+    static let signedInPerson = ListPerson(id: signedInUserID, displayName: "Test User")
+
+    /// Empty, you can add (LST-10).
+    static let emptyOwnerList = scenarioList(
+        id: "mock-list-empty", name: "Riley's Empty List",
+        recipient: ListPerson(id: "mock-user-riley", displayName: "Riley Sample"), items: 0, purchased: 0
+    )
+    /// Empty, you are the recipient (LST-11).
+    static let emptySelfList = scenarioList(
+        id: "mock-list-empty-self", name: "My Empty List", recipient: currentUser,
+        capabilities: blindOwnerCapabilities, items: nil, purchased: nil
+    )
+    /// Everything bought (LST-4).
+    static let allBoughtList = scenarioList(
+        id: "mock-list-allbought", name: "Dana's Finished List",
+        recipient: ListPerson(id: "mock-user-dana", displayName: "Dana Sample"), items: 2, purchased: 2
+    )
+    /// Priorities 1, 4, 4 and 8 with a name tie (LST-22).
+    static let priorityList = scenarioList(
+        id: "mock-list-priority", name: "Robin's Priority List",
+        recipient: ListPerson(id: "mock-user-robin", displayName: "Robin Sample"), items: 4, purchased: 0
+    )
+    /// One of every item state (LST-12).
+    static let statesList = scenarioList(
+        id: "mock-list-states", name: "Sage's States List",
+        recipient: ListPerson(id: "mock-user-sage", displayName: "Sage Sample"), items: 6, purchased: 4
+    )
+    /// Fourteen open items, so the screen scrolls (scroll kept).
+    static let longList = scenarioList(
+        id: "mock-list-long", name: "Lane's Long List",
+        recipient: ListPerson(id: "mock-user-lane", displayName: "Lane Sample"), items: 14, purchased: 0
+    )
+    /// A recipient with a roomy limit: a purchase can pass only the total limit (total-level warning).
+    static let roomyList = scenarioList(
+        id: "mock-list-roomy", name: "Rory's Roomy List",
+        recipient: ListPerson(id: "mock-user-rory", displayName: "Rory Sample"), items: 2, purchased: 0
+    )
+    /// The lost-response item and the ghost item (404).
+    static let pathsList = scenarioList(
+        id: "mock-list-paths", name: "Paige's Purchase Paths",
+        recipient: ListPerson(id: "mock-user-paige", displayName: "Paige Sample"), items: 2, purchased: 0
+    )
+    /// A roster that contains the signed-in user (never Remove yourself) and a co-owner (Pat).
+    static let rosterList = scenarioList(
+        id: "mock-list-roster", name: "Sam's Roster List",
+        recipient: ListPerson(id: "mock-user-sam", displayName: "Sam Sample"), coOwner: otherOwner,
+        memberCount: 4, items: 0, purchased: 0,
+        members: [member("mock-mem-8", casey, role: .member), member("mock-mem-9", signedInPerson, role: .member)]
+    )
+    /// Contrived: the signed-in user is the CO-OWNER while the flags would show Remove on that row. The row must
+    /// still carry no Remove (the isMe rule of the members sheet).
+    static let rosterCoOwnerList = scenarioList(
+        id: "mock-list-roster-co", name: "Quinn's Co-Owned List",
+        recipient: ListPerson(id: "mock-user-quinn", displayName: "Quinn Sample"), owner: otherOwner,
+        coOwner: signedInPerson, role: .coOwner, memberCount: 3, items: 0, purchased: 0,
+        members: [member("mock-mem-10", casey, role: .member)]
+    )
+
+    static let listScenarioLists: [ListDetail] = [
+        emptyOwnerList, emptySelfList, allBoughtList, priorityList, statesList, longList, roomyList, pathsList,
+        rosterList, rosterCoOwnerList
+    ]
 
     /// The default seed: an owner list for a child, a blind self list and a member list.
     static let allLists: [ListDetail] = [ownerOfChildList, blindOwnerOfSelfList, memberList]

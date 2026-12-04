@@ -31,7 +31,11 @@ struct DashboardHeaderView: View {
                 .foregroundStyle(HeaderGradientSpec.textColor)
                 .accessibilityAddTraits(.isHeader)
             if let sentence = header.sentence, let cells = header.cells {
-                DashboardSentenceView(sentence: sentence)
+                HeaderSentenceView(
+                    headline: sentence.headline, supporting: sentence.supporting,
+                    displayHeadline: sentence.displayHeadline, displaySupporting: sentence.displaySupporting,
+                    iconName: sentence.iconName, chip: sentence.chipTag, identifier: "dashboard.sentence"
+                )
                 statCells(cells)
             } else {
                 DashboardHeaderSkeleton()
@@ -41,7 +45,7 @@ struct DashboardHeaderView: View {
         .padding(.top, AppSpacing.sm)
         .padding(.bottom, AppSpacing.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { DashboardHeaderBackground() }
+        .background { HeaderBackground() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("dashboard.header")
     }
@@ -121,77 +125,6 @@ struct DashboardHeaderView: View {
 
     private func budget(_ cells: DashboardStatCells) -> some View {
         StatCell(state: cells.budget).accessibilityIdentifier("dashboard.statBudget")
-    }
-}
-
-// MARK: - Background
-
-/// Gradient with rounded bottom corners and the faint snowflake in the top trailing corner.
-private struct DashboardHeaderBackground: View {
-    var body: some View {
-        UnevenRoundedRectangle(
-            bottomLeadingRadius: AppRadius.header, bottomTrailingRadius: AppRadius.header, style: .continuous
-        )
-        .fill(LinearGradient(
-            colors: [HeaderGradientSpec.topColor, HeaderGradientSpec.bottomColor], startPoint: .top, endPoint: .bottom
-        ))
-        .overlay(alignment: .topTrailing) {
-            Image(systemName: AppIcons.snowflake)
-                .resizable()
-                .scaledToFit()
-                .frame(width: AppSpacing.xxxl * 3, height: AppSpacing.xxxl * 3)
-                .rotationEffect(.degrees(15))
-                .offset(x: AppSpacing.xl, y: AppSpacing.lg)
-                .foregroundStyle(HeaderGradientSpec.motifColor)
-                .accessibilityHidden(true)
-        }
-        .clipShape(UnevenRoundedRectangle(
-            bottomLeadingRadius: AppRadius.header, bottomTrailingRadius: AppRadius.header, style: .continuous
-        ))
-        .ignoresSafeArea(edges: .top)
-        .accessibilityHidden(true)
-    }
-}
-
-// MARK: - Sentence
-
-private struct DashboardSentenceView: View {
-    let sentence: DashboardSentence
-
-    var body: some View {
-        HStack(alignment: .top, spacing: AppSpacing.md) {
-            Image(systemName: sentence.iconName)
-                .appText(.headline)
-                .foregroundStyle(iconColor)
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                Text(sentence.displayHeadline)
-                    .appText(.headline)
-                    .foregroundStyle(HeaderGradientSpec.textColor)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(sentence.displaySupporting)
-                    .appText(.sentence)
-                    .foregroundStyle(HeaderGradientSpec.textColor)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let chipText = sentence.chipText {
-                    Tag(state: TagState(text: chipText, tone: sentence.tone == .alert ? .alert : .warn))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier("dashboard.sentence")
-    }
-
-    /// The tone is carried by the words and the chip; the icon takes the header's word color (the metric,
-    /// gold and cranberry colors are not made for a dark green background).
-    private var iconColor: Color { HeaderGradientSpec.textColor }
-
-    /// Headline, supporting line, then the chip words.
-    private var label: String {
-        var parts = [sentence.headline, sentence.supporting]
-        if let chipText = sentence.chipText { parts.append(chipText) }
-        return parts.joined(separator: " ")
     }
 }
 

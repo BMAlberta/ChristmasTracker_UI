@@ -338,6 +338,7 @@ Item status is authoritative and stored at the item level.
 **UI-only status:**
 - `UNAVAILABLE` is shown to non-purchasing members when an item is `PURCHASED`
 - It is not persisted in database
+- The client derives it from `status` and `quantityPurchasedByMe` (P27): `status` decides first: `PURCHASED` with `quantityPurchasedByMe` 0 is "Unavailable", `PURCHASED` with `quantityPurchasedByMe` above 0 is "Purchased", and `PARTIAL` stays "Partial" whatever the caller bought. The server never sends it.
 
 **Blind viewer presentation (P3):** Blind viewers see every item as `AVAILABLE` regardless of its actual status. No purchase-derived status is surfaced to blind viewers.
 
@@ -352,16 +353,15 @@ Amended in v2.1: P3, P12, P14
 - `PARTIAL → PURCHASED` - Total purchased ≥ requested
 - Status automatically updates when new purchases are created
 
-**Manual transitions (owner/co-owner only):**
-- `PURCHASED → WRAPPED` - Item has been wrapped
-- `WRAPPED → GIFTED` - Item has been given
+**No manual item status moves in V1 (S21).** There is no endpoint to set an item's status and no `canUpdateStatus` flag. `PARTIAL` and `PURCHASED` come only from purchases. `WRAPPED` and `GIFTED` are **reserved item statuses**: they stay in the schema and in the purchased-count rule (P6) for a later owner-side "received" state, but nothing in V1 sets them. Wrapping is tracked per purchase by the buyer instead (section 5.3, S20), and it never changes the item's status.
 
-**Immutable fields:**
-- Cannot change status backward (e.g., GIFTED → WRAPPED)
+A purchase made on an item that is already `WRAPPED` or `GIFTED` leaves that status as it is (S13).
 
-**Blind viewers cannot set item status** — they see all items as AVAILABLE and have no purchase-derived transitions (P3). Viewers and PUBLIC non-members (P14) are subject to the same restriction.
+**Blind viewers see all items as AVAILABLE** and have no purchase-derived transitions (P3). Viewers and PUBLIC non-members (P14) see the same neutral status.
 
-All status changes are recorded in `item_status_history`.
+All automatic status changes are recorded in `item_status_history`.
+
+Amended in v2.1: S13, S21 (S18 and S19 were revision 49 and are superseded)
 
 Amended in v2.1: P3, P14
 
@@ -409,13 +409,15 @@ Each purchase records:
 | **Shipping status** | Yes | NOT_TRACKED (default) / NOT_SHIPPED / SHIPPED / DELIVERED |
 | **Shipped at** | No | Auto-set when status → SHIPPED |
 | **Delivered at** | No | Auto-set when status → DELIVERED |
+| **Wrapped** | Yes | Boolean, derived from "Wrapped at" (S20) |
+| **Wrapped at** | No | Set when the purchaser marks the purchase wrapped; cleared when they unmark it |
 
 **Immutability:**
 - Core fields (quantity, total_cost, item_id, recipient_id) are **immutable**
 - The purchaser can delete their own purchase (S14); to correct a core field, delete the purchase and record a new one
-- Metadata fields (notes, tracking, shipping status) can be updated
+- Metadata fields (notes, tracking, shipping status, wrapped) can be updated
 
-Amended in v2.1: S1, S2, S3, S11, S14
+Amended in v2.1: S1, S2, S3, S11, S14, S20
 
 ### 5.3 Shipping Status Tracking
 
@@ -445,6 +447,20 @@ Purchases track shipping status through four states (S1 to S3):
 **Endpoint:** `PATCH /purchases/:id/shipping`
 
 Amended in v2.1: S1, S2, S3
+
+#### Wrapping (S20)
+
+Wrapping is a separate per-purchase flag, not a fifth shipping state:
+
+- Only the **purchaser** sees or sets it, like the other purchase metadata (P11). It works for a plain member, for an owner or co-owner who bought, and on an adult's list (whose owner is blind and sees no purchases).
+- It is **independent** of the shipping status and of the item's status. It never changes `Item.status`, and `Item.status` never changes it, so a split purchase, two buyers or a quantity of 3 stay unambiguous.
+- It is **reversible**. `wrapped: true` on an unwrapped purchase sets `wrappedAt` to now; `true` on a wrapped purchase keeps the first `wrappedAt`; `false` clears it.
+- Storage is the single nullable column `wrapped_at`; `wrapped` is derived from it. Existing purchases are not wrapped.
+- Set it with `wrapped` on `PATCH /purchases/:id`; list it with `GET /purchases?wrapped=true|false` (for example "purchased but not yet wrapped"). There is no purchase-level `GIFTED`.
+
+An owner-side "received" or thank-you state is a possible later addition, not V1.
+
+Amended in v2.1: S20
 
 ### 5.4 Purchase Conflict Resolution
 
@@ -605,10 +621,10 @@ The system provides multiple dashboard views:
 
 **Purchase History Endpoint (T4, T5):**
 - `GET /purchases` — cursor-paginated history, newest first
-- Filters: `year`, `recipientId`, `listId`, `shippingStatus`, `itemId`
-- Each row includes: purchase id, item (id, name, image), list (id, name), recipient (id, displayName), quantity, totalCost, purchasedAt, shippingStatus
+- Filters: `year`, `recipientId`, `listId`, `shippingStatus`, `itemId`, `wrapped` (S20)
+- Each row includes: purchase id, item (id, name, image), list (id, name), recipient (id, displayName), quantity, totalCost, purchasedAt, shippingStatus, wrapped, wrappedAt
 
-Amended in v2.1: T1, T2, T3, T4, T5, T8
+Amended in v2.1: T1, T2, T3, T4, T5, T8, S20
 
 ### 7.2 Reporting Rules
 

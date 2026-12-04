@@ -350,12 +350,22 @@ struct MembersChildrenViewScanTests {
                 "The add-member sheet must gate Add with AddMemberFormValidation.canSubmit")
 
         let detail = scope.file("ListDetailView.swift", in: scope.lists)
-        try requireText("MembersSectionState(", in: detail, label: "ListDetailView")
-        try requireText("isMutating", in: detail, label: "ListDetailView")
-        // UX1b B1: the dialogs are anchored to the Leave and Remove buttons in the members section.
-        let membersSection = scope.file("MembersSectionView.swift", in: scope.lists)
-        try requireText("removeConfirmation(for", in: membersSection, label: "MembersSectionView")
-        try requireText("leaveConfirmation", in: membersSection, label: "MembersSectionView")
+        // LST1-7 fix round: the screen reads its members dialog targets from ListMembersSheetContent (the sheet's
+        // own content), no longer from MembersSectionState.
+        try requireText("ListMembersSheetContent(", in: detail, label: "ListDetailView")
+        // LST1-7: the members controls moved into ListMembersSheet, which gets `listService.isMutating` from the
+        // screen's sheets extension and disables its controls with it (the old check read ListDetailView.swift).
+        let sheetsExtension = scope.file("ListDetailView+Sheets.swift", in: scope.lists)
+        try requireText("isMutating: listService.isMutating", in: sheetsExtension, label: "ListDetailView+Sheets")
+        try requireText("isMutating", in: scope.file("ListMembersSheet.swift", in: scope.lists), label: "ListMembersSheet")
+        // UX1b B1, LST1-7: the dialogs are anchored to each row's Remove button in the members sheet (member and
+        // co-owner texts from the pure confirmation types). Leave moved to the List actions sheet: it is gone here.
+        let membersSheet = scope.file("ListMembersSheet.swift", in: scope.lists)
+        try requireText("MemberRemoveConfirmation.title(", in: membersSheet, label: "ListMembersSheet")
+        try requireText("CoOwnerRemoveConfirmation.title(", in: membersSheet, label: "ListMembersSheet")
+        let sheetText = try code(try #require(membersSheet, "ListMembersSheet is missing"))
+        #expect(!sheetText.contains("Leave"), "the members sheet must not have a Leave button")
+        #expect(!sheetText.contains("leaveConfirmation"), "the members sheet must not have a Leave confirmation")
 
         let edit = scope.file("EditListView.swift", in: scope.lists)
         try requireText("CoOwnerSectionState(", in: edit, label: "EditListView")

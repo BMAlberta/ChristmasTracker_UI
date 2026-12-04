@@ -2,9 +2,9 @@
 //  DashboardViewSwitch.swift
 //  ChristmasTracker
 //
-//  DSH1-S5 / spec 5: the list view switch of the SHOPPING FOR header. An icon-only segmented control with
-//  three options (Detailed cards, Compact cards, Rows). Each segment is a button with a VoiceOver label, an
-//  identifier `dashboard.viewSwitch<Mode>`, a target of at least 44pt, and the selected trait when chosen.
+//  DSH1-S5 / spec 5: the list view switch of the SHOPPING FOR header. Since LST1-5c it is the generic
+//  `ViewModeSwitch` with the Dashboard's options (Detailed cards, Compact cards, Rows); the labels, icons and
+//  identifiers `dashboard.viewSwitch<Mode>` are unchanged, and there is no group label and no pressed state.
 //
 
 import SwiftUI
@@ -14,60 +14,35 @@ struct DashboardViewSwitch: View {
     let onSelect: (DashboardViewMode) -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(DashboardViewMode.allCases, id: \.self) { mode in
-                segment(mode)
-            }
-        }
-        .appCard(padding: AppCardStyle.groupedPadding)
-    }
-
-    private func segment(_ mode: DashboardViewMode) -> some View {
-        let isSelected = mode == selection
-        return Button { onSelect(mode) } label: {
-            Image(systemName: mode.iconName)
-                .appText(.button)
-                .foregroundStyle(isSelected ? Color.primaryColor : Color.textMutedColor)
-                .frame(minWidth: AppSize.minTarget, minHeight: AppSize.minTarget)
-                .background {
-                    if isSelected {
-                        RoundedRectangle(cornerRadius: AppRadius.cell, style: .continuous)
-                            .fill(Color.primaryColor.opacity(ThemeTint.person))
-                    }
-                }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(mode.accessibilityLabel)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityIdentifier(mode.accessibilityIdentifier)
+        ViewModeSwitch(
+            options: DashboardViewMode.switchOptions,
+            selection: selection,
+            groupLabel: DashboardViewMode.switchGroupLabel,
+            onSelect: onSelect
+        )
     }
 }
 
-private extension DashboardViewMode {
-    var iconName: String {
-        switch self {
-        case .detailed: return AppIcons.viewDetailed
-        case .compact: return AppIcons.viewCompact
-        case .rows: return AppIcons.viewRows
-        }
+extension DashboardViewMode {
+    static var switchOptions: [ViewModeOption<DashboardViewMode>] {
+        [
+            ViewModeOption(
+                mode: .detailed, iconName: AppIcons.viewDetailed,
+                label: "Detailed cards", identifier: "dashboard.viewSwitchDetailed"
+            ),
+            ViewModeOption(
+                mode: .compact, iconName: AppIcons.viewCompact,
+                label: "Compact cards", identifier: "dashboard.viewSwitchCompact"
+            ),
+            ViewModeOption(
+                mode: .rows, iconName: AppIcons.viewRows,
+                label: "Rows", identifier: "dashboard.viewSwitchRows"
+            )
+        ]
     }
 
-    var accessibilityLabel: String {
-        switch self {
-        case .detailed: return "Detailed cards"
-        case .compact: return "Compact cards"
-        case .rows: return "Rows"
-        }
-    }
-
-    var accessibilityIdentifier: String {
-        switch self {
-        case .detailed: return "dashboard.viewSwitchDetailed"
-        case .compact: return "dashboard.viewSwitchCompact"
-        case .rows: return "dashboard.viewSwitchRows"
-        }
-    }
+    /// The Dashboard's switch has never had a group label.
+    static var switchGroupLabel: String? { nil }
 }
 
 #Preview("View switch") {

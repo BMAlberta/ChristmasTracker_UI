@@ -34,6 +34,10 @@ actor MockItemRepository: ItemRepository {
 
     var delay: TimeInterval = 0.5
 
+    /// LST1-6c: scripted `fetchItems` outcomes (true = answers, false = throws `ItemError.server`), in order.
+    private var fetchItemsScript: [Bool] = []
+    private var fetchItemsCalls = 0
+
     // MARK: - Initialization
 
     init(
@@ -41,8 +45,10 @@ actor MockItemRepository: ItemRepository {
             MockItemRepository.ownerCapabilities
         },
         currentUser: ListItemPerson = MockItemRepository.defaultUser,
-        seed: [ListItem]? = nil
+        seed: [ListItem]? = nil,
+        fetchItemsScript: [Bool]? = nil
     ) {
+        self.fetchItemsScript = fetchItemsScript ?? []
         self.capabilitiesForList = capabilities
         self.currentUser = currentUser
         self.items = seed ?? MockItemSeed.items
@@ -52,10 +58,13 @@ actor MockItemRepository: ItemRepository {
 
     func fetchItems(listId: String) async throws -> [ListItem] {
         try await Task.sleep(for: .seconds(delay))
+        let call = fetchItemsCalls
+        fetchItemsCalls += 1
+        if call < fetchItemsScript.count && !fetchItemsScript[call] { throw ItemError.server }
         let caps = capabilitiesForList(listId)
         let visible = items
             .filter { $0.listId == listId && (!$0.offList || caps.canSeeOffList) }
-            .map { hidden($0, caps, keepingPurchases: false) }
+            .map { hidden($0, caps, keepingPurchases: false, withCounts: true) }
         LogDebug("Mock: Fetched \(visible.count) items", category: .business)
         return visible
     }
@@ -140,6 +149,39 @@ actor MockItemRepository: ItemRepository {
         LogDebug("Mock: Deleted item", category: .business)
     }
 
+    // MARK: - Recorded purchases (LST1-8)
+
+    /// MOCK ONLY. Applies a purchase the mock recorder accepted, the way the server would on its next read:
+    /// the purchase joins the item's purchases (so the caller's own count moves), the purchased total grows
+    /// and the status is PURCHASED once the requested quantity is reached, else PARTIAL. An unknown item is
+    /// ignored. Nothing here is a rule the app relies on; the app reads the refreshed item.
+    func applyPurchase(_ purchase: RecordedPurchase) {
+        guard let index = items.firstIndex(where: { $0.id == purchase.itemId }) else { return }
+        let existing = items[index]
+        let summary = ListItemPurchaseSummary(
+            id: purchase.id, quantity: purchase.quantity, totalCost: purchase.totalCost,
+            purchaser: purchase.purchaser, purchasedAt: purchase.purchasedAt
+        )
+        let total = (existing.totalQuantityPurchased ?? 0) + purchase.quantity
+        items[index] = ListItem(
+            id: existing.id, listId: existing.listId, name: existing.name, description: existing.description,
+            url: existing.url, imageUrl: existing.imageUrl, expectedUnitPrice: existing.expectedUnitPrice,
+            quantityRequested: existing.quantityRequested, priority: existing.priority,
+            status: Self.statusAfterPurchase(existing.status, total: total, requested: existing.quantityRequested),
+            offList: existing.offList, createdBy: existing.createdBy, createdAt: existing.createdAt,
+            canEdit: existing.canEdit, canDelete: existing.canDelete,
+            updatedAt: purchase.purchasedAt,
+            purchases: (existing.purchases ?? []) + [summary],
+            totalQuantityPurchased: total
+        )
+    }
+
+    /// WRAPPED and GIFTED are manual states (S13): a purchase never changes them.
+    private nonisolated static func statusAfterPurchase(_ current: ItemStatus, total: Int, requested: Int) -> ItemStatus {
+        if current == .wrapped || current == .gifted { return current }
+        return total >= requested ? .purchased : .partial
+    }
+
     // MARK: - Rules
 
     /// MOCK ONLY. The real server sends canEdit and canDelete on every item (P25); this stands in
@@ -160,7 +202,11 @@ actor MockItemRepository: ItemRepository {
 
     /// What the server sends: without gift activity every item is AVAILABLE with no updatedAt and
     /// no purchases. The list endpoint never carries purchase summaries.
-    private func hidden(_ item: ListItem, _ caps: ListCapabilities, keepingPurchases: Bool) -> ListItem {
+    /// `withCounts` (the list read only, LST1-8): the server's own counts. Detail, create and update keep the
+    /// counts they always had in mock mode (none), so Item detail and Add item behave as before.
+    private func hidden(
+        _ item: ListItem, _ caps: ListCapabilities, keepingPurchases: Bool, withCounts: Bool = false
+    ) -> ListItem {
         let seesActivity = caps.canSeeGiftActivity
         let flags = mockFlags(item, caps)
         let keep = seesActivity && keepingPurchases
@@ -182,8 +228,25 @@ actor MockItemRepository: ItemRepository {
             canDelete: flags.canDelete,
             updatedAt: seesActivity ? item.updatedAt : nil,
             purchases: keep ? item.purchases : nil,
-            totalQuantityPurchased: keep ? item.totalQuantityPurchased : nil
+            totalQuantityPurchased: keep ? item.totalQuantityPurchased : nil,
+            quantityPurchased: seesActivity && withCounts ? purchasedCount(item) : nil,
+            quantityRemaining: seesActivity && withCounts ? max(0, item.quantityRequested - purchasedCount(item)) : nil,
+            quantityPurchasedByMe: seesActivity ? callerQuantity(item) : nil
         )
+    }
+
+    /// LST1-8: the server's own count on every item it shows to a viewer who sees gift activity (the list
+    /// endpoint carries counts, not purchase summaries). The mock stores the sum as `totalQuantityPurchased`.
+    private func purchasedCount(_ item: ListItem) -> Int {
+        item.totalQuantityPurchased ?? 0
+    }
+
+    /// The caller's summed purchase quantity from the stored purchases; nil when the item carries
+    /// none (created items), like a server that omits the field.
+    private func callerQuantity(_ item: ListItem) -> Int? {
+        item.purchases.map { purchases in
+            purchases.filter { $0.purchaser.id == currentUser.id }.reduce(0) { $0 + $1.quantity }
+        }
     }
 }
 
@@ -256,5 +319,56 @@ nonisolated enum MockItemSeed {
         item("mock-item-archived-1", "mock-list-archived", "Winter Hat", cents: 1900, status: .purchased,
              purchasedBy: casey, purchased: 1),
         item("mock-item-archived-2", "mock-list-archived", "Puzzle", cents: 2700, status: .gifted)
+    ]
+
+    // MARK: LST1-9: the extra lists of the `listScenarios` and `listOlderYear` fixtures
+
+    /// Items whose first record-purchase answer is lost (see `MockPurchaseRules.losesFirstResponse`).
+    static let lostResponseItemIDs: Set<String> = ["mock-item-lost-1"]
+
+    /// Items of the extra lists. The mock purchase access reads this array too, so Buy works on them.
+    static let listScenarioItems: [ListItem] = fixedExtraItems + longListItems
+
+    private static let fixedExtraItems: [ListItem] = [
+        // `mock-list-priority`: priorities 1, 4, 4 (a name tie) and 8; all open.
+        item("mock-item-prio-1", "mock-list-priority", "Green Scarf", cents: 2000, priority: 1),
+        item("mock-item-prio-2", "mock-list-priority", "Blue Mug", cents: 1500, priority: 4),
+        item("mock-item-prio-3", "mock-list-priority", "Amber Mug", cents: 1500, priority: 4),
+        item("mock-item-prio-4", "mock-list-priority", "Red Hat", cents: 1000, priority: 8),
+        // `mock-list-allbought`: everything bought.
+        item("mock-item-done-1", "mock-list-allbought", "Silver Watch", cents: 4000, priority: 3,
+             status: .purchased, purchasedBy: me, purchased: 1),
+        item("mock-item-done-2", "mock-list-allbought", "Wool Gloves", cents: 2500, priority: 5,
+             status: .purchased, purchasedBy: casey, purchased: 1),
+        // `mock-list-states`: one of every state (no surprise).
+        item("mock-item-states-1", "mock-list-states", "Plain Open Item", cents: 1000, priority: 2),
+        item("mock-item-states-2", "mock-list-states", "Partly Bought Item", cents: 1000, quantity: 3, priority: 3,
+             status: .partial, purchasedBy: casey, purchased: 1),
+        item("mock-item-states-3", "mock-list-states", "Mine Bought Item", cents: 1000, priority: 4,
+             status: .purchased, purchasedBy: me, purchased: 1),
+        item("mock-item-states-4", "mock-list-states", "Theirs Bought Item", cents: 1000, priority: 5,
+             status: .purchased, purchasedBy: casey, purchased: 1),
+        item("mock-item-states-5", "mock-list-states", "Wrapped Item", cents: 1000, priority: 6, status: .wrapped),
+        item("mock-item-states-6", "mock-list-states", "Gifted Item", cents: 1000, priority: 7, status: .gifted),
+        // `mock-list-roomy`: a purchase here can pass the total limit alone.
+        item("mock-item-roomy-1", "mock-list-roomy", "Roomy Radio", cents: 2000),
+        item("mock-item-roomy-2", "mock-list-roomy", "Roomy Speaker", cents: 2500),
+        // `mock-list-paths`: the lost-response item (the ghost item is in `ghostItems`).
+        item("mock-item-lost-1", "mock-list-paths", "Lost Reply Lamp", cents: 2000),
+        // `mock-list-child-older` (fixture `listOlderYear`): an open item and a bought one.
+        item("mock-item-older-1", "mock-list-child-older", "Old Puzzle", cents: 2000, priority: 2),
+        item("mock-item-older-2", "mock-list-child-older", "Old Toy", cents: 3000, priority: 5,
+             status: .purchased, purchasedBy: me, purchased: 1)
+    ]
+
+    /// Fourteen open items for the scroll tests, in one equal priority (so the order is by name).
+    private static let longListItems: [ListItem] = (1...14).map { number in
+        let label = number < 10 ? "0\(number)" : "\(number)"
+        return item("mock-item-long-\(number)", "mock-list-long", "Long Item \(label)", cents: 1000 + number * 10)
+    }
+
+    /// Items the item mock shows but the purchase access does not know: recording on one answers 404.
+    static let ghostItems: [ListItem] = [
+        item("mock-item-ghost-1", "mock-list-paths", "Vanishing Vase", cents: 3000)
     ]
 }

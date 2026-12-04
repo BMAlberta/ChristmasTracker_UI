@@ -74,6 +74,8 @@ About this list only. First matching rule wins:
 | 9 | Current-year list, spend is 90% or more of the limit | warn, "Near limit" | You've used N% of NAME's budget | $X left. |
 | 10 | Otherwise | none | N items still open (singular: "1 item still open") | Highest priority: ITEM NAME |
 
+**Rule 0, blind co-owner (not in the prototype; approved by Brian 2026-12-01, decision D3):** the viewer is not the recipient, cannot see gift activity, can create items or edit the list, and the list is not empty. No tone, no chip. Headline "Add items to NAME's list", supporting line "Manage this list." An empty list for this viewer uses rule 4 or 5.
+
 The sentence in rule 10 names the top-priority open item, so it never repeats the cells. Tone is never colour alone: the chip carries an icon and words. **Year rule (consistent with the Dashboard):** limits, Over budget and Near limit apply to current-year lists only; an older-year list shows no limit state and its spend cell shows the amount without a limit.
 
 ### 4.4 Stat cells
@@ -122,7 +124,7 @@ Image tile (icon placeholder until product images exist), name, meta line, pill,
 Wrapped and Gifted are reserved: version 1 never sets them, but the rows are designed. Pill text is always `text`; the tint carries the colour. Recipients and viewers get no pills at all.
 
 ### 5.4 Priority
-Three-bar glyph in the person's hue plus the word (High, Medium, Low). The map from the API's priority (1 highest to 10 lowest) is provisional: 1 to 3 High, 4 to 7 Medium, 8 to 10 Low. Brian to supply the real map (section 12).
+Three-bar glyph in the person's hue plus the word (High, Medium, Low). The map from the API's priority (1 highest to 10 lowest) is 1 to 3 High, 4 to 6 Medium, 7 to 10 Low (decided by Brian 2026-12-01, matching the web app; the earlier provisional 4 to 7 Medium is retired). The Add and Edit item forms say "1 = highest priority" (fixed in LST1-10).
 
 ## 6. List actions menu
 
@@ -157,8 +159,8 @@ A sheet over the list, so a purchase can be recorded in the store without openin
 - Header "Record purchase", the item (thumbnail, name, "Expected $P" or "Wanted n · k still open").
 - Card: Quantity stepper (minimum 1, announced live), Total cost field (decimal keyboard, "$" prefix), and a disclosure "Store, order number and notes" that reveals optional Store name, Confirmation number, Tracking number, Notes.
 - Primary button at the bottom. Disabled until a positive cost is entered, and says "Enter the total cost" while disabled, "Record purchase" when ready. Cancel is a secondary text button.
-- If the quantity is above what is still open, a note says "That's more than the k still open. You can still record it." and it is allowed.
-- **Budget check:** if the limit exists, the list is a current-year list and spend plus this cost exceeds the limit, the primary button leads to a second step instead of recording: title "Check your budget", alert panel "This puts you $X over budget for NAME", "The limit is $L. You've spent $S so far and this purchase is $C.", primary "Record anyway" (cranberry), secondary "Change the amount".
+- If the quantity is above what is still open, an inline note says "That's more than the k still open. You can still record it." (with nothing open: "That's more than what's still open. You can still record it.", never a zero count) and recording is allowed. It is a note, never a dialog (LST1-8 correction: D9).
+- **Budget check:** the second step is driven by the SERVER, not by the client (LST1-8 correction: the first version of this spec predicted it from the list's limit, spend and cost, which is wrong: the server also checks the total budget and binds its confirmation to the amount and the buyer's spend). The primary button always sends the purchase. Only when the server answers `confirmation_required` does the same sheet show a second step: title "Check your budget" and one alert panel per warning the server returned, recipient level first, then total. A recipient-level panel reads "This puts you $X over budget for NAME" (NAME is the warning's own recipient name, else the list's recipient); a total-level panel reads "This puts you $X over your total budget". Each panel has the detail line "The limit is $L. You've spent $S so far and this purchase is $C." (the warning's own numbers). Primary "Record anyway" (cranberry fill: a second named exception to the design language rule, after the destructive confirmation sheet), secondary "Change the amount", which returns to the form with every value kept. Nothing is recorded until "Record anyway". A confirmation that expires (4 minutes 30 seconds) shows the plain expired notice with one button back to editing.
 - On success: the sheet closes, the item and header update in place (bought count, by you, spent, pill, group), scroll position is kept, and a toast says "Purchase recorded". Errors are shown in the sheet with the standard banner, never a toast.
 
 ## 9. Members sheet
@@ -218,7 +220,7 @@ Component snapshots (shared parts used here): item row (Detailed, Compact), gall
 1. **Flag names.** Confirm the API flags behind `gift`, `add`, `offAdd`, `offSee`, `members` and `coOwner`, and whether any must be derived on the client.
 2. **Per-item "mine".** The BY YOU cell and "Bought by you" need per-item purchase counts for the caller. Per-purchase `wrapped` in the list response is already an open ask.
 3. **Item permissions on archived lists.** `canEdit` and `canDelete` should be false on archived lists (already an ask).
-4. **Priority map.** Brian to supply the real words for priority 1 to 10.
+4. **Priority map.** Decided 2026-12-01: 1 to 3 High, 4 to 6 Medium, 7 to 10 Low (1 is highest). Closed.
 5. **Product images** for the Gallery view and thumbnails; until then an icon placeholder.
 6. **Menu row "Purchases on this list"** is new; it needs drawing in the prototype before the build.
 7. **Surprise colour.** The prototype uses the Violet hue for the Surprise group label and pill. Violet is also the eighth person hue, so under the design language usage rule the surprise colour is now its own token with Violet's value (see design language 3.3); it is always shown with a dashed outline, the sparkle and the word.
@@ -229,7 +231,9 @@ Component snapshots (shared parts used here): item row (Detailed, Compact), gall
 
 ## 13. Identifiers (for tests)
 
-`list.header`, `list.back`, `list.menu`, `list.add`, `list.title`, `list.meta`, `list.chip`, `list.sentence`, `list.stat.bought`, `list.stat.byYou`, `list.stat.spent`, `list.banner.stale`, `list.banner.retry`, `list.itemView.detailed`, `list.itemView.compact`, `list.itemView.gallery`, `list.group.open`, `list.group.bought`, `list.group.surprises`, `list.group.items`, `list.item.<itemId>`, `list.item.<itemId>.pill`, `list.item.<itemId>.buy`, `list.empty`, `list.empty.add`, `menu.edit`, `menu.members`, `menu.purchases`, `menu.archive`, `menu.leave`, `members.row.<personId>`, `members.remove`, `members.add`, `buy.sheet`, `buy.quantity`, `buy.cost`, `buy.more`, `buy.submit`, `buy.cancel`, `buy.warn.confirm`, `buy.warn.change`.
+`list.header`, `list.back`, `list.menu`, `list.add`, `list.title`, `list.meta`, `list.chip`, `list.sentence`, `list.stat.bought`, `list.stat.byYou`, `list.stat.spent`, `list.banner.stale`, `list.banner.retry`, `list.itemView.detailed`, `list.itemView.compact`, `list.itemView.gallery`, `list.group.open`, `list.group.bought`, `list.group.surprises`, `list.group.items`, `list.item.<itemId>`, `list.item.<itemId>.pill`, `list.item.<itemId>.buy`, `list.empty`, `list.empty.add`, `menu.edit`, `menu.members`, `menu.purchases`, `menu.archive`, `menu.leave`, `members.row.<personId>`, `members.remove`, `members.add`, `buy.sheet`, `buy.quantity`, `buy.cost`, `buy.more`, `buy.submit`, `buy.cancel`, `buy.warn.confirm`, `buy.warn.change`, and (LST1-8) `buy.banner` (the in-sheet error banner), `buy.note` (the over-purchase note), `buy.warn.title`, `buy.warn.block` (one per warning), `buy.store`, `buy.confirmation`, `buy.tracking`, `buy.notes` and `toast` (the "Purchase recorded" toast).
+
+**Not queryable (LST1-6b, spec 10 wins):** `list.chip` and `list.item.<itemId>.pill` are not accessibility elements. Section 10 makes the header sentence one element (its label includes the tone chip words) and each item row one element (its label includes the state words), so the chip tag and the pills are drawn but hidden from VoiceOver. Tests assert the chip words in the `list.sentence` label and the state words in the `list.item.<itemId>` label.
 
 ## 14. Icons (SF Symbols, to verify in the SF Symbols app)
 

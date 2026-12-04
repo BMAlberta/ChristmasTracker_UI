@@ -28,6 +28,9 @@ enum AppRadius {
     static let pill: CGFloat = 8
     /// Tags (10), including the dashboard tag.
     static let tag: CGFloat = 10
+    /// The 24pt group header icon tile (LST1-5b). Design language 5.5 says icon tiles are 13, but 13 on a
+    /// 24pt tile is a full circle, so the small tile takes the pill radius value.
+    static let groupTile: CGFloat = 8
 }
 
 enum AppSize {
@@ -41,4 +44,24 @@ enum AppSize {
     static let avatarSmall: CGFloat = 32
     /// Tag and pill height.
     static let tagHeight: CGFloat = 24
+    /// Group header icon tile at the default size (LST1-5b).
+    static let groupTile: CGFloat = 24
+    /// Stroke of an outlined pill.
+    static let pillOutlineWidth: CGFloat = 1
+    /// Dash and gap lengths of the surprise pill outline.
+    static let pillDashPattern: [CGFloat] = [4, 3]
+    /// Priority glyph: bar width, gap between bars, and the three heights (shortest first), at the default size.
+    static let priorityBarWidth: CGFloat = 4
+    static let priorityBarGap: CGFloat = 2
+    static let priorityBarShort: CGFloat = 8
+    static let priorityBarMedium: CGFloat = 12
+    static let priorityBarTall: CGFloat = 16
+    /// Item thumbnail tile of a Detailed row at the default size (LST1-6b). Compact rows use `avatarSmall`.
+    static let itemThumbnail: CGFloat = 48
+    /// Gap between the priority glyph and its word at the default size; scales with the text so the two never touch.
+    static let priorityLabelGap: CGFloat = 6
+    /// Gap between a group header's icon tile and its label at the default size; scales with the text.
+    static let groupHeaderGap: CGFloat = 8
+    /// Height of the image tile of a gallery card at the default size (LST1-6b).
+    static let galleryImageHeight: CGFloat = 96
 }

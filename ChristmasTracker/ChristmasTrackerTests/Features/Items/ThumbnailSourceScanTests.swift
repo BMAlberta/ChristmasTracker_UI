@@ -73,17 +73,13 @@ struct ThumbnailSourceScanTests {
         #expect(try code(tree, thumbnailFile).contains(token))
     }
 
-    @Test("The row and the detail view use ItemThumbnail",
-          arguments: ["Features/Items/Components/ItemRow.swift", "Features/Items/Views/ItemDetailView.swift"])
+    // LST1-6c: ItemRow was deleted with the old list screen. The new list rows draw a neutral gift tile
+    // (`ListItemThumbnail`, no remote image), so only the detail view loads the item image.
+    @Test("The detail view uses ItemThumbnail",
+          arguments: ["Features/Items/Views/ItemDetailView.swift"])
     func screensUseThumbnail(file: String) throws {
         let tree = try makeSUT()
         #expect(try code(tree, file).contains("ItemThumbnail("))
-    }
-
-    @Test("The row hides the thumbnail through ThumbnailLayout.rowThumbnailVisible")
-    func rowUsesLayoutRule() throws {
-        let tree = try makeSUT()
-        #expect(try code(tree, "Features/Items/Components/ItemRow.swift").contains("ThumbnailLayout.rowThumbnailVisible"))
     }
 
     @Test("The app registers ImageCacheClearable(cache: exactly once through register(")

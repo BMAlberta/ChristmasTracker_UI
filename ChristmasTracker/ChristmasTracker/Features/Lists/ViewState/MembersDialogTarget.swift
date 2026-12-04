@@ -8,8 +8,9 @@
 import Foundation
 
 nonisolated enum MembersDialogTarget: Hashable, Sendable {
-    case leave
     case removeMember(userId: String)
+    /// LST1-7: the Remove on the co-owner row of the members sheet.
+    case removeCoOwner
 }
 
 /// Names which dialog is open on the edit list screen.

@@ -9,6 +9,11 @@
 
 import Foundation
 
+/// How strongly a normal cell is tinted: standard (12%) or strong (26% light, 22% dark, number mixed toward text).
+nonisolated enum StatStrength: String, CaseIterable, Sendable {
+    case standard, strong
+}
+
 nonisolated struct StatCellState: Equatable, Sendable {
     /// Shown in capitals by the view; stored as written ("Bought").
     let label: String
@@ -19,15 +24,33 @@ nonisolated struct StatCellState: Equatable, Sendable {
     let displaySubLine: String
     let metric: MetricColor
     let tone: StatTone
+    /// Only a normal cell has a strong tint; warn and alert keep their own fills.
+    let strength: StatStrength
 
     /// `subLine` may hold non-breaking spaces; the plain field has ordinary spaces.
-    init(label: String, value: String, subLine: String, metric: MetricColor, tone: StatTone) {
+    init(
+        label: String, value: String, subLine: String, metric: MetricColor, tone: StatTone,
+        strength: StatStrength = .standard
+    ) {
+        self.strength = strength
         self.label = label
         self.value = value
         self.subLine = NonBreakingText.spoken(subLine)
         self.displaySubLine = subLine
         self.metric = metric
         self.tone = tone
+    }
+
+    private var isStrong: Bool { strength == .strong && tone == .normal }
+
+    /// The cell fill for the tone and strength.
+    var fillPair: ThemeColorPair {
+        isStrong ? metric.strongTintPair : tone.fillPair(metric: metric)
+    }
+
+    /// The number color for the tone and strength.
+    var numberPair: ThemeColorPair {
+        isStrong ? metric.strongNumberPair : tone.numberPair(metric: metric)
     }
 
     /// Icon that carries a non-normal tone.

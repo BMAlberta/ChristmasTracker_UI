@@ -51,5 +51,7 @@ nonisolated struct LiveLaunchStateResetter: LaunchStateResetting {
         // The dashboard's device-local stores: person hues and the list view mode.
         defaults.removeObject(forKey: PersistedPersonHueAssigner.storageKey)
         defaults.removeObject(forKey: UserDefaultsDashboardViewModeStore.storageKey)
+        // The list detail's item view mode (LST1-5c), cleared the same way as the dashboard's.
+        defaults.removeObject(forKey: UserDefaultsListItemViewModeStore.storageKey)
     }
 }

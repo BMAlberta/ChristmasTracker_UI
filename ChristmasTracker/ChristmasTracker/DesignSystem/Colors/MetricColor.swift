@@ -29,17 +29,36 @@ nonisolated enum MetricColor: String, CaseIterable, Sendable {
     /// The metric color at 12% over the surface (stat cell fill).
     var tintPair: ThemeColorPair { pair.overSurface(opacity: ThemeTint.metric) }
 
+    /// The metric color at the strong opacity (26% light, 22% dark) over the surface (strong stat cell fill).
+    var strongTintPair: ThemeColorPair {
+        func blend(_ mode: ThemeMode) -> ThemeRGB {
+            ThemeBlend.blend(
+                pair.rgb(mode), over: ThemeTokenTable.rgb(.surface, mode), opacity: ThemeTint.metricStrong(mode)
+            )
+        }
+        return ThemeColorPair(light: blend(.light), dark: blend(.dark))
+    }
+
+    /// The metric color mixed 30% toward the text color: the number on a strong cell.
+    var strongNumberPair: ThemeColorPair {
+        func mix(_ mode: ThemeMode) -> ThemeRGB {
+            ThemeBlend.blend(ThemeTokenTable.rgb(.textPrimary, mode), over: pair.rgb(mode), opacity: 0.3)
+        }
+        return ThemeColorPair(light: mix(.light), dark: mix(.dark))
+    }
+
     var color: Color { pair.color }
     var tintColor: Color { tintPair.color }
 }
 
-/// Tag tones: quiet (neutral), warn (near a limit), alert (over a limit).
+/// Tag tones: quiet and neutral (secondary background), calm (all done), warn (near a limit), alert (over a limit).
 nonisolated enum TagTone: String, CaseIterable, Sendable {
-    case quiet, warn, alert
+    case quiet, warn, alert, calm, neutral
 
     var fillPair: ThemeColorPair {
         switch self {
-        case .quiet: return ThemeColorPair(token: .backgroundSecondary)
+        case .quiet, .neutral: return ThemeColorPair(token: .backgroundSecondary)
+        case .calm: return MetricColor.bought.tintPair
         case .warn: return ThemeColorPair(token: .highlight).overSurface(opacity: ThemeTint.warn)
         case .alert: return ThemeColorPair(token: .accent).overSurface(opacity: ThemeTint.alert)
         }
@@ -54,9 +73,10 @@ nonisolated enum TagTone: String, CaseIterable, Sendable {
     /// Icon shown when none is given: warn and alert always carry one.
     var defaultIcon: String? {
         switch self {
-        case .quiet: return nil
+        case .quiet, .neutral: return nil
         case .warn: return AppIcons.warning
         case .alert: return AppIcons.alert
+        case .calm: return AppIcons.calm
         }
     }
 }

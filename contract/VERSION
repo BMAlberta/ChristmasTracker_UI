@@ -1,5 +1,5 @@
-backend_commit=b52957ced3499c865ffa165bd16b15045309a9b9
-decisions_revision=41
-spec_sha256=43800da4ba32e622fb298721fe94edb7897adec4fcedeb83f42ccca102fef559
+backend_commit=c3f19fbf5d9877bf110dc7542695e551ac306cb8
+decisions_revision=51
+spec_sha256=da703187295207e6f05d9bc22a48413262e4f93a4d0931d82be287e8798fe0a1
 status=CONFORMANT
-synced_at=2026-11-15T21:29:38Z
+synced_at=2026-12-01T18:54:08Z

@@ -46,6 +46,8 @@ nonisolated struct ListItem: Identifiable, Equatable, Hashable, Sendable {
     /// The server's own counts; nil when the server omits them (viewers who cannot see activity).
     let quantityPurchased: Int?
     let quantityRemaining: Int?
+    /// The caller's own summed purchase quantity; nil when the server omits it.
+    let quantityPurchasedByMe: Int?
 
     init(
         id: String,
@@ -67,7 +69,8 @@ nonisolated struct ListItem: Identifiable, Equatable, Hashable, Sendable {
         purchases: [ListItemPurchaseSummary]? = nil,
         totalQuantityPurchased: Int? = nil,
         quantityPurchased: Int? = nil,
-        quantityRemaining: Int? = nil
+        quantityRemaining: Int? = nil,
+        quantityPurchasedByMe: Int? = nil
     ) {
         self.id = id
         self.listId = listId
@@ -89,6 +92,7 @@ nonisolated struct ListItem: Identifiable, Equatable, Hashable, Sendable {
         self.totalQuantityPurchased = totalQuantityPurchased
         self.quantityPurchased = quantityPurchased
         self.quantityRemaining = quantityRemaining
+        self.quantityPurchasedByMe = quantityPurchasedByMe
     }
 }
 

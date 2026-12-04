@@ -62,9 +62,12 @@ struct MemberConfirmationTests {
 
     // CHANGED (I3c-A, decision "deleting a list is presented as archiving it"): ListDeleteConfirmation
     // is deleted and replaced by ListArchiveConfirmation; the assertion is the same, on the new type.
+    // CHANGED (LST1-7): ListArchiveConfirmation is deleted and replaced by ListDestructiveCopy.archive; the
+    // assertion is the same, on the new type (the archive title now names the list).
     @Test("The leave and archive confirmations are different")
     func leaveIsNotArchive() {
-        #expect(LeaveListConfirmation.confirmButtonTitle != ListArchiveConfirmation.confirmButtonTitle)
-        #expect(LeaveListConfirmation.title != ListArchiveConfirmation.title)
+        let archive = ListDestructiveCopy.archive(listName: "Fake List")
+        #expect(LeaveListConfirmation.confirmButtonTitle != archive.confirmTitle)
+        #expect(LeaveListConfirmation.title != archive.title)
     }
 }

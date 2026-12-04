@@ -5,7 +5,8 @@
 //  TH1-T3: source scans for the status views. Comments are stripped before matching.
 //   1. no system color and no UIColor in the status files and the two item views
 //   2. ItemStatus has no `var color`; `tokenColor` exists nowhere in the app sources
-//   3. ItemRow and ItemDetailView show status through StatusPill
+//   3. ItemDetailView shows status through StatusPill (LST1-6c: ItemRow was deleted with the old list screen; the
+//      list rows draw ItemStatePill, pinned by the list detail scans)
 //   4. StatusPill and StatusDotLabel are one accessibility element; the dot scales; no hex strings;
 //      `.white` appears only in an allowlist of files
 //
@@ -41,7 +42,7 @@ struct StatusStyleScanTests {
 
     private let statusFiles = [
         "ItemStatus.swift", "ItemStatusStyle.swift", "StatusPill.swift", "StatusDotLabel.swift",
-        "ItemRow.swift", "ItemDetailView.swift"
+        "ItemDetailView.swift"
     ]
 
     // MARK: 1. No system colors
@@ -84,16 +85,16 @@ struct StatusStyleScanTests {
 
     // MARK: 3. Views use StatusPill
 
-    @Test func itemRowAndItemDetailUseStatusPill() throws {
+    @Test func itemDetailUsesStatusPill() throws {
         let tree = try tree()
-        for name in ["ItemRow.swift", "ItemDetailView.swift"] {
+        for name in ["ItemDetailView.swift"] {
             #expect(try code(named: name, in: tree).contains("StatusPill("), "\(name) does not use StatusPill(")
         }
     }
 
-    @Test func itemRowAndItemDetailDoNotRenderTheMarkerNameThemselves() throws {
+    @Test func itemDetailDoesNotRenderTheMarkerNameItself() throws {
         let tree = try tree()
-        for name in ["ItemRow.swift", "ItemDetailView.swift"] {
+        for name in ["ItemDetailView.swift"] {
             let source = try code(named: name, in: tree)
             #expect(!source.contains("marker.displayName"), "\(name) renders marker.displayName")
             #expect(!source.contains("statusMarker.displayName"), "\(name) renders statusMarker.displayName")

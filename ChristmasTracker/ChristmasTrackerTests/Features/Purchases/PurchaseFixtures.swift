@@ -166,7 +166,7 @@ nonisolated enum PurchaseFixtures {
             id: id, itemId: itemId, quantity: quantity, totalCost: totalCost,
             storeName: storeName, notes: notes, confirmationNumber: confirmationNumber,
             trackingNumber: trackingNumber, shippingStatus: shippingStatus,
-            shippedAt: shippedAt, deliveredAt: deliveredAt,
+            shippedAt: shippedAt, deliveredAt: deliveredAt, wrapped: false,
             purchaser: wirePerson(id: "user-3", name: "Sam Buyer"),
             recipient: wirePerson(id: "user-1", name: "Pat Recipient"),
             item: .init(id: itemId, name: itemName, listId: listId),

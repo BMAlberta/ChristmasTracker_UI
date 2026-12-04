@@ -60,6 +60,15 @@ production", not "mock mode".
 | `allListScenarios` | Seven lists: adds viewer, public and archived lists. |
 | `budgetNearLimit` | Standard lists; Tommy at 93 percent of limit, Jordan over it. |
 | `emptyLists` | No lists, no items. |
+| `listMembers` | LST1-7: every list scenario (as `allListScenarios`) plus `mock-list-shared` ("Riley's Shared List": you own it, co-owner Pat Sample, members Casey Member and Jordan Sample). The FIRST member Remove throws `ListError.server`, later ones answer; removing the co-owner is not counted. |
+| `purchaseError` | LST1-8: the standard lists; the FIRST record-purchase call throws `PurchaseError.server` (the quick sheet shows `buy.banner`), the next answers. |
+| `listScenarios` | LST1-9: the standard lists plus ten extra current-year lists you own (item mock and purchase access know their items): `mock-list-empty` (empty, can add), `mock-list-empty-self` (empty, you are the recipient), `mock-list-allbought` (everything bought), `mock-list-priority` (priorities 1, 4, 4, 8 with the name tie Amber Mug before Blue Mug), `mock-list-states` (open, partly bought 1 of 3, bought by you, bought by someone else, wrapped, gifted), `mock-list-long` (14 open items, equal priority, for the scroll tests), `mock-list-roomy` (the recipient's mock limit is 1000, the total limit 50: a purchase over 50 gets a total-level warning ALONE), `mock-list-paths` (`mock-item-lost-1`: the first record call RECORDS the purchase and then throws `PurchaseError.unconfirmed`; `mock-item-ghost-1`: shown by the item mock but unknown to the purchase access, so recording answers 404), `mock-list-roster` (you own it; roster Casey Member and "Test User" = the signed-in `mock-test`; co-owner Pat Sample) and `mock-list-roster-co` (contrived: you are the CO-OWNER, so the meta line reads "Owned by Pat Sample", and the flags would show Remove on your own row). |
+| `listOlderYear` | LST1-9: the standard lists plus `mock-list-child-older` ("Tommy's Last Year", the year before, one open and one bought item) and a budget for that year: total 600, Tommy limit 200 (spent 300), Jordan limit 100 (spent 120). |
+| `listActionErrors` | LST1-9: as `listMembers`, and the FIRST co-owner removal and the FIRST Archive (`deleteList`) also throw `ListError.server`. The first member removal (also the first Leave) throws as in `listMembers`. Later calls answer. |
+
+Mock purchases (LST1-8): a recorded mock purchase moves the mock item (purchased total, status PARTIAL or PURCHASED, the caller's own
+count), so the list rows, the stat cells and the groups change after a record. The mock recorder asks for the budget confirmation when a
+purchase would take the recipient's or the total spend above 50 (`MockPurchaseRules`); a lower amount records at once.
 
 ## Lanes
 
@@ -128,9 +137,113 @@ E2E identifiers (declared in `UITestIdentifiers.swift`):
 | `dashboard.archived` | the "Archived lists (n)" link row, only when archived lists exist |
 | `archived.root` | the archived lists screen (Rows style: one grouped card of rows) |
 | `archived.row.<id>` | one archived list, ONE element: label "NAME. TITLE.", no value, no tag, at least 64pt high; rows touch (1pt divider) |
-| `listDetail.root` | list detail scroll content, once loaded |
-| `listDetail.itemStatus` | an item row, only while its status marker is shown (viewers never see it) |
-| `listDetail.purchaseCount` | the Progress card, only when the stats card is shown |
+| `listDetail.root` | list detail scroll content, once loaded (kept in LST1-6c, D13) |
+| `list.header`, `list.back`, `list.menu`, `list.add`, `list.sentence` | the wired list detail (LST1-6c, spec 02 section 13): header, back (44pt, "Back to Lists"; also shown over the loading skeleton and the full error), the actions menu (only when the flags give it rows), plus ("Add item" or "Add a surprise gift"), the state sentence (one element, chip words included) |
+| `list.stat.bought`, `list.stat.byYou`, `list.stat.spent` | the stat cells, sighted views only (one element each; none for recipient, contributor or viewer) |
+| `list.group.<open|bought|surprises|items>` | a group section header (a heading) |
+| `list.item.<id>` | one item row or gallery card, ONE element whose label carries the state words (sighted only); `list.item.<id>.buy` is the separate Buy button, only for open or partly bought items on a list you can buy on |
+| `list.itemView.detailed|compact|gallery` | the item view switch on the first group header; the chosen one has the selected trait. Stored under its own key, separate from the Dashboard's |
+| `list.banner.stale`, `list.banner.retry` | the stale banner ("Couldn't update. Showing saved data.") and its Retry button, in the banner slot of the body |
+| `menu.edit`, `menu.members`, `menu.archive`, `menu.leave` | the List actions sheet (LST1-7, `ListActionsSheet`; title "List actions"); only the rows `ListDetailActions.menuRows` gives, each a button. Archive list and Leave list are plain cranberry text rows |
+| `menu.archive.title`, `.message`, `.confirm`, `.cancel`; `menu.leave.title`, `.message`, `.confirm`, `.cancel` | the destructive confirmation SHEET (LST1-7, `DestructiveConfirmationSheet`, handed over from the actions sheet in the same sheet slot): title and message texts, the cranberry-filled confirm button ("Archive list", "Leave list") and a plain Cancel |
+| `members.row.<personId>`, `members.remove`, `members.add`, `members.close`, `members.ownerNote`, `members.actionBanner` | the Members sheet (LST1-7, `ListMembersSheet`): one element group per person (the owner, the co-owner, then the roster), the Remove buttons (label "Remove NAME" or "Remove NAME as co-owner"; only where the flags give one), "Add a member" (primary), Close, the owner-only note and the action banner of a failed remove, inside the open sheet. There is no Leave in this sheet |
+
+| `buy.sheet`, `buy.quantity`, `buy.cost`, `buy.more`, `buy.submit`, `buy.cancel`, `buy.note`, `buy.banner`, `buy.store`, `buy.confirmation`, `buy.tracking`, `buy.notes` | the quick record-purchase sheet of the list screen (LST1-8, `RecordPurchaseQuickSheet`; Item detail and Add item keep the old form): the content container, the quantity stepper (SwiftUI splits its identifier: the buttons are `buy.quantity-Increment` and `buy.quantity-Decrement`, each with the quantity as its accessibility value), the total cost field, the "Store, order number and notes" disclosure and its four fields, the primary button (label "Enter the total cost" while disabled, "Record purchase" when ready), Cancel, the inline over-purchase note, and the standard error banner (inside the sheet, never a toast) |
+| `buy.warn.title`, `buy.warn.block`, `buy.warn.confirm`, `buy.warn.change` | the sheet's second state, shown only when the server answers `confirmation_required`: "Check your budget", one alert panel per warning, "Record anyway" (the quick sheet's cranberry fill, a named exception) and "Change the amount" |
+| `toast` | the toast of the list screen; "Purchase recorded" after a recorded purchase (label is the message) |
+
+Retired in LST1-6c (the old list detail screen; the page object `ListDetailScreen` exposes `retiredElements`, which must stay
+empty): `listDetail.itemStatus` (now the state words in the `list.item.<id>` label; the pill is not queryable), `listDetail.purchaseCount`
+(now `list.stat.*`), `listDetail.editButton` (now `menu.edit`), `listDetail.archiveButton` (now `menu.archive`),
+`listDetail.addItemButton` (now `list.add` and `list.empty.add`) and `listDetail.itemsUnavailable` (now `list.itemsUnavailable`, the card
+shown when the items failed to load and nothing is cached: header title and meta, no sentence, no cells, no empty card).
+Also retired in LST1-7 (with `MembersSectionView`): `listDetail.leaveButton` (Leave is only `menu.leave`, then the confirmation sheet),
+`listDetail.addMemberButton` (now `members.add`) and `listDetail.removeMemberButton` (now `members.remove`). The members sheet repeats the
+screen's action banner (`members.actionBanner`) so a failed remove is visible while the sheet is open.
+
+`ListDetailSheetsUITests` (LST1-7, in `Full`, not pixel based; run it with `--only ListDetailSheetsUITests`) covers the actions sheet rows per
+persona, the archive and leave confirmation sheets (title, message, Cancel, Confirm) and the members sheet (Remove on the co-owner row, the
+owner-only note, Close, remove co-owner end to end, a failed remove inside the open sheet). It uses the `standard` and `allListScenarios`
+fixtures and the `listMembers` fixture: every list scenario plus `mock-list-shared` (an owner list with a co-owner, Pat Sample, and members
+Casey Member and Jordan Sample) whose FIRST member Remove throws `ListError.server` (`MockListRepository.failingMemberRemovals`); removing
+the co-owner is not counted.
+
+Known flaky: `ListDetailSheetsUITests/testActions_archivedListHasNoArchiveRow` passes at `--workers 1` but can fail at the default
+worker count with "the archived lists screen did not open" (the system "Save Password?" sheet swallows the tap; backlog B-5, the same
+family as `ArchivedListsUITests`). Re-run it alone with `--only` and `--workers 1`; do not add dismissal tricks. Cancel on a confirmation
+sheet closes the whole sheet (it does not return to the actions sheet): a ruling, pinned by the tests.
+
+## List detail test matrix (LST1-9)
+
+Spec 02 section 11 mapped to the tests that pin it. All of them are mock-lane classes in `Full`, not pixel based; run one with
+`scripts/ui-test.sh Full --only <Class>`. The base class `ListDetailUITestCase` (no tests) opens a list from the Dashboard
+with a fixture; the page objects are `ListDetailScreen` and `BuySheetScreen`. The E2E additions are deferred (backlog B-8).
+
+| ID | Test (class / test) | Fixture |
+|---|---|---|
+| LST-1 shopper | `ListDetailBodyUITests/testShopper_labelsAndBuyButtons`; `ListDetailScreenUITests/testOwner_header...`; `ListDetailStatesUITests/testLST1_shopper_groupsInOrderAndTheRule10SentenceNamesTheTopOpenItem` | `standard` |
+| LST-2 near limit | `ListDetailStatesUITests/testLST2_nearLimit_sentenceChipAndSpentCellWarn` | `budgetNearLimit` |
+| LST-3 over | `ListDetailBodyUITests/testOverBudget_...` (host); `ListDetailStatesUITests/testLST3_over_sentenceChipAndOverByCellOnTheWiredScreen` | `dashOver` |
+| LST-4 done | `ListDetailStatesUITests/testLST4_done_allBoughtChipNoOpenGroupNoBuy` | `listScenarios` |
+| LST-5 co-owner | `ListDetailStatesUITests/testLST5_coOwner_metaLineSaysOwnedByTheOwner` (meta); `ListDetailSheetsUITests/testMembers_coOwnerSeesTheOwnerOnlyNoteAndNoCoOwnerRemove` (sheet) | `listScenarios`, `allListScenarios` |
+| LST-6 member | `ListDetailStatesUITests/testLST6_member_plusSaysAddASurpriseGift`; `ListDetailScreenUITests/testMenu_memberOffersMembersAndLeaveOnly` | `standard` |
+| LST-7 recipient | `ListDetailBodyUITests/testRecipient_...` (host); `ListDetailScreenUITests/testRecipient_noBuyNoCellsNoStateWords` | `standard` |
+| LST-8 viewer | `ListDetailStatesUITests/testLST8_viewer_followingSentenceFlatItemsNoPlus`; `ListDetailSheetsUITests/testActions_viewerSeesLeaveOnly` | `allListScenarios` |
+| LST-9 archived | `ListDetailStatesUITests/testLST9_archived_chipNoPlusNoBuyNoLimitStateNoRestore` | `dashArchivedOnly` |
+| LST-10 empty | `ListDetailStatesUITests/testLST10_emptyCanAdd_cardAndAddTheFirstItem` | `listScenarios` |
+| LST-11 empty recipient | `ListDetailStatesUITests/testLST11_emptyRecipient_startYourListSentenceAndCard` | `listScenarios` |
+| LST-12 states | `ListDetailStatesUITests/testLST12_everyStateHasItsWordsAndTheBuyButtonsFollowThem` | `listScenarios` |
+| LST-13 stale | `ListDetailScreenUITests/testStaleBanner_failedRefreshShowsItAndRetryClearsIt` | `dashStale` |
+| LST-14 loading | `ListDetailStatesUITests/testLST14_loading_skeletonWithABusyLabelThenContent` | `dashSlowLoad` |
+| LST-15 item view | `ListDetailScreenUITests/testItemView_persistsAcrossRelaunch...`; `ListDetailItemViewUITests/testItemView_compactThenGalleryKeepEveryRowAndTheScrollPosition` | `standard`, `listScenarios` |
+| LST-16 buy | `ListDetailPurchaseUITests` (sheet, disabled title, record, toast); `ListDetailPurchasePathsUITests/testRecord_keepsTheScrollPosition` | `standard`, `listScenarios` |
+| LST-17 buy over budget | `ListDetailPurchaseUITests/testOverBudget_...`; `ListDetailPurchasePathsUITests/testTotalLevelWarning_oneTotalPanelAndNoRecipientPanel` | `standard`, `listScenarios` |
+| LST-18 buy partial | `ListDetailPurchaseUITests/testRecord_partialQuantityKeepsTheBuyButtonAndTheGroup`; `ListDetailPurchasePathsUITests/testLostResponse_*` (the lost-response path) | `standard`, `listScenarios` |
+| LST-19 menu by flag | `ListDetailSheetsUITests/testActions_*` (owner, member, viewer); `ListDetailPersonasUITests/testLST19_coOwner_menuRowsFollowItsFlagsEditMembersArchiveNoLeave` | `standard`, `allListScenarios` |
+| LST-20 archive | `ListDetailSheetsUITests/testArchive_confirmationNamesTheList...` | `standard` |
+| LST-21 privacy | `ListDetailPrivacyUITests/testLST21_recipient_*`, `_viewer_*`, `_blindCoOwner_*` (full-tree scan of every element for state, spend, who bought and surprise words and for `.buy`, `.pill`, `list.stat.*`, sighted groups) plus `_positiveControl_*` | `standard`, `allListScenarios` |
+| LST-22 priority | `ListDetailStatesUITests/testLST22_priority_wordsAndOrderHighFirstThenByName` | `listScenarios` |
+| LST-23 large text | `ListDetailLargeTextUITests/testLST23_largeText_accessibility5{Light,Dark}{HeaderCellsAndMenuHold,SwitchesAndBuyAreReachable,PassesTheAudit}` | `standard` |
+| LST-24 older year | `ListDetailStatesUITests/testLST24_olderYear_noLimitStateAndTheSpendWithoutALimit` | `listOlderYear` |
+
+Gaps logged by LST1-6c, 6b, 7 and 8:
+
+| Gap | Test |
+|---|---|
+| Try Again from the banner inside the open Members sheet | `ListDetailFailuresUITests/testMembers_tryAgainInTheSheetBannerRetriesTheFailedRemove` |
+| Failed co-owner removal | `ListDetailFailuresUITests/testMembers_failedCoOwnerRemovalKeepsTheRowShowsTheBannerAndTryAgainRemoves` |
+| Failed Archive, failed Leave (banner on the screen, Try Again finishes) | `ListDetailFailuresUITests/testArchive_failedShowsTheBannerOnTheScreenAndTryAgainArchives`, `testLeave_failedShowsTheBannerOnTheScreenAndTryAgainLeaves` |
+| Roster with the signed-in user (never Remove yourself; the co-owner isMe rule) | `ListDetailPersonasUITests/testMembers_rosterWithTheSignedInUserNeverOffersRemoveOnThem`, `testMembers_coOwnerRowOfTheSignedInUserHasNoRemoveEvenWhenTheFlagsWouldShowOne` |
+| Session end tears down open sheets | NOT covered: nothing in the mock lane can end the session while a sheet is open (sign-out is on the Profile tab, which a sheet covers, and no mock hook ends a session). Needs a test-only launch hook (a scope decision); unit coverage is `resetMembersState` in the wiring scans |
+| Lost-response purchase path | `ListDetailPurchasePathsUITests/testLostResponse_*` |
+| Total-level warning | `ListDetailPurchasePathsUITests/testTotalLevelWarning_oneTotalPanelAndNoRecipientPanel` |
+| 404 item gone | `ListDetailPurchasePathsUITests/testItemGone_aNotFoundClosesTheSheetWithoutAToastOrABanner` (the mock does not remove the item: only the silent close is asserted) |
+| Scroll position kept after recording | `ListDetailPurchasePathsUITests/testRecord_keepsTheScrollPosition` |
+| Try Again after a server error in the purchase sheet | `ListDetailPurchasePathsUITests/testError_tryAgainInTheSheetBannerRecordsThePurchase` |
+
+Known behaviour of these classes (LST1-9 runs): the FIRST test that opens a list on each simulator clone failed with "the list
+detail screen did not appear" in every run (the B-5 Save Password family: at 3 workers each of the three clones lost its first
+test, at 1 worker the first test lost it); the same test passes when another test runs before it on that clone (re-run it
+together with any earlier test, for example `--only ArchivedListsUITests/testArchived_rowsAreOneElementEachWithNameAndTitleAndNoValue
+--only <your test> --workers 1`). No dismissal trick is kept in the tests. `scrollIntoView` (in `ListDetailUITestCase`) waits until
+the Dashboard has stopped scrolling before it taps an entry: with the 13 lists of `listScenarios` a tap on a still-moving
+scroll view only stops it. Harness notes: (1) the `-uiTestDynamicType` override is a SwiftUI `.dynamicTypeSize` on the root view and did NOT
+reach presented sheets (the List actions title was 29pt tall at accessibility5, rows 42.25pt). The list detail classes and the
+three packs therefore ask for accessibility5 the system way, launch argument `-UIPreferredContentSizeCategoryName
+UICTContentSizeCategoryAccessibilityXXXL` (`UITestLaunch.arguments(systemContentSize:)`, mapped in
+`ListDetailUITestCase.launchWithSystemSize`); `ListDetailLargeTextUITests` asserts that the sheet text is large and that the
+rows are at least 44pt and not clipped. The Dashboard classes keep the root override. (2) the item view Gallery is a lazy grid,
+so only the cards near the screen exist.
+
+Screenshot packs of the real screen (written in LST1-9, NOT run there; in `Screenshots`, skipped in `Full`; a unit scan,
+`ListDetailViewsSourceScanTests/everyPackIsPinnedToTheScreenshotsPlan`, pins every `*ScreenshotPackUITests` class to that):
+`ListDetailSheetsScreenshotPackUITests` (actions sheet for owner, member, viewer and co-owner, archive and leave
+confirmations, Members sheet as owner and co-owner, Edit list), `ListDetailPurchaseScreenshotPackUITests` (sheet empty,
+typed cost, over-purchase note, budget check, confirm in flight (best effort: the mock answers at once), error banner, toast)
+and `ListDetailStatesScreenshotPackUITests` (loading skeleton, stale banner, items unavailable, archived). Each test is one
+scenario launched in four modes (light, dark, accessibility5, accessibility5-dark) with a shot at the top and after each
+swipe up (at most 6) until two shots are identical. Names `<pack>-<scenario>-<mode>-<nn>` with pack `listDetailSheets`,
+`listDetailPurchase` or `listDetailStates`; the shared base class is `ListDetailScreenshotPackCase`.
 
 ## Rules
 
@@ -151,13 +264,58 @@ scripts/ui-test.sh Screenshots
 ```
 
 `Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
-stat cells, archived, E2E personas). `Screenshots.xctestplan` runs two classes, `DashboardScreenshotPackUITests` and
-`FullErrorScreenshotPackUITests`, the screenshot packs for design review (they assert no pixels, and `Full` skips
-both; `Dashboard` does not include the second). It attaches 43 named images: 37 from the dashboard pack
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs seven classes, `DashboardScreenshotPackUITests`,
+`FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests`, `ListDetailBodyScreenshotPackUITests` and
+(LST1-9) `ListDetailSheetsScreenshotPackUITests`, `ListDetailPurchaseScreenshotPackUITests` and
+`ListDetailStatesScreenshotPackUITests`, the screenshot packs for design review (they assert no pixels, and `Full` skips all
+seven; `Dashboard` does not include the last six). It attaches 43
+named images from the first two packs: 37 from the dashboard pack
 (`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`) and 6 from the full-error pack
-(`fullError-<dashboard|children>-<light|dark|accessibility5>`). Export them from the xcresult bundle path the
-script prints, into an empty folder outside the repo, and do not commit them:
-`xcrun xcresulttool export attachments --path <bundle> --output-path <empty folder>`.
+(`fullError-<dashboard|children>-<light|dark|accessibility5>`); plus the component gallery shots (below). Export them
+from the xcresult bundle path the script prints, into a NEW EMPTY folder outside the repo (never reuse one), and do
+not commit them: `xcrun xcresulttool export attachments --path <bundle> --output-path <new empty folder>`.
+
+`ListDetailComponentsScreenshotPackUITests` (LST1-5d) shows the list detail components (stat cells, tags, header
+sentences, pills, priority, group headers, view switches, skeleton, gallery grid, toast) in a UI-test-only gallery,
+`ListDetailComponentGallery`, reached with the launch argument `-uiTestComponentGallery` (ignored in production, like
+the other launch flags). It launches without a fixture or sign-in, scrolls the one screen until the marker
+`gallery.end` is on screen, and attaches a shot at the top and after each swipe, in four modes: light, dark,
+accessibility5 and accessibility5 dark. The toast shows only while the last section is on screen (so it never covers
+another component); the pack ends with one extra shot named `...-<nn>-toast`. Names:
+`listDetailGallery-<light|dark|accessibility5|accessibility5-dark>-<nn>`.
+Identifiers: `gallery.root`, `gallery.end`, `gallery.section.<title>`.
+
+`ListDetailBodyScreenshotPackUITests` (LST1-6b) shows the real list detail body (`ListDetailBody`: header, item rows,
+gallery cards, groups, empty card) built from the real content model with fixture data, no network and no sign-in.
+The app's UI-test-only host `ListDetailBodyScenarioHost` is reached with `-uiTestListDetailBody <scenario>` (ignored
+in production, like the other flags; an unknown or missing scenario stops the app at launch like a bad fixture). It
+is checked after the configuration-error branch in `ChristmasTrackerApp`. The item view is local to the host (no
+stored setting). Scenarios: `shopper`, `shopperCompact`, `shopperGallery`, `nearLimit`, `overBudget`, `allBought`,
+`coOwner`, `member`, `recipient`, `viewer`, `blindCoOwner`, `archived`, `emptyCanAdd`, `emptyRecipient`,
+`emptyCannotAdd`, `stress` and `stressGallery` (long words, for the largest text size). One test per scenario; each
+launches the app in four modes (light, dark, accessibility5, accessibility5-dark), takes a shot at the top and after
+each swipe up until two shots in a row are identical (at most 14 swipes). The class is in `Screenshots` and skipped in
+`Full`. Names: `listDetailBody-<scenario>-<light|dark|accessibility5|accessibility5-dark>-<nn>`. Identifiers on the
+host: `listDetail.root` plus the spec 02 section 13 `list.*` identifiers. The host is a test aid for 6b; LST1-6c puts
+the same body behind the real screen (done in LST1-6c: `ListDetailView` renders `ListDetailBody`).
+
+`ListDetailBodyUITests` (LST1-6b, in `Full`, not pixel based) pins the body's accessibility contract at runtime on the
+same host (page helper `Pages/ListDetailBodyScreen.swift`, identifiers in `UITestIdentifiers.ListBody`): shopper (the
+spent cell's label is the content model's, a row's label carries its state words, Buy buttons exist for open and partly
+bought items only), over budget (`list.sentence` label includes the chip words "Over budget"), recipient and viewer (no
+`.buy` element, no `list.stat.*`, no state word in any row or sentence label, no surprise item, viewer has no
+`list.add`), archived (no `list.add`, no Buy). `list.chip` and `list.item.<id>.pill` are not queryable: the chip tag
+and the pills are drawn but hidden from VoiceOver, because spec 10 makes the sentence and each row one element (see the
+note in spec 02 section 13).
+
+`ListDetailScreenUITests` (LST1-6c, in `Full`, not pixel based) drives the REAL wired screen from the Dashboard with the
+standard fixture (page helper `Pages/ListDetailScreen.swift`, identifiers in `UITestIdentifiers.ListBody`): header, sentence,
+groups and stat cells, back to the Dashboard; tapping an item opens Item detail; plus opens Add item; the menu shows only the
+rows of the persona (owner: Edit, Members, Archive; member: Members, Leave) and Members opens the members sheet; Buy opens
+Record Purchase for that item and Cancel returns; the item view persists across a relaunch and does not change the
+Dashboard's view; the stale banner shows after a failed pull to refresh and Retry clears it (fixture `dashStale`, whose
+list repository now also scripts `fetchListDetail`: answers, throws, answers); a recipient has no Buy, no cell and no state
+word. `ItemStatusIdentifierUITests` is the positive control for the E2E viewer absence checks (state words and `list.stat.*`).
 
 Plans are `ChristmasTracker/Smoke.xctestplan` (SignInSmokeUITests only), `E2E.xctestplan`, `Full.xctestplan` (all UI
 tests: the smoke test and the reset test; the Xcode template tests were deleted) and

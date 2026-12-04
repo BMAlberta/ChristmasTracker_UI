@@ -13,7 +13,7 @@
 //  reality, and stale entries fail):
 //   - LoginView.swift          field style and biometric button
 //   - RegistrationView.swift   field style
-//   - ListComponents.swift     archived badge stroke
+//   (LST1-6c: the ListComponents.swift entry, the archived badge stroke, went with the badge.)
 //
 
 import Foundation
@@ -25,8 +25,7 @@ struct SurfaceSourceScanTests {
 
     static let handBuiltCardAllowlist: Set<String> = [
         "Features/Authentication/Views/LoginView.swift",
-        "Features/Authentication/Views/RegistrationView.swift",
-        "Features/Lists/Views/ListComponents.swift"
+        "Features/Authentication/Views/RegistrationView.swift"
     ]
 
     private static let scopedPrefixes = ["Features/", "DesignSystem/", "App/", "Navigation/"]

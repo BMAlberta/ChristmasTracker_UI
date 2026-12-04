@@ -17,9 +17,12 @@ enum UITestLaunch {
     /// omits `-uiTestResetState` for a relaunch that must keep the previous launch's device state.
     static func arguments(
         fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil,
-        now: String? = nil, resetState: Bool = true
+        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil
     ) -> [String] {
         var arguments = resetState ? baseArguments : baseArguments.filter { $0 != "-uiTestResetState" }
+        // LST1-9: the SYSTEM way (UIKit reads it for every window, so presented sheets scale too), e.g.
+        // `UICTContentSizeCategoryAccessibilityXXXL`. `-uiTestDynamicType` is a SwiftUI environment override on the root.
+        if let systemContentSize { arguments += ["-UIPreferredContentSizeCategoryName", systemContentSize] }
         if let fixture { arguments += ["-mockFixture", fixture] }
         if let dynamicType { arguments += ["-uiTestDynamicType", dynamicType] }
         if let appearance { arguments += ["-uiTestAppearance", appearance] }
@@ -46,11 +49,12 @@ enum UITestLaunch {
     @MainActor
     static func launchApp(
         fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil,
-        now: String? = nil, resetState: Bool = true
+        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments(
-            fixture: fixture, dynamicType: dynamicType, appearance: appearance, now: now, resetState: resetState
+            fixture: fixture, dynamicType: dynamicType, appearance: appearance, now: now, resetState: resetState,
+            systemContentSize: systemContentSize
         )
         app.launch()
         return app

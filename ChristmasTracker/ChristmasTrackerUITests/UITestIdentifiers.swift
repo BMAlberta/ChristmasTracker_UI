@@ -95,13 +95,101 @@ enum UITestIdentifiers {
         /// NEW (UT2): a marker on the root container of the list detail screen (the ScrollView in
         /// ListDetailView.detailContent), present once the detail has loaded.
         static let root = "listDetail.root"
-        /// UT2: the status marker of an item. ItemRow combines its children into one accessibility
-        /// element and sets this identifier on that element only while the marker is shown. Must NOT
-        /// exist for a viewer (canSeeGiftActivity false); ItemStatusIdentifierUITests proves it surfaces
-        /// when gift activity is visible, so the absence assertion is not vacuous.
-        static let itemStatus = "listDetail.itemStatus"
-        /// NEW (UT2): the Progress card with the item and purchased counts (ListDetailView.statsCard).
-        /// Must NOT exist for a viewer.
-        static let purchaseCount = "listDetail.purchaseCount"
+
+        /// Retired in LST1-6c with the old list detail screen. They no longer exist in the app: the only use
+        /// left is the assertion that they are ABSENT. Mapping: `itemStatus` -> the state words in the
+        /// `list.item.<id>` label (the pill is not queryable, spec 10); `purchaseCount` -> `list.stat.*`;
+        /// `editButton`, `archiveButton`, `addMemberButton`, `leaveButton` -> `menu.*` and the members sheet;
+        /// `addItemButton` -> `list.add` and `list.empty.add`.
+        enum Retired {
+            static let itemStatus = "listDetail.itemStatus"
+            static let purchaseCount = "listDetail.purchaseCount"
+            static let editButton = "listDetail.editButton"
+            static let archiveButton = "listDetail.archiveButton"
+            static let addItemButton = "listDetail.addItemButton"
+            static let itemsUnavailable = "listDetail.itemsUnavailable"
+            /// Retired in LST1-7 with `MembersSectionView`: Leave left the members sheet for the List actions sheet.
+            static let leaveButton = "listDetail.leaveButton"
+            static let addMemberButton = "listDetail.addMemberButton"
+            static let removeMemberButton = "listDetail.removeMemberButton"
+        }
+    }
+
+    /// LST1-7: the List actions sheet's confirmations and the Members sheet.
+    enum Sheets {
+        static let archiveTitle = "menu.archive.title"
+        static let archiveMessage = "menu.archive.message"
+        static let archiveConfirm = "menu.archive.confirm"
+        static let archiveCancel = "menu.archive.cancel"
+        static let leaveTitle = "menu.leave.title"
+        static let leaveMessage = "menu.leave.message"
+        static let leaveConfirm = "menu.leave.confirm"
+        static let leaveCancel = "menu.leave.cancel"
+        static let membersRowPrefix = "members.row"
+        static let membersRemove = "members.remove"
+        static let membersAdd = "members.add"
+        static let membersClose = "members.close"
+        static let membersBanner = "members.actionBanner"
+        static let membersOwnerNote = "members.ownerNote"
+        static func membersRow(id: String) -> String { membersRowPrefix + "." + id }
+    }
+
+    /// LST1-8: the quick record-purchase sheet of the list screen (spec 02 sections 8 and 13) and the toast.
+    enum Buy {
+        static let sheet = "buy.sheet"
+        static let quantity = "buy.quantity"
+        static let cost = "buy.cost"
+        static let more = "buy.more"
+        static let submit = "buy.submit"
+        static let cancel = "buy.cancel"
+        static let note = "buy.note"
+        static let banner = "buy.banner"
+        static let warnTitle = "buy.warn.title"
+        static let warnBlock = "buy.warn.block"
+        static let warnConfirm = "buy.warn.confirm"
+        static let warnChange = "buy.warn.change"
+        static let store = "buy.store"
+        static let confirmation = "buy.confirmation"
+        static let tracking = "buy.tracking"
+        static let notes = "buy.notes"
+        static let toast = "toast"
+    }
+
+    /// LST1-6b: the list detail body (spec 02 section 13), shown by the scenario host.
+    enum ListBody {
+        static let sentence = "list.sentence"
+        static let statBought = "list.stat.bought"
+        static let statByYou = "list.stat.byYou"
+        static let statSpent = "list.stat.spent"
+        static let add = "list.add"
+        /// LST1-6c: the wired screen.
+        static let header = "list.header"
+        static let back = "list.back"
+        static let menu = "list.menu"
+        static let bannerStale = "list.banner.stale"
+        static let bannerRetry = "list.banner.retry"
+        static let itemViewDetailed = "list.itemView.detailed"
+        static let itemViewCompact = "list.itemView.compact"
+        static let itemViewGallery = "list.itemView.gallery"
+        static let groupPrefix = "list.group"
+        static let menuEdit = "menu.edit"
+        static let menuMembers = "menu.members"
+        static let menuArchive = "menu.archive"
+        static let menuLeave = "menu.leave"
+        /// LST1-9: the rest of spec 02 section 13 that the new tests read.
+        static let title = "list.title"
+        static let meta = "list.meta"
+        static let loading = "list.loading"
+        static let empty = "list.empty"
+        static let emptyAdd = "list.empty.add"
+        static let itemsUnavailable = "list.itemsUnavailable"
+        static let groupOpen = "list.group.open"
+        static let groupBought = "list.group.bought"
+        static let groupSurprises = "list.group.surprises"
+        static let groupItems = "list.group.items"
+        static let itemPrefix = "list.item"
+        static let buySuffix = ".buy"
+        static func item(id: String) -> String { itemPrefix + "." + id }
+        static func buy(id: String) -> String { item(id: id) + buySuffix }
     }
 }

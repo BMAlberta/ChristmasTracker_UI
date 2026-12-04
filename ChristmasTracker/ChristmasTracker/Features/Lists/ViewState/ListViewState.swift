@@ -268,16 +268,7 @@ nonisolated enum ListItemsScope {
     }
 }
 
-// MARK: - Delete confirmation
-
-/// Deleting a list is presented as archiving it.
-nonisolated enum ListArchiveConfirmation {
-    static let title = "Archive this list?"
-    static let message = "The list moves to Archived and can no longer be edited. "
-        + "Items and purchases can still be recorded there."
-    static let confirmButtonTitle = "Archive List"
-    static let actionTitle = "Archive List"
-}
+// The Archive confirmation copy (deleting a list is presented as archiving it) lives in ListDestructiveCopy (LST1-7).
 
 nonisolated enum ListArchivedBadge {
     static let title = "Archived"

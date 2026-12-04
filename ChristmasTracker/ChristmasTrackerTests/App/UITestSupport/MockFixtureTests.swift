@@ -42,10 +42,18 @@ struct MockFixtureTests {
     }
 
     // DSH1-S3: the four original fixtures plus the fourteen dashboard fixtures (DashboardFixtureLaunchTests).
-    @Test("there are exactly twenty fixtures")
+    // LST1-6c fix round: 21 with `listItemsError` (the first items load throws, the next answers).
+    // LST1-7: 22 with `listMembers` (a co-owned owner list; the first member Remove throws).
+    // LST1-8: 23 with `purchaseError` (the first record-purchase call throws a server error).
+    // LST1-9: 26 with `listScenarios`, `listOlderYear` and `listActionErrors` (ListScenarioFixtureTests).
+    @Test("there are exactly twenty-six fixtures")
     func caseCount() {
-        #expect(MockFixture.allCases.count == 20)
-        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 20)
+        #expect(MockFixture.allCases.count == 26)
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 26)
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).isSuperset(of: ["listScenarios", "listOlderYear", "listActionErrors"]))
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("purchaseError"))
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("listMembers"))
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("listItemsError"))
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("dashFullError"))
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("childrenFullError"))
     }

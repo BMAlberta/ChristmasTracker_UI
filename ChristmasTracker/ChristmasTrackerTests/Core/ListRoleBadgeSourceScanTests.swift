@@ -21,18 +21,6 @@ struct ListRoleBadgeSourceScanTests {
         return ItemSourceScan.codeOnly(try String(contentsOf: url, encoding: .utf8))
     }
 
-    /// The `ListBadge` struct only (up to the first preview that follows it).
-    private func badgeRegion() throws -> String {
-        let source = try code(named: "ListComponents.swift")
-        let start = try #require(source.range(of: "struct ListBadge"), "ListBadge not found")
-        let rest = source[start.lowerBound...]
-        let tail = rest.dropFirst("struct ListBadge".count)
-        if let next = tail.range(of: "\n#Preview") {
-            return String(rest[rest.startIndex..<next.lowerBound])
-        }
-        return String(rest)
-    }
-
     private static let banned = [
         "highlightColor", "accentColor", ".highlight", ".accent", "highlightStrong",
         "destructiveColor", "statusWrapped", "statusGifted", "statusPartial"
@@ -45,31 +33,8 @@ struct ListRoleBadgeSourceScanTests {
         }
     }
 
-    @Test func badgeViewUsesNeitherGoldNorCranberry() throws {
-        let region = try badgeRegion()
-        for needle in Self.banned {
-            #expect(!region.contains(needle), "ListBadge contains \(needle)")
-        }
-    }
-
-    @Test func badgeViewDrawsFromTheLookWithTokensOnly() throws {
-        let region = try badgeRegion()
-        #expect(region.contains("tone.look"))
-        #expect(region.contains("look.fillColor"))
-        #expect(region.contains("look.borderColor"))
-        #expect(region.contains("look.textColor"))
-        #expect(region.contains("strokeBorder"))
-        #expect(region.contains("RoleBadgeLook.borderWidth"))
-        for needle in ["UIColor", "#colorLiteral", "surfaceColor"] {
-            #expect(!region.contains(needle), "ListBadge contains \(needle)")
-        }
-        let initializers = try ItemSourceScan.matchingLines(#"\bColor\("#, in: region)
-        #expect(initializers.isEmpty, "ListBadge calls a Color initializer at lines \(initializers)")
-        let literal = try ItemSourceScan.matchingLines(#"\.(white|black)\b"#, in: region)
-        #expect(literal.isEmpty, "ListBadge uses .white or .black at lines \(literal)")
-        let widths = try ItemSourceScan.matchingLines(#"lineWidth:\s*[0-9]"#, in: region)
-        #expect(widths.isEmpty, "ListBadge uses a bare line width at lines \(widths)")
-    }
+    // LST1-6c: the two tests of the `ListBadge` view (no gold or cranberry; draws from the look with tokens only)
+    // were removed with the view: the new list detail has no role badge (spec 02), and nothing draws the look any more.
 
     @Test func lookMappingReadsOnlyTheToneNotARole() throws {
         let source = try code(named: "ListRoleBadge.swift")

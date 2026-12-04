@@ -128,9 +128,15 @@ nonisolated final class MockAuthenticationRepository: AuthenticationRepository, 
 
     // MARK: - Private Helpers
 
-    private func stableUserId(for email: String) -> String {
+    /// The id the mock sign-in gives the user of `email`: "mock-" plus the lowercased part before the at sign.
+    /// One definition: `MockListData.signedInUserID` is built from it (LST1-7), so the mock lists know the caller.
+    static func userId(forEmail email: String) -> String {
         let localPart = email.components(separatedBy: "@").first ?? email
         return "mock-\(localPart.lowercased())"
+    }
+
+    private func stableUserId(for email: String) -> String {
+        Self.userId(forEmail: email)
     }
 
     private func stableUser(for email: String) -> User {

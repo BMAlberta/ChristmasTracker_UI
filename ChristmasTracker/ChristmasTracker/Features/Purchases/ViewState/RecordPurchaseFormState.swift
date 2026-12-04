@@ -50,6 +50,21 @@ nonisolated struct RecordPurchaseFormState: Equatable, Sendable {
             && !confirmationNumberInvalid && !trackingNumberInvalid
     }
 
+    /// LST1-8: only the quantity and the cost. The quick sheet words its primary button from this (a detail
+    /// field over its limit must not make it say "Enter the total cost"); `isValid` still gates recording.
+    var costAndQuantityAreValid: Bool { !quantityInvalid && !totalCostInvalid }
+
+    /// LST1-8: the longest text each optional field may hold. The quick sheet cuts typed or pasted text to these.
+    static let storeNameMaximum = storeNameLimit
+    static let notesMaximum = notesLimit
+    static let confirmationNumberMaximum = confirmationNumberLimit
+    static let trackingNumberMaximum = trackingNumberLimit
+
+    /// The text cut to `limit` characters (the raw text, so its trimmed form is never longer).
+    static func capped(_ text: String, to limit: Int) -> String {
+        text.count > limit ? String(text.prefix(limit)) : text
+    }
+
     init(
         input: RecordPurchaseFormInput,
         quantityRemaining: Int?,
