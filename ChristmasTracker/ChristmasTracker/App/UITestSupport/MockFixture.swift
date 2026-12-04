@@ -51,6 +51,9 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     /// LST1-7: every list scenario plus an owner list with a co-owner and members (`mock-list-shared`); the first
     /// member Remove throws and the next answers (a failed Remove inside the open members sheet).
     case listMembers
+    /// LST1-8: standard lists; the first record-purchase call throws a server error and the next one answers
+    /// (an error shown in the quick sheet's banner, then Try Again records).
+    case purchaseError
     /// The list repository takes `slowLoadDelay` seconds per call.
     case dashSlowLoad
     /// Every dashboard section filled, with the over figures.
@@ -74,7 +77,7 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     @MainActor
     func makeListRepository(currentYear: Int) -> MockListRepository {
         switch self {
-        case .standard, .budgetNearLimit, .listItemsError: MockListRepository(currentYear: currentYear)
+        case .standard, .budgetNearLimit, .listItemsError, .purchaseError: MockListRepository(currentYear: currentYear)
         case .allListScenarios: MockListRepository(includeAllScenarios: true, currentYear: currentYear)
         case .emptyLists: MockListRepository(withMockData: false, currentYear: currentYear)
         case .dashStale:
@@ -124,8 +127,13 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         case .dashOver, .dashOlderYear, .dashStress: .over
         case .dashOverTotal: .overTotal
         case .emptyLists, .dashSolo, .dashSoloShared, .dashViewerOnly, .dashArchivedOnly: .empty
-        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .dashSlowLoad: nil
+        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .purchaseError, .dashSlowLoad: nil
         }
+    }
+
+    /// LST1-8: how many first record-purchase calls the mock recorder fails with a server error.
+    var scriptedPurchaseFailures: Int {
+        self == .purchaseError ? 1 : 0
     }
 
     // Tested seam (MockFixtureTests); no production caller by design.

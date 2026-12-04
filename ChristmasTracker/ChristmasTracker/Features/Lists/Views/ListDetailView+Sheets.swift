@@ -36,9 +36,12 @@ extension ListDetailView {
             case .addItem:
                 AddItemView(listId: listId, context: ItemListContext(detail: detail))
             case .buy(let item):
-                RecordPurchaseView(item: item, context: ItemListContext(detail: detail), onFinish: { finish in
-                    handleRecordPurchaseFinish(finish, item: item)
-                })
+                RecordPurchaseQuickSheet(
+                    item: item,
+                    context: ItemListContext(detail: detail),
+                    recipientName: detail.recipient.displayName,
+                    onFinish: { finish in handleRecordPurchaseFinish(finish, item: item) }
+                )
             }
         }
     }

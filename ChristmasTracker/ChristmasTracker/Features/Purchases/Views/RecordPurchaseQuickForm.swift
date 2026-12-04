@@ -1,0 +1,170 @@
+//
+//  RecordPurchaseQuickForm.swift
+//  ChristmasTracker
+//
+//  LST1-8 / spec 02 section 8: the form state of the quick record-purchase sheet. The item row, one card with
+//  the quantity stepper (minimum 1, announced as it changes), the total cost with a currency prefix and the
+//  disclosure "Store, order number and notes" with the four optional fields, and the inline over-purchase
+//  note. It edits the model's input through a binding; the model decides everything else.
+//
+
+import SwiftUI
+
+struct RecordPurchaseQuickForm: View {
+    let item: ListItem
+    let summaryText: String?
+    let currencySymbol: String
+    let note: String?
+    let isReadOnly: Bool
+    @Binding var input: RecordPurchaseFormInput
+
+    @State private var showsMore = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.lg) {
+            itemRow
+            VStack(spacing: AppSpacing.md) {
+                quantityRow
+                Divider()
+                costRow
+                Divider()
+                moreButton
+                if showsMore { moreFields }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .appCard()
+            .disabled(isReadOnly)
+            if let note {
+                Text(note)
+                    .appText(.secondary)
+                    .foregroundStyle(Color.textMutedColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("buy.note")
+            }
+        }
+    }
+
+    // MARK: - Item
+
+    private var itemRow: some View {
+        HStack(spacing: AppSpacing.md) {
+            ListItemThumbnail()
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                Text(item.name)
+                    .appText(.rowTitle)
+                    .foregroundStyle(Color.textPrimaryColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let summaryText {
+                    Text(summaryText)
+                        .appText(.secondary)
+                        .foregroundStyle(Color.textMutedColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: .zero)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Card rows
+
+    private var quantityRow: some View {
+        Stepper(value: $input.quantity, in: 1...Int.max) {
+            Text("Quantity: \(input.quantity)")
+                .appText(.body)
+                .foregroundStyle(Color.textPrimaryColor)
+        }
+        .accessibilityLabel("Quantity")
+        .accessibilityValue("\(input.quantity)")
+        .accessibilityIdentifier("buy.quantity")
+        .onChange(of: input.quantity) { _, quantity in
+            AccessibilityNotification.Announcement("Quantity \(quantity)").post()
+        }
+    }
+
+    private var costRow: some View {
+        HStack(spacing: AppSpacing.sm) {
+            Text("Total cost")
+                .appText(.body)
+                .foregroundStyle(Color.textPrimaryColor)
+                .accessibilityHidden(true)
+            Spacer(minLength: AppSpacing.sm)
+            Text(currencySymbol)
+                .appText(.body)
+                .foregroundStyle(Color.textMutedColor)
+                .accessibilityHidden(true)
+            TextField("0.00", text: $input.totalCostText)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .appText(.amount)
+                .foregroundStyle(Color.textPrimaryColor)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .accessibilityLabel("Total cost")
+                .accessibilityIdentifier("buy.cost")
+        }
+        .frame(minHeight: AppSize.minTarget)
+    }
+
+    private var moreButton: some View {
+        Button {
+            showsMore.toggle()
+        } label: {
+            HStack(spacing: AppSpacing.sm) {
+                Text(RecordPurchaseQuickCopy.moreDisclosure)
+                    .appText(.body)
+                    .foregroundStyle(Color.textPrimaryColor)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: AppSpacing.sm)
+                Image(systemName: AppIcons.chevron)
+                    .foregroundStyle(Color.textMutedColor)
+                    .rotationEffect(.degrees(showsMore ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: AppSize.minTarget, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(showsMore ? "Expanded" : "Collapsed")
+        .accessibilityIdentifier("buy.more")
+    }
+
+    // MARK: - Optional fields
+
+    private var moreFields: some View {
+        VStack(spacing: AppSpacing.sm) {
+            field("Store name", text: $input.storeName, id: "buy.store", limit: RecordPurchaseFormState.storeNameMaximum)
+            field(
+                "Confirmation number", text: $input.confirmationNumber, id: "buy.confirmation",
+                limit: RecordPurchaseFormState.confirmationNumberMaximum
+            )
+            field(
+                "Tracking number", text: $input.trackingNumber, id: "buy.tracking",
+                limit: RecordPurchaseFormState.trackingNumberMaximum
+            )
+            field(
+                "Notes", text: $input.notes, id: "buy.notes",
+                limit: RecordPurchaseFormState.notesMaximum, axis: .vertical
+            )
+        }
+    }
+
+    /// A field that cannot hold more than `limit` characters: typed or pasted text is cut to it.
+    private func field(
+        _ title: String, text: Binding<String>, id: String, limit: Int, axis: Axis = .horizontal
+    ) -> some View {
+        let capped = Binding(
+            get: { text.wrappedValue },
+            set: { text.wrappedValue = RecordPurchaseFormState.capped($0, to: limit) }
+        )
+        return TextField(title, text: capped, axis: axis)
+            .appText(.body)
+            .foregroundStyle(Color.textPrimaryColor)
+            .padding(.horizontal, AppSpacing.md)
+            .frame(maxWidth: .infinity, minHeight: AppSize.minTarget, alignment: .leading)
+            .background(
+                Color.backgroundSecondaryColor,
+                in: RoundedRectangle(cornerRadius: AppRadius.cell, style: .continuous)
+            )
+            .accessibilityIdentifier(id)
+    }
+}

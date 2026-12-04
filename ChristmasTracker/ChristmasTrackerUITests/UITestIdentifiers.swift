@@ -134,6 +134,27 @@ enum UITestIdentifiers {
         static func membersRow(id: String) -> String { membersRowPrefix + "." + id }
     }
 
+    /// LST1-8: the quick record-purchase sheet of the list screen (spec 02 sections 8 and 13) and the toast.
+    enum Buy {
+        static let sheet = "buy.sheet"
+        static let quantity = "buy.quantity"
+        static let cost = "buy.cost"
+        static let more = "buy.more"
+        static let submit = "buy.submit"
+        static let cancel = "buy.cancel"
+        static let note = "buy.note"
+        static let banner = "buy.banner"
+        static let warnTitle = "buy.warn.title"
+        static let warnBlock = "buy.warn.block"
+        static let warnConfirm = "buy.warn.confirm"
+        static let warnChange = "buy.warn.change"
+        static let store = "buy.store"
+        static let confirmation = "buy.confirmation"
+        static let tracking = "buy.tracking"
+        static let notes = "buy.notes"
+        static let toast = "toast"
+    }
+
     /// LST1-6b: the list detail body (spec 02 section 13), shown by the scenario host.
     enum ListBody {
         static let sentence = "list.sentence"

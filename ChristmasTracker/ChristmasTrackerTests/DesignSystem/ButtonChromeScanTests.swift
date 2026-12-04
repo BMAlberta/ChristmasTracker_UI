@@ -146,14 +146,19 @@ struct ButtonChromeScanTests {
     }
 
     // MARK: 5. No filled destructive button
-    // LST1-7: the design language allows the cranberry FILL inside the destructive sheet only. That one file is
-    // the only exception in both scans below; ListDetailSheetsScanTests pins that nothing else gets the fill.
+    // LST1-7: the design language allows the cranberry FILL inside the destructive sheet only. That file and, since
+    // LST1-8, the quick record-purchase sheet are the only exceptions in both scans below;
+    // ListDetailSheetsScanTests pins that nothing else gets the fill.
 
     static let destructiveFillFile = "DesignSystem/Components/DestructiveConfirmationSheet.swift"
+    // LST1-8: the second, named exception. Spec 02 section 8 asks for a cranberry "Record anyway" in the quick
+    // record-purchase sheet's budget step (design chat); exactly this one file is exempt, nothing else.
+    static let quickSheetFillFile = "Features/Purchases/Views/RecordPurchaseQuickSheet.swift"
+    static let destructiveFillFiles: Set<String> = [destructiveFillFile, quickSheetFillFile]
 
     @Test func noButtonWithTheDestructiveRoleIsFilledOrPrimary() throws {
         var offenders: [String] = []
-        for (path, code) in try sources(in: try tree()) where path != Self.destructiveFillFile {
+        for (path, code) in try sources(in: try tree()) where !Self.destructiveFillFiles.contains(path) {
             var searchStart = code.startIndex
             while let hit = code.range(of: "role: .destructive", range: searchStart..<code.endIndex) {
                 let tail = code[hit.lowerBound...]
@@ -176,7 +181,7 @@ struct ButtonChromeScanTests {
 
     @Test func destructiveColorIsNeverAButtonBackgroundFill() throws {
         var offenders: [String] = []
-        for (path, code) in try sources(in: try tree()) where path != Self.destructiveFillFile {
+        for (path, code) in try sources(in: try tree()) where !Self.destructiveFillFiles.contains(path) {
             // `.opacity` derived tints (the inline banner) are not a solid fill.
             for line in try ItemSourceScan.matchingLines(#"\.background\(\s*(Color)?\.destructiveColor(?!\.opacity)"#, in: code) {
                 offenders.append("\(path):\(line)")

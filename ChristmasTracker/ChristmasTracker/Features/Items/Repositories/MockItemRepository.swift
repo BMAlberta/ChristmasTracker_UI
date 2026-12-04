@@ -64,7 +64,7 @@ actor MockItemRepository: ItemRepository {
         let caps = capabilitiesForList(listId)
         let visible = items
             .filter { $0.listId == listId && (!$0.offList || caps.canSeeOffList) }
-            .map { hidden($0, caps, keepingPurchases: false) }
+            .map { hidden($0, caps, keepingPurchases: false, withCounts: true) }
         LogDebug("Mock: Fetched \(visible.count) items", category: .business)
         return visible
     }
@@ -149,6 +149,39 @@ actor MockItemRepository: ItemRepository {
         LogDebug("Mock: Deleted item", category: .business)
     }
 
+    // MARK: - Recorded purchases (LST1-8)
+
+    /// MOCK ONLY. Applies a purchase the mock recorder accepted, the way the server would on its next read:
+    /// the purchase joins the item's purchases (so the caller's own count moves), the purchased total grows
+    /// and the status is PURCHASED once the requested quantity is reached, else PARTIAL. An unknown item is
+    /// ignored. Nothing here is a rule the app relies on; the app reads the refreshed item.
+    func applyPurchase(_ purchase: RecordedPurchase) {
+        guard let index = items.firstIndex(where: { $0.id == purchase.itemId }) else { return }
+        let existing = items[index]
+        let summary = ListItemPurchaseSummary(
+            id: purchase.id, quantity: purchase.quantity, totalCost: purchase.totalCost,
+            purchaser: purchase.purchaser, purchasedAt: purchase.purchasedAt
+        )
+        let total = (existing.totalQuantityPurchased ?? 0) + purchase.quantity
+        items[index] = ListItem(
+            id: existing.id, listId: existing.listId, name: existing.name, description: existing.description,
+            url: existing.url, imageUrl: existing.imageUrl, expectedUnitPrice: existing.expectedUnitPrice,
+            quantityRequested: existing.quantityRequested, priority: existing.priority,
+            status: Self.statusAfterPurchase(existing.status, total: total, requested: existing.quantityRequested),
+            offList: existing.offList, createdBy: existing.createdBy, createdAt: existing.createdAt,
+            canEdit: existing.canEdit, canDelete: existing.canDelete,
+            updatedAt: purchase.purchasedAt,
+            purchases: (existing.purchases ?? []) + [summary],
+            totalQuantityPurchased: total
+        )
+    }
+
+    /// WRAPPED and GIFTED are manual states (S13): a purchase never changes them.
+    private nonisolated static func statusAfterPurchase(_ current: ItemStatus, total: Int, requested: Int) -> ItemStatus {
+        if current == .wrapped || current == .gifted { return current }
+        return total >= requested ? .purchased : .partial
+    }
+
     // MARK: - Rules
 
     /// MOCK ONLY. The real server sends canEdit and canDelete on every item (P25); this stands in
@@ -169,7 +202,11 @@ actor MockItemRepository: ItemRepository {
 
     /// What the server sends: without gift activity every item is AVAILABLE with no updatedAt and
     /// no purchases. The list endpoint never carries purchase summaries.
-    private func hidden(_ item: ListItem, _ caps: ListCapabilities, keepingPurchases: Bool) -> ListItem {
+    /// `withCounts` (the list read only, LST1-8): the server's own counts. Detail, create and update keep the
+    /// counts they always had in mock mode (none), so Item detail and Add item behave as before.
+    private func hidden(
+        _ item: ListItem, _ caps: ListCapabilities, keepingPurchases: Bool, withCounts: Bool = false
+    ) -> ListItem {
         let seesActivity = caps.canSeeGiftActivity
         let flags = mockFlags(item, caps)
         let keep = seesActivity && keepingPurchases
@@ -192,8 +229,16 @@ actor MockItemRepository: ItemRepository {
             updatedAt: seesActivity ? item.updatedAt : nil,
             purchases: keep ? item.purchases : nil,
             totalQuantityPurchased: keep ? item.totalQuantityPurchased : nil,
+            quantityPurchased: seesActivity && withCounts ? purchasedCount(item) : nil,
+            quantityRemaining: seesActivity && withCounts ? max(0, item.quantityRequested - purchasedCount(item)) : nil,
             quantityPurchasedByMe: seesActivity ? callerQuantity(item) : nil
         )
+    }
+
+    /// LST1-8: the server's own count on every item it shows to a viewer who sees gift activity (the list
+    /// endpoint carries counts, not purchase summaries). The mock stores the sum as `totalQuantityPurchased`.
+    private func purchasedCount(_ item: ListItem) -> Int {
+        item.totalQuantityPurchased ?? 0
     }
 
     /// The caller's summed purchase quantity from the stored purchases; nil when the item carries

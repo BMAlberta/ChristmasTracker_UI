@@ -181,6 +181,8 @@ final class ListDetailScreenUITests: DashboardUITestCase {
     // MARK: Buy
 
     @MainActor
+    // LST1-8: the old version looked for the system navigation bar "Record Purchase" and a "Cancel" bar button of the
+    // old form. Buy now opens the quick sheet (buy.sheet, buy.cancel); the rest of the test is unchanged.
     func testBuyOpensRecordPurchaseForThatItem() throws {
         let (_, detail) = openList(child)
         XCTAssertTrue(detail.row(id: openItem).waitForExistence(timeout: 15))
@@ -190,16 +192,14 @@ final class ListDetailScreenUITests: DashboardUITestCase {
         XCTAssertFalse(detail.buy(id: surpriseItem).exists, "a wrapped item has a Buy button")
 
         detail.buy(id: openItem).tap()
-        XCTAssertTrue(
-            detail.app.navigationBars["Record Purchase"].waitForExistence(timeout: 15),
-            "Buy did not open the record purchase sheet"
-        )
+        let cost = detail.app.textFields[UITestIdentifiers.Buy.cost]
+        XCTAssertTrue(cost.waitForExistence(timeout: 15), "Buy did not open the record purchase sheet")
         XCTAssertTrue(
             detail.app.staticTexts["Building Blocks"].waitForExistence(timeout: 10),
             "the record purchase sheet is not for the tapped item"
         )
-        detail.app.buttons["Cancel"].tap()
-        XCTAssertTrue(detail.waitUntilGone(detail.app.navigationBars["Record Purchase"]), "Cancel did not close the sheet")
+        detail.app.buttons[UITestIdentifiers.Buy.cancel].tap()
+        XCTAssertTrue(detail.waitUntilGone(cost), "Cancel did not close the sheet")
         XCTAssertTrue(detail.root.exists, "the list detail is not shown after cancelling")
     }
 

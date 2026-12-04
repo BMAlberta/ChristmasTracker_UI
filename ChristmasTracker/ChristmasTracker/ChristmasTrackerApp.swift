@@ -113,24 +113,28 @@ struct AppDependencies: Sendable {
         // One list mock is shared, so members and children act on the lists the app shows.
         let lists = fixture.makeListRepository(currentYear: currentYear)
         // The recorder and the manager share one store, seeded with the mock user's own purchases
-        // so their summary rows can be opened. The mock never moves item counts or statuses.
+        // so their summary rows can be opened. A recorded purchase moves the mock item (LST1-8); budgets stay put.
         let purchaseStore = MockPurchaseStore(
             seed: MockPurchaseStore.seedPurchases(from: MockItemSeed.items, for: MockItemRepository.defaultUser)
         )
         // The stats and budget mocks share one store seeded with the current year, so a budget
         // created through one shows in the other. The mock never moves purchase or item data.
         let budgetStore = MockBudgetStore(currentYear: currentYear, seed: fixture.budgetSeed)
+        // LST1-8: a recorded mock purchase moves the mock item (counts, status, the caller's own count).
+        let items = fixture.makeItemRepository(
+            capabilities: { MockListRepository.capabilities(forListId: $0) ?? MockItemRepository.ownerCapabilities }
+        )
         return AppDependencies(
             authRepository: MockAuthenticationRepository(),
             listRepository: lists,
             memberRepository: MockMemberRepository(listRepository: lists),
             childRepository: MockChildRepository(listRepository: lists),
-            itemRepository: fixture.makeItemRepository(
-                capabilities: { MockListRepository.capabilities(forListId: $0) ?? MockItemRepository.ownerCapabilities }
-            ),
+            itemRepository: items,
             purchaseRecorder: MockPurchaseRecorder(
                 access: { MockPurchaseAccess.fromMockSeed(itemId: $0) },
-                store: purchaseStore
+                store: purchaseStore,
+                onRecorded: { await items.applyPurchase($0) },
+                scriptedFailures: fixture.scriptedPurchaseFailures
             ),
             purchaseManager: MockPurchaseManager(store: purchaseStore, currentUserId: { MockItemRepository.defaultUser.id }),
             statsLoader: MockStatsRepository(store: budgetStore),

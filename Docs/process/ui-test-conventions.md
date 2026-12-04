@@ -61,6 +61,11 @@ production", not "mock mode".
 | `budgetNearLimit` | Standard lists; Tommy at 93 percent of limit, Jordan over it. |
 | `emptyLists` | No lists, no items. |
 | `listMembers` | LST1-7: every list scenario (as `allListScenarios`) plus `mock-list-shared` ("Riley's Shared List": you own it, co-owner Pat Sample, members Casey Member and Jordan Sample). The FIRST member Remove throws `ListError.server`, later ones answer; removing the co-owner is not counted. |
+| `purchaseError` | LST1-8: the standard lists; the FIRST record-purchase call throws `PurchaseError.server` (the quick sheet shows `buy.banner`), the next answers. |
+
+Mock purchases (LST1-8): a recorded mock purchase moves the mock item (purchased total, status PARTIAL or PURCHASED, the caller's own
+count), so the list rows, the stat cells and the groups change after a record. The mock recorder asks for the budget confirmation when a
+purchase would take the recipient's or the total spend above 50 (`MockPurchaseRules`); a lower amount records at once.
 
 ## Lanes
 
@@ -139,6 +144,10 @@ E2E identifiers (declared in `UITestIdentifiers.swift`):
 | `menu.edit`, `menu.members`, `menu.archive`, `menu.leave` | the List actions sheet (LST1-7, `ListActionsSheet`; title "List actions"); only the rows `ListDetailActions.menuRows` gives, each a button. Archive list and Leave list are plain cranberry text rows |
 | `menu.archive.title`, `.message`, `.confirm`, `.cancel`; `menu.leave.title`, `.message`, `.confirm`, `.cancel` | the destructive confirmation SHEET (LST1-7, `DestructiveConfirmationSheet`, handed over from the actions sheet in the same sheet slot): title and message texts, the cranberry-filled confirm button ("Archive list", "Leave list") and a plain Cancel |
 | `members.row.<personId>`, `members.remove`, `members.add`, `members.close`, `members.ownerNote`, `members.actionBanner` | the Members sheet (LST1-7, `ListMembersSheet`): one element group per person (the owner, the co-owner, then the roster), the Remove buttons (label "Remove NAME" or "Remove NAME as co-owner"; only where the flags give one), "Add a member" (primary), Close, the owner-only note and the action banner of a failed remove, inside the open sheet. There is no Leave in this sheet |
+
+| `buy.sheet`, `buy.quantity`, `buy.cost`, `buy.more`, `buy.submit`, `buy.cancel`, `buy.note`, `buy.banner`, `buy.store`, `buy.confirmation`, `buy.tracking`, `buy.notes` | the quick record-purchase sheet of the list screen (LST1-8, `RecordPurchaseQuickSheet`; Item detail and Add item keep the old form): the content container, the quantity stepper (SwiftUI splits its identifier: the buttons are `buy.quantity-Increment` and `buy.quantity-Decrement`, each with the quantity as its accessibility value), the total cost field, the "Store, order number and notes" disclosure and its four fields, the primary button (label "Enter the total cost" while disabled, "Record purchase" when ready), Cancel, the inline over-purchase note, and the standard error banner (inside the sheet, never a toast) |
+| `buy.warn.title`, `buy.warn.block`, `buy.warn.confirm`, `buy.warn.change` | the sheet's second state, shown only when the server answers `confirmation_required`: "Check your budget", one alert panel per warning, "Record anyway" (the quick sheet's cranberry fill, a named exception) and "Change the amount" |
+| `toast` | the toast of the list screen; "Purchase recorded" after a recorded purchase (label is the message) |
 
 Retired in LST1-6c (the old list detail screen; the page object `ListDetailScreen` exposes `retiredElements`, which must stay
 empty): `listDetail.itemStatus` (now the state words in the `list.item.<id>` label; the pill is not queryable), `listDetail.purchaseCount`

@@ -111,7 +111,10 @@ struct ListDetailSheetsScanTests {
 
     // MARK: Cranberry fill
 
-    @Test("The cranberry FILL exists only in the destructive confirmation sheet")
+    /// LST1-8: the second named exception, the quick record-purchase sheet's "Record anyway" (spec 02 section 8).
+    private let quickSheet = "Features/Purchases/Views/RecordPurchaseQuickSheet.swift"
+
+    @Test("The cranberry FILL exists only in the destructive confirmation sheet and the quick sheet's budget step")
     func fillOnlyInTheDestructiveSheet() throws {
         let tree = try tree()
         var fills: [String] = []
@@ -121,7 +124,8 @@ struct ListDetailSheetsScanTests {
             let source = ItemSourceScan.codeOnly(try String(contentsOf: url, encoding: .utf8))
             if Self.fillsWithCranberry(source) { fills.append(path) }
         }
-        #expect(fills == [confirmSheet], "cranberry fill outside the destructive sheet: \(fills)")
+        #expect(Set(fills) == [confirmSheet, quickSheet], "cranberry fill outside the allowed files: \(fills)")
+        #expect(fills.count == 2)
         #expect(try code(confirmSheet).contains(".background(Color.destructiveColor, in: Capsule())"))
     }
 

@@ -34,6 +34,9 @@ final class RecordPurchaseModel {
     private let now: @Sendable () -> Date
     private let currencyCode: String
     private let locale: Locale
+    /// LST1-8: false for the list screen's quick sheet, which shows an inline note instead of the dialog
+    /// and records straight away. Item detail and Add item keep the dialog (the default).
+    private let asksBeforeOverPurchase: Bool
 
     // MARK: - State
 
@@ -46,6 +49,9 @@ final class RecordPurchaseModel {
     private var activeDraft: PurchaseDraft?
     /// Counts the confirmations shown, so the view restarts its expiry timer for a replacement.
     private(set) var awaitingEpoch = 0
+    /// LST1-8: the warnings of the confirmation being sent, so the quick sheet keeps its budget step on screen
+    /// while a confirmed submit is in flight. Empty at every other time.
+    private var confirmingWarnings: [BudgetWarning] = []
 
     // MARK: - Initialization
 
@@ -56,8 +62,10 @@ final class RecordPurchaseModel {
         now: @escaping @Sendable () -> Date = { Date() },
         currencyCode: String = "USD",
         locale: Locale = .current,
-        startingInput: RecordPurchaseFormInput? = nil
+        startingInput: RecordPurchaseFormInput? = nil,
+        asksBeforeOverPurchase: Bool = true
     ) {
+        self.asksBeforeOverPurchase = asksBeforeOverPurchase
         self.item = item
         self.context = context
         self.service = service
@@ -117,6 +125,30 @@ final class RecordPurchaseModel {
         )
     }
 
+    /// LST1-8: the warnings of the pending confirmation, or of the confirmation being sent (the quick sheet
+    /// words its own budget step from them). Empty otherwise. Carries no confirmation answer.
+    var pendingWarnings: [BudgetWarning] {
+        guard isAllowed else { return [] }
+        if case .awaitingConfirmation(let pending) = flow.state { return pending.warnings }
+        return isConfirming ? confirmingWarnings : []
+    }
+
+    /// LST1-8: true while the request that carries a confirmation answer is in flight ("Record anyway" sent).
+    var isConfirming: Bool {
+        guard isAllowed, case .submitting(let isConfirmed) = flow.state else { return false }
+        return isConfirmed
+    }
+
+    /// LST1-8: the quick sheet shows its budget step while a confirmation waits and while it is being sent.
+    var showsBudgetStep: Bool { isAllowed && (panel != nil || isConfirming) }
+
+    /// LST1-8: what a dismissal without a button (a swipe) must report. After an unconfirmed failure the
+    /// purchase may exist, so the host has to check the item, exactly as the Check Item button does.
+    var finishOnDismiss: RecordPurchaseFinish? {
+        guard isAllowed, finish == nil, flow.state == .failed(.unconfirmed) else { return nil }
+        return .checkItem
+    }
+
     var showsExpired: Bool { isAllowed && flow.state == .expired }
 
     var errorBanner: InlineErrorBannerState? {
@@ -157,7 +189,7 @@ final class RecordPurchaseModel {
 
     func recordTapped() async {
         guard canTapRecord else { return }
-        if overPurchasePrompt != nil {
+        if asksBeforeOverPurchase, overPurchasePrompt != nil {
             isShowingOverPurchasePrompt = true
             return
         }
@@ -172,7 +204,9 @@ final class RecordPurchaseModel {
 
     func confirmBudget() async {
         guard isAllowed else { return }
+        let warnings = pendingWarnings
         guard case .send(let confirmationToken)? = flow.handle(.confirm) else { return }
+        confirmingWarnings = warnings
         guard let draft = activeDraft ?? formState.draft else {
             _ = flow.handle(.serverError(.server))
             return
@@ -249,6 +283,7 @@ final class RecordPurchaseModel {
     }
 
     private func perform(draft: PurchaseDraft, confirmationToken: String?) async {
+        defer { confirmingWarnings = [] }
         do {
             let outcome = try await service.recordPurchase(
                 itemId: item.id, draft: draft, confirmationToken: confirmationToken

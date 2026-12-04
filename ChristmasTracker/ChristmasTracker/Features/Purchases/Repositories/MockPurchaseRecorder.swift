@@ -8,8 +8,10 @@
 //  token records the purchase; ANY recorded purchase changes the spend, so every outstanding token
 //  stops matching and a repeat over-budget purchase asks again with a NEW token.
 //
-//  Documented limitation: the mock does not change the mock items, so counts and status in mock
-//  mode do not move after a mock purchase.
+//  LST1-8: when `onRecorded` is set (mock mode composition), every recorded purchase is also handed to
+//  it, so the mock item repository can move the item's counts, status and the caller's own count. Without
+//  it (previews, unit tests) the mock items stay as they were. `scriptedFailures` makes the first N
+//  `createPurchase` calls throw `PurchaseError.server` (the `purchaseError` fixture).
 //
 
 import Foundation
@@ -68,6 +70,9 @@ actor MockPurchaseRecorder: PurchaseRecording {
     private let now: @Sendable () -> Date
     /// When set, every recorded purchase is appended so the mock manager can open it.
     private let store: MockPurchaseStore?
+    /// LST1-8: told about every recorded purchase (the mock item repository applies it to its items).
+    private let onRecorded: (@Sendable (RecordedPurchase) async -> Void)?
+    private var remainingScriptedFailures: Int
 
     private var totalSpend: Decimal = 0
     private var spendByRecipient: [String: Decimal] = [:]
@@ -81,12 +86,16 @@ actor MockPurchaseRecorder: PurchaseRecording {
         access: @escaping @Sendable (_ itemId: String) -> MockPurchaseAccess,
         buyer: ListItemPerson = MockItemRepository.defaultUser,
         now: @escaping @Sendable () -> Date = { Date() },
-        store: MockPurchaseStore? = nil
+        store: MockPurchaseStore? = nil,
+        onRecorded: (@Sendable (RecordedPurchase) async -> Void)? = nil,
+        scriptedFailures: Int = 0
     ) {
         self.access = access
         self.buyer = buyer
         self.now = now
         self.store = store
+        self.onRecorded = onRecorded
+        self.remainingScriptedFailures = scriptedFailures
     }
 
     // MARK: - PurchaseRecording
@@ -97,6 +106,10 @@ actor MockPurchaseRecorder: PurchaseRecording {
         confirmationToken: String?
     ) async throws -> PurchaseOutcome {
         let recipient = try recipientForPurchase(itemId: itemId)
+        if remainingScriptedFailures > 0 {
+            remainingScriptedFailures -= 1
+            throw PurchaseError.server
+        }
         guard draft.quantity >= 1 else {
             throw PurchaseError.validation(message: "Quantity must be at least 1.")
         }
@@ -200,6 +213,7 @@ actor MockPurchaseRecorder: PurchaseRecording {
         issuedTokens.removeAll()
         // All spend state is updated above, before this suspension point.
         await store?.add(purchase)
+        await onRecorded?(purchase)
         return purchase
     }
 }

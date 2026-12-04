@@ -150,11 +150,31 @@ struct ListDetailViewWiringScanTests {
         #expect(screenSource.contains("case leaveConfirmation"))
     }
 
-    @Test("Buy presents the existing record purchase flow and refreshes through the purchase refresh runner")
-    func buyUsesTheExistingFlow() throws {
-        #expect(try code(sheets).contains("RecordPurchaseView(item: item"))
+    // LST1-8: the old test pinned `RecordPurchaseView(item: item` on the list screen. Buy now presents the quick
+    // sheet (the old view stays for Item detail and Add item, pinned by RecordPurchaseQuickSheetScanTests) and the
+    // refresh, the budget reload and the toast all run on `.recorded`.
+    @Test("Buy presents the quick record purchase sheet and refreshes through the purchase refresh runner")
+    func buyUsesTheQuickSheet() throws {
+        let sheetSource = try code(sheets)
+        #expect(sheetSource.contains("RecordPurchaseQuickSheet("))
+        #expect(!sheetSource.contains("RecordPurchaseView("), "the list screen still presents the old form")
+        #expect(sheetSource.contains("handleRecordPurchaseFinish(finish, item: item)"))
         let source = try code(actions)
         #expect(source.contains("PurchaseRefreshRunner("))
         #expect(source.contains("runAfterPurchase("))
+    }
+
+    @Test("A recorded purchase shows the toast once, forces the budget reload, and only success shows a toast")
+    func recordedShowsTheToastAndReloadsTheBudget() throws {
+        let source = try code(actions)
+        let finish = try #require(ItemSourceScan.braceBody(after: "func handleRecordPurchaseFinish", in: source))
+        #expect(finish.components(separatedBy: "toast.show(").count - 1 == 1, "exactly one toast, on .recorded")
+        let recorded = try #require(finish.range(of: "case .recorded:"), "no .recorded case")
+        let toast = try #require(finish.range(of: "toast.show(RecordPurchaseQuickCopy.toastMessage)"))
+        let itemGone = try #require(finish.range(of: "case .itemGone:"))
+        #expect(recorded.lowerBound < toast.lowerBound && toast.lowerBound < itemGone.lowerBound)
+        let refresh = try #require(ItemSourceScan.braceBody(after: "func refreshAfterPurchase", in: source))
+        #expect(refresh.contains("loadBudget(reason: .pull)"), "the budget reload is forced, as the pull does")
+        #expect(!source.contains("logError") && !source.contains("LogError"))
     }
 }

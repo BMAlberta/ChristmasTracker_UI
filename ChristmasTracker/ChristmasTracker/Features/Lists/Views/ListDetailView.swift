@@ -8,7 +8,7 @@
 //  stale and action banners and the dismissal when the list is gone are unchanged), composes the screen
 //  content model and renders `ListDetailBody`. The system navigation bar is hidden: the header has its own
 //  back button. The menu and the Buy button reach the existing edit, members, archive, leave and record
-//  purchase flows through the existing handlers until LST1-7 and LST1-8 replace those sheets. The actions
+//  purchase flows (the Buy button opens the quick record-purchase sheet, LST1-8). The actions
 //  and the purchase refresh are in ListDetailView+Actions.swift, the sheets in ListDetailView+Sheets.swift.
 //
 
@@ -37,7 +37,7 @@ struct ListDetailView: View {
     @State var budget: ListDetailBudget?
     @State var chosenViewMode: ListItemViewMode?
     @State var itemsSettled = false
-    /// Ready for LST1-8 (undo and confirmation toasts); nothing shows it yet.
+    /// LST1-8: shows "Purchase recorded" after the quick sheet records (success only; errors stay in the sheet).
     @State var toast = ToastPresenter()
 
     /// The action whose failure is shown in the banner, so Try Again repeats that action.
