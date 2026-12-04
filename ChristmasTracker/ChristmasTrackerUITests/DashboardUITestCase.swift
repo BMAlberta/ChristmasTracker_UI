@@ -30,7 +30,7 @@ class DashboardUITestCase: XCTestCase {
     ) -> DashboardHomeScreen {
         let app = UITestLaunch.launchApp(
             fixture: fixture, dynamicType: dynamicType, appearance: appearance, now: now, resetState: resetState,
-            systemContentSize: systemContentSize
+            systemContentSize: systemContentSize, signedIn: true
         )
         return signInAndWait(app: app)
     }
@@ -40,7 +40,8 @@ class DashboardUITestCase: XCTestCase {
     @MainActor
     func signInAndWait(app: XCUIApplication) -> DashboardHomeScreen {
         let login = LoginScreen(app: app)
-        if login.waitUntilVisible() {
+        // UIT-SP-1: a -uiTestSignedIn launch signs in by itself (no form, no "Save Password?" sheet).
+        if !app.launchArguments.contains("-uiTestSignedIn"), login.waitUntilVisible() {
             login.signIn(email: "test@example.com", password: "Password123!")
         }
         let home = DashboardHomeScreen(app: app)
@@ -48,12 +49,8 @@ class DashboardUITestCase: XCTestCase {
         return home
     }
 
-    /// LST1-6c: taps a dashboard card and waits for the list detail. KNOWN FLAKE (not resolved): the first test
-    /// of a run on a fresh simulator clone can lose this tap because iOS draws its "Save Password?" sheet (a
-    /// remote view in the app's window, with a "Not Now" button) over the dashboard, later than the 3 s the sign-in
-    /// helper waits. An interruption monitor, a wait on `app.buttons["Not Now"]` and a SpringBoard query did not
-    /// dismiss it, so no workaround is kept; the failure signature is "the list detail screen did not appear" with
-    /// the Dashboard and that sheet in the final hierarchy.
+    /// LST1-6c: taps a dashboard card and waits for the list detail. Signed-in launches skip the login form, so no
+    /// "Save Password?" sheet can cover the dashboard (UIT-SP-1).
     @MainActor
     func openListDetail(tapping card: XCUIElement, app: XCUIApplication) -> ListDetailScreen {
         card.tap()

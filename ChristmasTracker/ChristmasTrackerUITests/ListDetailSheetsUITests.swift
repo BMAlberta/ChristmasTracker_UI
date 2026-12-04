@@ -83,9 +83,7 @@ final class ListDetailSheetsUITests: DashboardUITestCase {
         XCTAssertEqual(rows(detail), ["menu.leave"])
     }
 
-    /// KNOWN FLAKY (backlog B-5, the Save Password family): passes at `--workers 1`, can fail at the default worker
-    /// count with "the archived lists screen did not open" (the system sheet swallows the tap on the archived link).
-    /// Re-run it alone with `--workers 1`; no dismissal trick is kept.
+    /// UIT-SP-2: Dashboard-based launches sign in without the form, so no "Save Password?" sheet can swallow the tap (backlog B-5 closed).
     @MainActor
     func testActions_archivedListHasNoArchiveRow() throws {
         // `dashArchivedOnly`: the archived link is near the top, as in ArchivedListsUITests (in `allListScenarios` it

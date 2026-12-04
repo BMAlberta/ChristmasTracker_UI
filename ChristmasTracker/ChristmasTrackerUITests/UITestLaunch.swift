@@ -17,7 +17,7 @@ enum UITestLaunch {
     /// omits `-uiTestResetState` for a relaunch that must keep the previous launch's device state.
     static func arguments(
         fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil,
-        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil
+        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil, signedIn: Bool = false
     ) -> [String] {
         var arguments = resetState ? baseArguments : baseArguments.filter { $0 != "-uiTestResetState" }
         // LST1-9: the SYSTEM way (UIKit reads it for every window, so presented sheets scale too), e.g.
@@ -27,6 +27,8 @@ enum UITestLaunch {
         if let dynamicType { arguments += ["-uiTestDynamicType", dynamicType] }
         if let appearance { arguments += ["-uiTestAppearance", appearance] }
         if let now { arguments += ["-uiTestNow", now] }
+        // UIT-SP-1: sign in as the mock user without the login form (no "Save Password?" sheet).
+        if signedIn { arguments.append("-uiTestSignedIn") }
         return arguments
     }
 
@@ -49,12 +51,12 @@ enum UITestLaunch {
     @MainActor
     static func launchApp(
         fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil,
-        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil
+        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil, signedIn: Bool = false
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments(
             fixture: fixture, dynamicType: dynamicType, appearance: appearance, now: now, resetState: resetState,
-            systemContentSize: systemContentSize
+            systemContentSize: systemContentSize, signedIn: signedIn
         )
         app.launch()
         return app
@@ -64,6 +66,6 @@ enum UITestLaunch {
     /// view mode) is kept. Pass the same fixture and clock as the first launch.
     @MainActor
     static func relaunchKeepingState(fixture: String? = nil, now: String? = nil) -> XCUIApplication {
-        launchApp(fixture: fixture, now: now, resetState: false)
+        launchApp(fixture: fixture, now: now, resetState: false, signedIn: true)
     }
 }
