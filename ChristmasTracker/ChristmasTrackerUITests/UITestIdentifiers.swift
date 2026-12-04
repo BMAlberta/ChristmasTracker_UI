@@ -176,6 +176,17 @@ enum UITestIdentifiers {
         static let menuMembers = "menu.members"
         static let menuArchive = "menu.archive"
         static let menuLeave = "menu.leave"
+        /// LST1-9: the rest of spec 02 section 13 that the new tests read.
+        static let title = "list.title"
+        static let meta = "list.meta"
+        static let loading = "list.loading"
+        static let empty = "list.empty"
+        static let emptyAdd = "list.empty.add"
+        static let itemsUnavailable = "list.itemsUnavailable"
+        static let groupOpen = "list.group.open"
+        static let groupBought = "list.group.bought"
+        static let groupSurprises = "list.group.surprises"
+        static let groupItems = "list.group.items"
         static let itemPrefix = "list.item"
         static let buySuffix = ".buy"
         static func item(id: String) -> String { itemPrefix + "." + id }

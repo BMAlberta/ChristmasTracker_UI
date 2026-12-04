@@ -320,4 +320,55 @@ nonisolated enum MockItemSeed {
              purchasedBy: casey, purchased: 1),
         item("mock-item-archived-2", "mock-list-archived", "Puzzle", cents: 2700, status: .gifted)
     ]
+
+    // MARK: LST1-9: the extra lists of the `listScenarios` and `listOlderYear` fixtures
+
+    /// Items whose first record-purchase answer is lost (see `MockPurchaseRules.losesFirstResponse`).
+    static let lostResponseItemIDs: Set<String> = ["mock-item-lost-1"]
+
+    /// Items of the extra lists. The mock purchase access reads this array too, so Buy works on them.
+    static let listScenarioItems: [ListItem] = fixedExtraItems + longListItems
+
+    private static let fixedExtraItems: [ListItem] = [
+        // `mock-list-priority`: priorities 1, 4, 4 (a name tie) and 8; all open.
+        item("mock-item-prio-1", "mock-list-priority", "Green Scarf", cents: 2000, priority: 1),
+        item("mock-item-prio-2", "mock-list-priority", "Blue Mug", cents: 1500, priority: 4),
+        item("mock-item-prio-3", "mock-list-priority", "Amber Mug", cents: 1500, priority: 4),
+        item("mock-item-prio-4", "mock-list-priority", "Red Hat", cents: 1000, priority: 8),
+        // `mock-list-allbought`: everything bought.
+        item("mock-item-done-1", "mock-list-allbought", "Silver Watch", cents: 4000, priority: 3,
+             status: .purchased, purchasedBy: me, purchased: 1),
+        item("mock-item-done-2", "mock-list-allbought", "Wool Gloves", cents: 2500, priority: 5,
+             status: .purchased, purchasedBy: casey, purchased: 1),
+        // `mock-list-states`: one of every state (no surprise).
+        item("mock-item-states-1", "mock-list-states", "Plain Open Item", cents: 1000, priority: 2),
+        item("mock-item-states-2", "mock-list-states", "Partly Bought Item", cents: 1000, quantity: 3, priority: 3,
+             status: .partial, purchasedBy: casey, purchased: 1),
+        item("mock-item-states-3", "mock-list-states", "Mine Bought Item", cents: 1000, priority: 4,
+             status: .purchased, purchasedBy: me, purchased: 1),
+        item("mock-item-states-4", "mock-list-states", "Theirs Bought Item", cents: 1000, priority: 5,
+             status: .purchased, purchasedBy: casey, purchased: 1),
+        item("mock-item-states-5", "mock-list-states", "Wrapped Item", cents: 1000, priority: 6, status: .wrapped),
+        item("mock-item-states-6", "mock-list-states", "Gifted Item", cents: 1000, priority: 7, status: .gifted),
+        // `mock-list-roomy`: a purchase here can pass the total limit alone.
+        item("mock-item-roomy-1", "mock-list-roomy", "Roomy Radio", cents: 2000),
+        item("mock-item-roomy-2", "mock-list-roomy", "Roomy Speaker", cents: 2500),
+        // `mock-list-paths`: the lost-response item (the ghost item is in `ghostItems`).
+        item("mock-item-lost-1", "mock-list-paths", "Lost Reply Lamp", cents: 2000),
+        // `mock-list-child-older` (fixture `listOlderYear`): an open item and a bought one.
+        item("mock-item-older-1", "mock-list-child-older", "Old Puzzle", cents: 2000, priority: 2),
+        item("mock-item-older-2", "mock-list-child-older", "Old Toy", cents: 3000, priority: 5,
+             status: .purchased, purchasedBy: me, purchased: 1)
+    ]
+
+    /// Fourteen open items for the scroll tests, in one equal priority (so the order is by name).
+    private static let longListItems: [ListItem] = (1...14).map { number in
+        let label = number < 10 ? "0\(number)" : "\(number)"
+        return item("mock-item-long-\(number)", "mock-list-long", "Long Item \(label)", cents: 1000 + number * 10)
+    }
+
+    /// Items the item mock shows but the purchase access does not know: recording on one answers 404.
+    static let ghostItems: [ListItem] = [
+        item("mock-item-ghost-1", "mock-list-paths", "Vanishing Vase", cents: 3000)
+    ]
 }

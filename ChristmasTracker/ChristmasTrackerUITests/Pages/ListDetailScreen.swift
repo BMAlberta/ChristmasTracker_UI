@@ -32,6 +32,59 @@ struct ListDetailScreen {
     var itemViewCompact: XCUIElement { element(UITestIdentifiers.ListBody.itemViewCompact) }
     var itemViewGallery: XCUIElement { element(UITestIdentifiers.ListBody.itemViewGallery) }
 
+    // MARK: LST1-9
+
+    var title: XCUIElement { element(UITestIdentifiers.ListBody.title) }
+    var meta: XCUIElement { element(UITestIdentifiers.ListBody.meta) }
+    var loading: XCUIElement { element(UITestIdentifiers.ListBody.loading) }
+    var emptyCard: XCUIElement { element(UITestIdentifiers.ListBody.empty) }
+    var emptyAdd: XCUIElement { element(UITestIdentifiers.ListBody.emptyAdd) }
+    var statByYou: XCUIElement { element(UITestIdentifiers.ListBody.statByYou) }
+    var itemsUnavailable: XCUIElement { element(UITestIdentifiers.ListBody.itemsUnavailable) }
+    /// The Try Again button of the screen's own action banner (a failed Archive, Leave or co-owner removal).
+    var tryAgain: XCUIElement { app.buttons["Try Again"].firstMatch }
+    /// The message of the server-error banner ("Something went wrong on the server...").
+    var serverErrorMessage: XCUIElement { element(labelStarting: "Something went wrong on the server") }
+
+    func group(_ name: String) -> XCUIElement { element(UITestIdentifiers.ListBody.groupPrefix + "." + name) }
+
+    /// The ids of the item rows on screen, top to bottom (rows that exist, ordered by their top edge).
+    var rowIdentifiersTopDown: [String] {
+        let all = rows.allElementsBoundByIndex.filter { $0.exists }
+        return all.sorted { $0.frame.minY < $1.frame.minY }.map(\.identifier)
+    }
+
+    /// Elements of ANY type anywhere in the app whose label, identifier or title contains one of `words`
+    /// (case-insensitive), or whose identifier matches a structural pattern of the sighted view (`.buy`, `.pill`,
+    /// `list.stat.*`, `list.group.open|bought|surprises`). LST-21: for a blind view this must be empty.
+    func privacyLeaks(words: [String]) -> [String] {
+        var clauses: [NSPredicate] = words.flatMap { word in
+            ["label", "identifier", "title"].map { NSPredicate(format: "%K CONTAINS[c] %@", $0, word) }
+        }
+        clauses.append(NSPredicate(format: "identifier ENDSWITH %@", ".buy"))
+        clauses.append(NSPredicate(format: "identifier ENDSWITH %@", ".pill"))
+        clauses.append(NSPredicate(format: "identifier BEGINSWITH %@", "list.stat."))
+        for group in ["open", "bought", "surprises"] {
+            clauses.append(NSPredicate(format: "identifier == %@", UITestIdentifiers.ListBody.groupPrefix + "." + group))
+        }
+        let query = app.descendants(matching: .any).matching(NSCompoundPredicate(orPredicateWithSubpredicates: clauses))
+        return query.allElementsBoundByIndex.map { "\($0.elementType.rawValue):\($0.identifier):\($0.label)" }
+    }
+
+    /// Copy: the first element whose label starts with `text`.
+    func element(labelStarting text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+    }
+
+    /// Waits (event, no sleep) until `element`'s label contains `text`.
+    @discardableResult
+    func waitForLabel(_ element: XCUIElement, containing text: String, timeout: TimeInterval = 15) -> Bool {
+        let predicate = NSPredicate(format: "label CONTAINS %@", text)
+        return XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout
+        ) == .completed
+    }
+
     /// Any element of a sheet or of the screen by identifier (LST1-7: the actions, confirmation and members sheets).
     func sheetElement(_ identifier: String) -> XCUIElement { element(identifier) }
 

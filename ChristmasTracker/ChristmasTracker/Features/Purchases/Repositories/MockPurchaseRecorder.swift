@@ -25,13 +25,14 @@ nonisolated enum MockPurchaseAccess: Sendable, Equatable {
 }
 
 nonisolated extension MockPurchaseAccess {
-    /// The access mock mode uses: derived from the mock seed items and the flags of the list each
+    /// The access mock mode uses (LST1-9: the items of the extra fixture lists count too; an item that sits in the
+    /// item mock but in neither seed, a "ghost", is unknown, which is the 404 path): derived from the mock seed items and the flags of the list each
     /// item sits on, so mock mode never disagrees with itself. An item the seed does not hold, or
     /// one on a list the mock does not know, is unknown; a list the caller is the recipient of is
     /// their own; a list the caller may not buy from is forbidden. The recipient is a fake person
     /// per list (the mock lists carry no recipient record).
     static func fromMockSeed(itemId: String) -> MockPurchaseAccess {
-        guard let item = MockItemSeed.items.first(where: { $0.id == itemId }),
+        guard let item = (MockItemSeed.items + MockItemSeed.listScenarioItems).first(where: { $0.id == itemId }),
               let capabilities = MockListRepository.capabilities(forListId: item.listId) else {
             return .unknown
         }
@@ -46,6 +47,22 @@ nonisolated enum MockPurchaseRules {
     static let recipientBudgetLimit: Decimal = 50
     static let totalBudgetLimit: Decimal = 50
     static let tokenLifetime: TimeInterval = 300
+
+    /// LST1-9: the recipient of `mock-list-roomy` has a roomy limit, so a purchase there can pass the total limit
+    /// without passing the recipient's (a total-level warning alone).
+    static let roomyRecipientLimit: Decimal = 1000
+    static let roomyRecipientId = "mock-recipient-mock-list-roomy"
+
+    /// The recipient limit the mock enforces for `recipientId`.
+    static func recipientLimit(for recipientId: String) -> Decimal {
+        recipientId == roomyRecipientId ? roomyRecipientLimit : recipientBudgetLimit
+    }
+
+    /// LST1-9: items whose FIRST record answer is lost. The purchase is recorded, then the call throws
+    /// `PurchaseError.unconfirmed` (the lost-response path); later calls answer normally.
+    static func losesFirstResponse(itemId: String) -> Bool {
+        MockItemSeed.lostResponseItemIDs.contains(itemId)
+    }
 }
 
 // Mock recorder: intentionally uninstrumented (an actor, and a mock).
@@ -73,6 +90,8 @@ actor MockPurchaseRecorder: PurchaseRecording {
     /// LST1-8: told about every recorded purchase (the mock item repository applies it to its items).
     private let onRecorded: (@Sendable (RecordedPurchase) async -> Void)?
     private var remainingScriptedFailures: Int
+    /// LST1-9: the lost-response items already served once.
+    private var lostResponsesServed: Set<String> = []
 
     private var totalSpend: Decimal = 0
     private var spendByRecipient: [String: Decimal] = [:]
@@ -106,6 +125,14 @@ actor MockPurchaseRecorder: PurchaseRecording {
         confirmationToken: String?
     ) async throws -> PurchaseOutcome {
         let recipient = try recipientForPurchase(itemId: itemId)
+        if MockPurchaseRules.losesFirstResponse(itemId: itemId), !lostResponsesServed.contains(itemId) {
+            // LST1-9: the purchase exists but the answer never arrives.
+            lostResponsesServed.insert(itemId)
+            if draft.quantity >= 1, isValidAmount(draft.totalCost) {
+                _ = await record(itemId: itemId, draft: draft, recipient: recipient)
+            }
+            throw PurchaseError.unconfirmed
+        }
         if remainingScriptedFailures > 0 {
             remainingScriptedFailures -= 1
             throw PurchaseError.server
@@ -116,7 +143,8 @@ actor MockPurchaseRecorder: PurchaseRecording {
         guard isValidAmount(draft.totalCost) else { throw PurchaseError.invalidPrice }
 
         let recipientSpend = spendByRecipient[recipient.id] ?? 0
-        let overRecipient = recipientSpend + draft.totalCost > MockPurchaseRules.recipientBudgetLimit
+        let recipientLimit = MockPurchaseRules.recipientLimit(for: recipient.id)
+        let overRecipient = recipientSpend + draft.totalCost > recipientLimit
         let overTotal = totalSpend + draft.totalCost > MockPurchaseRules.totalBudgetLimit
 
         guard overRecipient || overTotal else {
@@ -137,10 +165,10 @@ actor MockPurchaseRecorder: PurchaseRecording {
             warnings.append(BudgetWarning(
                 level: .recipient,
                 recipientName: recipient.displayName,
-                budgetLimit: MockPurchaseRules.recipientBudgetLimit,
+                budgetLimit: recipientLimit,
                 currentSpent: recipientSpend,
                 purchaseAmount: draft.totalCost,
-                overage: recipientSpend + draft.totalCost - MockPurchaseRules.recipientBudgetLimit
+                overage: recipientSpend + draft.totalCost - recipientLimit
             ))
         }
         if overTotal {

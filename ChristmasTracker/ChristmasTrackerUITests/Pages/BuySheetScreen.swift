@@ -36,6 +36,11 @@ struct BuySheetScreen {
     var warnChange: XCUIElement { app.buttons[UITestIdentifiers.Buy.warnChange] }
     var store: XCUIElement { app.textFields[UITestIdentifiers.Buy.store] }
     var toast: XCUIElement { element(UITestIdentifiers.Buy.toast) }
+    /// LST1-9: the actions of the in-sheet banner (the banner's buttons have no identifiers; their words are the
+    /// contract): Try Again after a server error, Check Item and Record Again after a lost response.
+    var tryAgain: XCUIElement { app.buttons["Try Again"].firstMatch }
+    var checkItem: XCUIElement { app.buttons["Check Item"].firstMatch }
+    var recordAgain: XCUIElement { app.buttons["Record Again"].firstMatch }
 
     @discardableResult
     func waitUntilVisible(timeout: TimeInterval = 15) -> Bool {

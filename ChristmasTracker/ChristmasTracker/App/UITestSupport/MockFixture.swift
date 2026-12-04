@@ -54,6 +54,15 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     /// LST1-8: standard lists; the first record-purchase call throws a server error and the next one answers
     /// (an error shown in the quick sheet's banner, then Try Again records).
     case purchaseError
+    /// LST1-9: the standard lists plus ten extra current-year lists (empty, empty recipient, all bought, priorities,
+    /// every item state, a long one, a total-warning one, the lost-response and 404 items, two rosters with the
+    /// signed-in user). The extra items are in the item mock; the purchase access knows them (not the ghost item).
+    case listScenarios
+    /// LST1-9: the standard lists plus Tommy's list of the year before, and a budget for that year with limits
+    /// both people have passed (the older-year rule: no limit state, spend without a limit).
+    case listOlderYear
+    /// LST1-9: as `listMembers`, and the first co-owner removal and the first Archive also throw a server error.
+    case listActionErrors
     /// The list repository takes `slowLoadDelay` seconds per call.
     case dashSlowLoad
     /// Every dashboard section filled, with the over figures.
@@ -93,6 +102,14 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
                 includeAllScenarios: true, currentYear: currentYear,
                 extraLists: [MockListData.ownerWithCoOwnerList], failingMemberRemovals: 1
             )
+        case .listScenarios:
+            MockListRepository(currentYear: currentYear, extraLists: MockListData.listScenarioLists)
+        case .listActionErrors:
+            MockListRepository(
+                includeAllScenarios: true, currentYear: currentYear,
+                extraLists: [MockListData.ownerWithCoOwnerList], failingMemberRemovals: 1,
+                failingCoOwnerRemovals: 1, failingDeletes: 1
+            )
         case .dashFullError:
             MockListRepository(currentYear: currentYear, fetchListsScript: [false, true])
         case .childrenFullError:
@@ -100,7 +117,7 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         case .dashSlowLoad:
             MockListRepository(currentYear: currentYear, delay: Self.slowLoadDelay)
         case .dashFresh, .dashNear, .dashOver, .dashOverTotal, .dashAllBought, .dashSolo, .dashSoloShared,
-             .dashViewerOnly, .dashArchivedOnly, .dashOlderYear, .dashDuplicates, .dashStress:
+             .dashViewerOnly, .dashArchivedOnly, .dashOlderYear, .dashDuplicates, .dashStress, .listOlderYear:
             MockListRepository(currentYear: currentYear, seed: MockDashboardData.lists(for: self, year: currentYear))
         }
     }
@@ -114,6 +131,11 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         switch self {
         case .emptyLists: MockItemRepository(capabilities: capabilities, seed: [])
         case .listItemsError: MockItemRepository(capabilities: capabilities, fetchItemsScript: [false, true])
+        case .listScenarios, .listOlderYear:
+            MockItemRepository(
+                capabilities: capabilities,
+                seed: MockItemSeed.items + MockItemSeed.listScenarioItems + MockItemSeed.ghostItems
+            )
         default: MockItemRepository(capabilities: capabilities)
         }
     }
@@ -126,8 +148,9 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         case .dashNear: .near
         case .dashOver, .dashOlderYear, .dashStress: .over
         case .dashOverTotal: .overTotal
+        case .listOlderYear: .olderYear
         case .emptyLists, .dashSolo, .dashSoloShared, .dashViewerOnly, .dashArchivedOnly: .empty
-        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .purchaseError, .dashSlowLoad: nil
+        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .purchaseError, .listScenarios, .listActionErrors, .dashSlowLoad: nil
         }
     }
 

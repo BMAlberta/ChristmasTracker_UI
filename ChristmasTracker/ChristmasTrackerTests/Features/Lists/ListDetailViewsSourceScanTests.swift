@@ -316,4 +316,32 @@ struct ListDetailViewsSourceScanTests {
         #expect(screenshots.contains("\"selectedTests\""))
         #expect(full.contains("\"skippedTests\""))
     }
+
+    /// LST1-9: every screenshot pack CLASS on disk is in the Screenshots plan and skipped in Full (and in no other
+    /// plan), so a new pack can never run by accident in a normal run.
+    @Test("Every screenshot pack class is selected by Screenshots, skipped by Full and absent from the other plans")
+    func everyPackIsPinnedToTheScreenshotsPlan() throws {
+        let tree = try #require(ItemSourceTree.load(from: #filePath))
+        let plans = tree.root.deletingLastPathComponent()
+        let uiTests = plans.appendingPathComponent("ChristmasTrackerUITests")
+        let files = try FileManager.default.contentsOfDirectory(atPath: uiTests.path)
+        let packs = files.filter { $0.hasSuffix("ScreenshotPackUITests.swift") }.map { String($0.dropLast(".swift".count)) }
+        #expect(packs.count >= 7, "expected at least the seven known packs, found \(packs)")
+        for pack in ["ListDetailSheetsScreenshotPackUITests", "ListDetailPurchaseScreenshotPackUITests", "ListDetailStatesScreenshotPackUITests"] {
+            #expect(packs.contains(pack), "\(pack) is missing on disk")
+        }
+        func plan(_ name: String) throws -> String {
+            try String(contentsOf: plans.appendingPathComponent("\(name).xctestplan"), encoding: .utf8)
+        }
+        let screenshots = try plan("Screenshots")
+        let full = try plan("Full")
+        let others = try ["Smoke", "Dashboard", "E2E"].map { try plan($0) }
+        for pack in packs {
+            #expect(screenshots.contains("\"\(pack)\""), "\(pack) is not in Screenshots.xctestplan")
+            #expect(full.contains("\"\(pack)\""), "\(pack) is not skipped in Full.xctestplan")
+            for other in others { #expect(!other.contains("\"\(pack)\""), "\(pack) is in another plan") }
+        }
+        // The pack classes are selected in Screenshots, never skipped there.
+        #expect(!screenshots.contains("\"skippedTests\""))
+    }
 }

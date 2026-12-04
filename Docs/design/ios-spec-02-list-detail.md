@@ -124,7 +124,7 @@ Image tile (icon placeholder until product images exist), name, meta line, pill,
 Wrapped and Gifted are reserved: version 1 never sets them, but the rows are designed. Pill text is always `text`; the tint carries the colour. Recipients and viewers get no pills at all.
 
 ### 5.4 Priority
-Three-bar glyph in the person's hue plus the word (High, Medium, Low). The map from the API's priority (1 highest to 10 lowest) is provisional: 1 to 3 High, 4 to 7 Medium, 8 to 10 Low. Brian to supply the real map (section 12).
+Three-bar glyph in the person's hue plus the word (High, Medium, Low). The map from the API's priority (1 highest to 10 lowest) is 1 to 3 High, 4 to 6 Medium, 7 to 10 Low (decided by Brian 2026-12-01, matching the web app; the earlier provisional 4 to 7 Medium is retired). The Add and Edit item forms say "1 = highest priority" (fixed in LST1-10).
 
 ## 6. List actions menu
 
@@ -220,7 +220,7 @@ Component snapshots (shared parts used here): item row (Detailed, Compact), gall
 1. **Flag names.** Confirm the API flags behind `gift`, `add`, `offAdd`, `offSee`, `members` and `coOwner`, and whether any must be derived on the client.
 2. **Per-item "mine".** The BY YOU cell and "Bought by you" need per-item purchase counts for the caller. Per-purchase `wrapped` in the list response is already an open ask.
 3. **Item permissions on archived lists.** `canEdit` and `canDelete` should be false on archived lists (already an ask).
-4. **Priority map.** Brian to supply the real words for priority 1 to 10.
+4. **Priority map.** Decided 2026-12-01: 1 to 3 High, 4 to 6 Medium, 7 to 10 Low (1 is highest). Closed.
 5. **Product images** for the Gallery view and thumbnails; until then an icon placeholder.
 6. **Menu row "Purchases on this list"** is new; it needs drawing in the prototype before the build.
 7. **Surprise colour.** The prototype uses the Violet hue for the Surprise group label and pill. Violet is also the eighth person hue, so under the design language usage rule the surprise colour is now its own token with Violet's value (see design language 3.3); it is always shown with a dashed outline, the sparkle and the word.

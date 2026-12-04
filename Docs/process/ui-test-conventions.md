@@ -62,6 +62,9 @@ production", not "mock mode".
 | `emptyLists` | No lists, no items. |
 | `listMembers` | LST1-7: every list scenario (as `allListScenarios`) plus `mock-list-shared` ("Riley's Shared List": you own it, co-owner Pat Sample, members Casey Member and Jordan Sample). The FIRST member Remove throws `ListError.server`, later ones answer; removing the co-owner is not counted. |
 | `purchaseError` | LST1-8: the standard lists; the FIRST record-purchase call throws `PurchaseError.server` (the quick sheet shows `buy.banner`), the next answers. |
+| `listScenarios` | LST1-9: the standard lists plus ten extra current-year lists you own (item mock and purchase access know their items): `mock-list-empty` (empty, can add), `mock-list-empty-self` (empty, you are the recipient), `mock-list-allbought` (everything bought), `mock-list-priority` (priorities 1, 4, 4, 8 with the name tie Amber Mug before Blue Mug), `mock-list-states` (open, partly bought 1 of 3, bought by you, bought by someone else, wrapped, gifted), `mock-list-long` (14 open items, equal priority, for the scroll tests), `mock-list-roomy` (the recipient's mock limit is 1000, the total limit 50: a purchase over 50 gets a total-level warning ALONE), `mock-list-paths` (`mock-item-lost-1`: the first record call RECORDS the purchase and then throws `PurchaseError.unconfirmed`; `mock-item-ghost-1`: shown by the item mock but unknown to the purchase access, so recording answers 404), `mock-list-roster` (you own it; roster Casey Member and "Test User" = the signed-in `mock-test`; co-owner Pat Sample) and `mock-list-roster-co` (contrived: you are the CO-OWNER, so the meta line reads "Owned by Pat Sample", and the flags would show Remove on your own row). |
+| `listOlderYear` | LST1-9: the standard lists plus `mock-list-child-older` ("Tommy's Last Year", the year before, one open and one bought item) and a budget for that year: total 600, Tommy limit 200 (spent 300), Jordan limit 100 (spent 120). |
+| `listActionErrors` | LST1-9: as `listMembers`, and the FIRST co-owner removal and the FIRST Archive (`deleteList`) also throw `ListError.server`. The first member removal (also the first Leave) throws as in `listMembers`. Later calls answer. |
 
 Mock purchases (LST1-8): a recorded mock purchase moves the mock item (purchased total, status PARTIAL or PURCHASED, the caller's own
 count), so the list rows, the stat cells and the groups change after a record. The mock recorder asks for the budget confirmation when a
@@ -170,6 +173,78 @@ worker count with "the archived lists screen did not open" (the system "Save Pas
 family as `ArchivedListsUITests`). Re-run it alone with `--only` and `--workers 1`; do not add dismissal tricks. Cancel on a confirmation
 sheet closes the whole sheet (it does not return to the actions sheet): a ruling, pinned by the tests.
 
+## List detail test matrix (LST1-9)
+
+Spec 02 section 11 mapped to the tests that pin it. All of them are mock-lane classes in `Full`, not pixel based; run one with
+`scripts/ui-test.sh Full --only <Class>`. The base class `ListDetailUITestCase` (no tests) opens a list from the Dashboard
+with a fixture; the page objects are `ListDetailScreen` and `BuySheetScreen`. The E2E additions are deferred (backlog B-8).
+
+| ID | Test (class / test) | Fixture |
+|---|---|---|
+| LST-1 shopper | `ListDetailBodyUITests/testShopper_labelsAndBuyButtons`; `ListDetailScreenUITests/testOwner_header...`; `ListDetailStatesUITests/testLST1_shopper_groupsInOrderAndTheRule10SentenceNamesTheTopOpenItem` | `standard` |
+| LST-2 near limit | `ListDetailStatesUITests/testLST2_nearLimit_sentenceChipAndSpentCellWarn` | `budgetNearLimit` |
+| LST-3 over | `ListDetailBodyUITests/testOverBudget_...` (host); `ListDetailStatesUITests/testLST3_over_sentenceChipAndOverByCellOnTheWiredScreen` | `dashOver` |
+| LST-4 done | `ListDetailStatesUITests/testLST4_done_allBoughtChipNoOpenGroupNoBuy` | `listScenarios` |
+| LST-5 co-owner | `ListDetailStatesUITests/testLST5_coOwner_metaLineSaysOwnedByTheOwner` (meta); `ListDetailSheetsUITests/testMembers_coOwnerSeesTheOwnerOnlyNoteAndNoCoOwnerRemove` (sheet) | `listScenarios`, `allListScenarios` |
+| LST-6 member | `ListDetailStatesUITests/testLST6_member_plusSaysAddASurpriseGift`; `ListDetailScreenUITests/testMenu_memberOffersMembersAndLeaveOnly` | `standard` |
+| LST-7 recipient | `ListDetailBodyUITests/testRecipient_...` (host); `ListDetailScreenUITests/testRecipient_noBuyNoCellsNoStateWords` | `standard` |
+| LST-8 viewer | `ListDetailStatesUITests/testLST8_viewer_followingSentenceFlatItemsNoPlus`; `ListDetailSheetsUITests/testActions_viewerSeesLeaveOnly` | `allListScenarios` |
+| LST-9 archived | `ListDetailStatesUITests/testLST9_archived_chipNoPlusNoBuyNoLimitStateNoRestore` | `dashArchivedOnly` |
+| LST-10 empty | `ListDetailStatesUITests/testLST10_emptyCanAdd_cardAndAddTheFirstItem` | `listScenarios` |
+| LST-11 empty recipient | `ListDetailStatesUITests/testLST11_emptyRecipient_startYourListSentenceAndCard` | `listScenarios` |
+| LST-12 states | `ListDetailStatesUITests/testLST12_everyStateHasItsWordsAndTheBuyButtonsFollowThem` | `listScenarios` |
+| LST-13 stale | `ListDetailScreenUITests/testStaleBanner_failedRefreshShowsItAndRetryClearsIt` | `dashStale` |
+| LST-14 loading | `ListDetailStatesUITests/testLST14_loading_skeletonWithABusyLabelThenContent` | `dashSlowLoad` |
+| LST-15 item view | `ListDetailScreenUITests/testItemView_persistsAcrossRelaunch...`; `ListDetailItemViewUITests/testItemView_compactThenGalleryKeepEveryRowAndTheScrollPosition` | `standard`, `listScenarios` |
+| LST-16 buy | `ListDetailPurchaseUITests` (sheet, disabled title, record, toast); `ListDetailPurchasePathsUITests/testRecord_keepsTheScrollPosition` | `standard`, `listScenarios` |
+| LST-17 buy over budget | `ListDetailPurchaseUITests/testOverBudget_...`; `ListDetailPurchasePathsUITests/testTotalLevelWarning_oneTotalPanelAndNoRecipientPanel` | `standard`, `listScenarios` |
+| LST-18 buy partial | `ListDetailPurchaseUITests/testRecord_partialQuantityKeepsTheBuyButtonAndTheGroup`; `ListDetailPurchasePathsUITests/testLostResponse_*` (the lost-response path) | `standard`, `listScenarios` |
+| LST-19 menu by flag | `ListDetailSheetsUITests/testActions_*` (owner, member, viewer); `ListDetailPersonasUITests/testLST19_coOwner_menuRowsFollowItsFlagsEditMembersArchiveNoLeave` | `standard`, `allListScenarios` |
+| LST-20 archive | `ListDetailSheetsUITests/testArchive_confirmationNamesTheList...` | `standard` |
+| LST-21 privacy | `ListDetailPrivacyUITests/testLST21_recipient_*`, `_viewer_*`, `_blindCoOwner_*` (full-tree scan of every element for state, spend, who bought and surprise words and for `.buy`, `.pill`, `list.stat.*`, sighted groups) plus `_positiveControl_*` | `standard`, `allListScenarios` |
+| LST-22 priority | `ListDetailStatesUITests/testLST22_priority_wordsAndOrderHighFirstThenByName` | `listScenarios` |
+| LST-23 large text | `ListDetailLargeTextUITests/testLST23_largeText_accessibility5{Light,Dark}{HeaderCellsAndMenuHold,SwitchesAndBuyAreReachable,PassesTheAudit}` | `standard` |
+| LST-24 older year | `ListDetailStatesUITests/testLST24_olderYear_noLimitStateAndTheSpendWithoutALimit` | `listOlderYear` |
+
+Gaps logged by LST1-6c, 6b, 7 and 8:
+
+| Gap | Test |
+|---|---|
+| Try Again from the banner inside the open Members sheet | `ListDetailFailuresUITests/testMembers_tryAgainInTheSheetBannerRetriesTheFailedRemove` |
+| Failed co-owner removal | `ListDetailFailuresUITests/testMembers_failedCoOwnerRemovalKeepsTheRowShowsTheBannerAndTryAgainRemoves` |
+| Failed Archive, failed Leave (banner on the screen, Try Again finishes) | `ListDetailFailuresUITests/testArchive_failedShowsTheBannerOnTheScreenAndTryAgainArchives`, `testLeave_failedShowsTheBannerOnTheScreenAndTryAgainLeaves` |
+| Roster with the signed-in user (never Remove yourself; the co-owner isMe rule) | `ListDetailPersonasUITests/testMembers_rosterWithTheSignedInUserNeverOffersRemoveOnThem`, `testMembers_coOwnerRowOfTheSignedInUserHasNoRemoveEvenWhenTheFlagsWouldShowOne` |
+| Session end tears down open sheets | NOT covered: nothing in the mock lane can end the session while a sheet is open (sign-out is on the Profile tab, which a sheet covers, and no mock hook ends a session). Needs a test-only launch hook (a scope decision); unit coverage is `resetMembersState` in the wiring scans |
+| Lost-response purchase path | `ListDetailPurchasePathsUITests/testLostResponse_*` |
+| Total-level warning | `ListDetailPurchasePathsUITests/testTotalLevelWarning_oneTotalPanelAndNoRecipientPanel` |
+| 404 item gone | `ListDetailPurchasePathsUITests/testItemGone_aNotFoundClosesTheSheetWithoutAToastOrABanner` (the mock does not remove the item: only the silent close is asserted) |
+| Scroll position kept after recording | `ListDetailPurchasePathsUITests/testRecord_keepsTheScrollPosition` |
+| Try Again after a server error in the purchase sheet | `ListDetailPurchasePathsUITests/testError_tryAgainInTheSheetBannerRecordsThePurchase` |
+
+Known behaviour of these classes (LST1-9 runs): the FIRST test that opens a list on each simulator clone failed with "the list
+detail screen did not appear" in every run (the B-5 Save Password family: at 3 workers each of the three clones lost its first
+test, at 1 worker the first test lost it); the same test passes when another test runs before it on that clone (re-run it
+together with any earlier test, for example `--only ArchivedListsUITests/testArchived_rowsAreOneElementEachWithNameAndTitleAndNoValue
+--only <your test> --workers 1`). No dismissal trick is kept in the tests. `scrollIntoView` (in `ListDetailUITestCase`) waits until
+the Dashboard has stopped scrolling before it taps an entry: with the 13 lists of `listScenarios` a tap on a still-moving
+scroll view only stops it. Harness notes: (1) the `-uiTestDynamicType` override is a SwiftUI `.dynamicTypeSize` on the root view and did NOT
+reach presented sheets (the List actions title was 29pt tall at accessibility5, rows 42.25pt). The list detail classes and the
+three packs therefore ask for accessibility5 the system way, launch argument `-UIPreferredContentSizeCategoryName
+UICTContentSizeCategoryAccessibilityXXXL` (`UITestLaunch.arguments(systemContentSize:)`, mapped in
+`ListDetailUITestCase.launchWithSystemSize`); `ListDetailLargeTextUITests` asserts that the sheet text is large and that the
+rows are at least 44pt and not clipped. The Dashboard classes keep the root override. (2) the item view Gallery is a lazy grid,
+so only the cards near the screen exist.
+
+Screenshot packs of the real screen (written in LST1-9, NOT run there; in `Screenshots`, skipped in `Full`; a unit scan,
+`ListDetailViewsSourceScanTests/everyPackIsPinnedToTheScreenshotsPlan`, pins every `*ScreenshotPackUITests` class to that):
+`ListDetailSheetsScreenshotPackUITests` (actions sheet for owner, member, viewer and co-owner, archive and leave
+confirmations, Members sheet as owner and co-owner, Edit list), `ListDetailPurchaseScreenshotPackUITests` (sheet empty,
+typed cost, over-purchase note, budget check, confirm in flight (best effort: the mock answers at once), error banner, toast)
+and `ListDetailStatesScreenshotPackUITests` (loading skeleton, stale banner, items unavailable, archived). Each test is one
+scenario launched in four modes (light, dark, accessibility5, accessibility5-dark) with a shot at the top and after each
+swipe up (at most 6) until two shots are identical. Names `<pack>-<scenario>-<mode>-<nn>` with pack `listDetailSheets`,
+`listDetailPurchase` or `listDetailStates`; the shared base class is `ListDetailScreenshotPackCase`.
+
 ## Rules
 
 - No fixed sleeps. Wait with `waitForExistence(timeout:)` or an expectation on an element.
@@ -189,10 +264,11 @@ scripts/ui-test.sh Screenshots
 ```
 
 `Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
-stat cells, archived, E2E personas). `Screenshots.xctestplan` runs four classes, `DashboardScreenshotPackUITests`,
-`FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests` and `ListDetailBodyScreenshotPackUITests`,
-the screenshot packs for design review (they assert no pixels, and `Full` skips all four; `Dashboard` does not include
-the last three). It attaches 43
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs seven classes, `DashboardScreenshotPackUITests`,
+`FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests`, `ListDetailBodyScreenshotPackUITests` and
+(LST1-9) `ListDetailSheetsScreenshotPackUITests`, `ListDetailPurchaseScreenshotPackUITests` and
+`ListDetailStatesScreenshotPackUITests`, the screenshot packs for design review (they assert no pixels, and `Full` skips all
+seven; `Dashboard` does not include the last six). It attaches 43
 named images from the first two packs: 37 from the dashboard pack
 (`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`) and 6 from the full-error pack
 (`fullError-<dashboard|children>-<light|dark|accessibility5>`); plus the component gallery shots (below). Export them

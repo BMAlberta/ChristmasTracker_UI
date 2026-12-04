@@ -56,11 +56,20 @@ actor MockBudgetStore {
         var patItems = 1
         /// false: the year has no budget (an empty user).
         var hasBudget = true
+        /// LST1-9: the year before also has a budget (total 600, Tommy 200, Jordan 100), both people over their
+        /// limit there (the standard last-year spend is 300 and 120), for the older-year list rule.
+        var priorYearHasBudget = false
 
         /// Tommy 150.50 of 600, Jordan 79.99 of 300, Pat 25.00 (no limit), total 1000.
         static let standard = Seed(
             tommyCents: 15_050, jordanCents: 7_999, patCents: 2_500,
             totalBudget: 1000, tommyLimit: 600, jordanLimit: 300
+        )
+
+        /// The standard figures plus a budget for the year before (LST1-9).
+        static let olderYear = Seed(
+            tommyCents: 15_050, jordanCents: 7_999, patCents: 2_500,
+            totalBudget: 1000, tommyLimit: 600, jordanLimit: 300, priorYearHasBudget: true
         )
 
         /// Tommy 560.00 of 600 (93 percent), Jordan 330.00 of 300 (over), Pat 25.00, total 1000.
@@ -136,6 +145,17 @@ actor MockBudgetStore {
                 limits: [
                     BudgetLimit(recipientId: tommy.id, maxSpend: seed.tommyLimit),
                     BudgetLimit(recipientId: jordan.id, maxSpend: seed.jordanLimit)
+                ]
+            )
+        }
+        if seed.priorYearHasBudget {
+            budgets[currentYear - 1] = StoredBudget(
+                id: "mock-budget-\(currentYear - 1)",
+                year: currentYear - 1,
+                totalBudget: 600,
+                limits: [
+                    BudgetLimit(recipientId: tommy.id, maxSpend: 200),
+                    BudgetLimit(recipientId: jordan.id, maxSpend: 100)
                 ]
             )
         }
