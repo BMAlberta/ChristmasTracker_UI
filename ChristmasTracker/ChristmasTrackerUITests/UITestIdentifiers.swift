@@ -108,7 +108,30 @@ enum UITestIdentifiers {
             static let archiveButton = "listDetail.archiveButton"
             static let addItemButton = "listDetail.addItemButton"
             static let itemsUnavailable = "listDetail.itemsUnavailable"
+            /// Retired in LST1-7 with `MembersSectionView`: Leave left the members sheet for the List actions sheet.
+            static let leaveButton = "listDetail.leaveButton"
+            static let addMemberButton = "listDetail.addMemberButton"
+            static let removeMemberButton = "listDetail.removeMemberButton"
         }
+    }
+
+    /// LST1-7: the List actions sheet's confirmations and the Members sheet.
+    enum Sheets {
+        static let archiveTitle = "menu.archive.title"
+        static let archiveMessage = "menu.archive.message"
+        static let archiveConfirm = "menu.archive.confirm"
+        static let archiveCancel = "menu.archive.cancel"
+        static let leaveTitle = "menu.leave.title"
+        static let leaveMessage = "menu.leave.message"
+        static let leaveConfirm = "menu.leave.confirm"
+        static let leaveCancel = "menu.leave.cancel"
+        static let membersRowPrefix = "members.row"
+        static let membersRemove = "members.remove"
+        static let membersAdd = "members.add"
+        static let membersClose = "members.close"
+        static let membersBanner = "members.actionBanner"
+        static let membersOwnerNote = "members.ownerNote"
+        static func membersRow(id: String) -> String { membersRowPrefix + "." + id }
     }
 
     /// LST1-6b: the list detail body (spec 02 section 13), shown by the scenario host.

@@ -49,6 +49,10 @@ nonisolated enum AppIcons {
     static let members = "person.2"
     /// Same symbol as `viewer`; its own name for "by you".
     static let byYou = "person"
+    /// LST1-7: the Remove button of a members row. Not in `all` (the icon count is pinned by AppIconsTests).
+    static let removePerson = "person.badge.minus"
+    /// LST1-7: the "Add a member" button. Not in `all`, like `removePerson`.
+    static let addPerson = "person.badge.plus"
 
     struct Entry: Sendable {
         let name: String

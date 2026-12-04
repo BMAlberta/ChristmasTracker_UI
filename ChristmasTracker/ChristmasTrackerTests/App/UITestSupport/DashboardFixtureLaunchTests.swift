@@ -47,10 +47,10 @@ struct DashboardFixtureLaunchTests {
         #expect(options.rejectedArguments == ["-mockFixture=dashBogus"])
     }
 
-    @Test("the fixture list has 21 distinct cases: the four old ones, the fourteen dashboard ones, dashFullError, childrenFullError and listItemsError")
+    @Test("the fixture list has 22 distinct cases: the four old ones, the fourteen dashboard ones, dashFullError, childrenFullError, listItemsError and listMembers")
     func caseCount() {
-        #expect(MockFixture.allCases.count == 21)
-        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 21)
+        #expect(MockFixture.allCases.count == 22)
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 22)
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("dashFullError"))
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("childrenFullError"))
         for (fixture, _) in Self.cases { #expect(MockFixture.allCases.contains(fixture)) }

@@ -3,7 +3,7 @@
 //  ChristmasTrackerTests
 //
 //  UX1b Story B2: runs DestructiveScanner over every .swift file under Features/ and App/ of the app.
-//  OLD gap: the archive, leave, remove and dialog buttons in ListDetailView, MembersSectionView,
+//  OLD gap: the archive, leave, remove and dialog buttons in ListDetailView, the members section (now ListMembersSheet),
 //  DashboardView and EditListView are destructive by role but carry the accent colour or nothing,
 //  and the member Remove icon button has no destructive role. TH1.1 (Brian, 2026-11-14): sign out is
 //  now destructive too, like Leave list. Needs the checkout on disk, which scripts/test.sh has.
@@ -45,7 +45,8 @@ struct DestructiveRealFilesTests {
     func reachesTheScreens() throws {
         let names = Set(try scannedFiles().map { ($0.relative as NSString).lastPathComponent })
         for expected in [
-            "ListDetailView.swift", "MembersSectionView.swift", "DashboardView.swift", "EditListView.swift",
+            "ListDetailView.swift", "ListMembersSheet.swift", "ListActionsSheet.swift", "DestructiveConfirmationSheet.swift",
+            "DashboardView.swift", "EditListView.swift",
             "ProfileView.swift", "ItemDetailView.swift", "ChildrenView.swift"
         ] {
             #expect(names.contains(expected), "\(expected) is not scanned")
@@ -76,11 +77,22 @@ struct DestructiveRealFilesTests {
 
     @Test("OLD: the member Remove icon button has no destructive role; it must have the role and the token")
     func memberRemoveButtonIsDestructive() throws {
-        let members = try source(named: "MembersSectionView.swift", in: try scannedFiles())
+        // LST1-7: the members section became the members sheet; the identifier is now `members.remove`.
+        let members = try source(named: "ListMembersSheet.swift", in: try scannedFiles())
         let remove = DestructiveScanner.buttonStatements(in: members)
-            .filter { $0.chain.contains("listDetail.removeMemberButton") }
+            .filter { $0.chain.contains("members.remove") }
         let statement = try #require(remove.first, "the member Remove button was not found")
-        #expect(statement.isDestructive, "MembersSectionView.swift:\(statement.line) Remove button has no role: .destructive")
+        #expect(statement.isDestructive, "ListMembersSheet.swift:\(statement.line) Remove button has no role: .destructive")
+    }
+
+    // LST1-7: Archive list and Leave list are confirmed in the destructive sheet, not in a confirmationDialog.
+    @Test("The destructive confirmation sheet's confirm button (Archive list, Leave list) is destructive and tinted")
+    func destructiveSheetConfirmIsDestructive() throws {
+        let sheet = try source(named: "DestructiveConfirmationSheet.swift", in: try scannedFiles())
+        let confirm = DestructiveScanner.buttonStatements(in: sheet).first { $0.chain.contains("confirmTitle") }
+        let statement = try #require(confirm, "the destructive sheet's confirm button was not found")
+        #expect(statement.isDestructive, "DestructiveConfirmationSheet.swift:\(statement.line) confirm button has no role: .destructive")
+        #expect(statement.chain.contains("destructiveTint()"))
     }
 
     // TH1.1: Brian reversed UX1b on 2026-11-14; Logout is destructive like Leave list.

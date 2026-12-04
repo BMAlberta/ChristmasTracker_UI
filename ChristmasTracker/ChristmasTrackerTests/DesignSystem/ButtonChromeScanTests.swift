@@ -146,10 +146,14 @@ struct ButtonChromeScanTests {
     }
 
     // MARK: 5. No filled destructive button
+    // LST1-7: the design language allows the cranberry FILL inside the destructive sheet only. That one file is
+    // the only exception in both scans below; ListDetailSheetsScanTests pins that nothing else gets the fill.
+
+    static let destructiveFillFile = "DesignSystem/Components/DestructiveConfirmationSheet.swift"
 
     @Test func noButtonWithTheDestructiveRoleIsFilledOrPrimary() throws {
         var offenders: [String] = []
-        for (path, code) in try sources(in: try tree()) {
+        for (path, code) in try sources(in: try tree()) where path != Self.destructiveFillFile {
             var searchStart = code.startIndex
             while let hit = code.range(of: "role: .destructive", range: searchStart..<code.endIndex) {
                 let tail = code[hit.lowerBound...]
@@ -172,7 +176,7 @@ struct ButtonChromeScanTests {
 
     @Test func destructiveColorIsNeverAButtonBackgroundFill() throws {
         var offenders: [String] = []
-        for (path, code) in try sources(in: try tree()) {
+        for (path, code) in try sources(in: try tree()) where path != Self.destructiveFillFile {
             // `.opacity` derived tints (the inline banner) are not a solid fill.
             for line in try ItemSourceScan.matchingLines(#"\.background\(\s*(Color)?\.destructiveColor(?!\.opacity)"#, in: code) {
                 offenders.append("\(path):\(line)")
@@ -181,16 +185,22 @@ struct ButtonChromeScanTests {
         #expect(offenders.isEmpty, "\(offenders.joined(separator: "\n"))")
     }
 
-    @Test func archiveListIsBorderedWithDestructiveTint() throws {
-        // LST1-6c: the Archive List button moved from the old screen into the list actions menu sheet.
-        let code = try code("Features/Lists/Views/ListDetailMenuSheet.swift", in: try tree())
-        let hit = try #require(code.range(of: "Button(role: .destructive)"), "Archive List button not found")
+    // LST1-6c moved the Archive List button into the list actions menu sheet (bordered, tinted). LST1-7 retargets
+    // this to the new `ListActionsSheet`, where the design language makes it a PLAIN cranberry text row (outside
+    // the destructive sheet a destructive action is never filled): destructive role, plain style (not bordered),
+    // the destructive tint, and the cranberry only as the text colour.
+    @Test func archiveListIsAPlainDestructiveTextRow() throws {
+        let code = try code("Features/Lists/Views/ListActionsSheet.swift", in: try tree())
+        let hit = try #require(code.range(of: "Button(role: .destructive"), "the destructive row button not found")
         let tail = code[hit.lowerBound...]
         let end = tail.dropFirst().range(of: "Button(")?.lowerBound ?? tail.endIndex
         let segment = String(tail[..<end].prefix(1500))
-        #expect(segment.contains(".buttonStyle(.bordered)"), "Archive List must be .bordered")
-        #expect(segment.contains("destructiveTint()"), "Archive List must use destructiveTint()")
-        #expect(!segment.contains("Color.destructiveColor"), "Archive List must not paint the destructive color itself")
+        #expect(segment.contains(".buttonStyle(.plain)"), "the Archive and Leave rows must be plain text rows")
+        #expect(!segment.contains(".buttonStyle(.bordered)"), "the Archive and Leave rows must not be bordered")
+        #expect(segment.contains("destructiveTint()"), "the Archive and Leave rows must use destructiveTint()")
+        #expect(segment.contains("Color.destructiveColor"), "the rows are cranberry text")
+        #expect(!segment.contains(".background("), "the Archive and Leave rows must not be filled")
+        #expect(code.contains("\"Archive list\"") && code.contains("\"menu.archive\""), "the Archive list row is missing")
     }
 
     @Test func logoutIsBorderedWithDestructiveTint() throws {

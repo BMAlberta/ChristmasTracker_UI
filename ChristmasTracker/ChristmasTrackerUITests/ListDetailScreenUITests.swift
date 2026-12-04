@@ -109,10 +109,12 @@ final class ListDetailScreenUITests: DashboardUITestCase {
         XCTAssertTrue(app.buttons[UITestIdentifiers.ListBody.menuArchive].exists, "Archive list is missing")
         XCTAssertFalse(app.buttons[UITestIdentifiers.ListBody.menuLeave].exists, "an owner is offered Leave list")
 
-        // Members opens the existing members flow (roster, Add member) in a sheet.
+        // Members opens the members sheet (LST1-7: its own view; "Add a member" is `members.add`).
         app.buttons[UITestIdentifiers.ListBody.menuMembers].tap()
-        XCTAssertTrue(app.navigationBars["Members"].waitForExistence(timeout: 10), "the members sheet did not open")
-        XCTAssertTrue(app.buttons["listDetail.addMemberButton"].waitForExistence(timeout: 10), "Add member is missing")
+        XCTAssertTrue(
+            app.buttons[UITestIdentifiers.Sheets.membersAdd].waitForExistence(timeout: 10), "the members sheet did not open"
+        )
+        XCTAssertTrue(app.staticTexts["Members"].exists, "the members sheet has no title")
     }
 
     @MainActor
@@ -146,23 +148,12 @@ final class ListDetailScreenUITests: DashboardUITestCase {
         let archive = detail.app.buttons[UITestIdentifiers.ListBody.menuArchive]
         XCTAssertTrue(archive.waitForExistence(timeout: 10), "Archive list is missing")
         archive.tap()
-        XCTAssertTrue(
-            detail.app.staticTexts["Archive this list?"].waitForExistence(timeout: 10), "the archive confirmation did not show"
-        )
-        // Inside a sheet the dialog is drawn as a popover (no Cancel button, dismissed by a tap outside); an
-        // action sheet has a Cancel button. Either way nothing is confirmed.
-        let cancel = detail.app.buttons["Cancel"]
-        if cancel.exists {
-            cancel.tap()
-        } else {
-            // The popover's "dismiss popup" region covers the screen around it.
-            detail.app.otherElements["PopoverDismissRegion"].firstMatch
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.37)).tap()
-        }
-        XCTAssertTrue(detail.waitUntilGone(detail.app.staticTexts["Archive this list?"]), "the confirmation is still shown")
-        XCTAssertTrue(archive.exists, "the menu closed after Cancel")
-        detail.app.buttons["Done"].tap()
-        XCTAssertTrue(detail.waitUntilGone(archive), "the menu did not close")
+        // LST1-7: the confirmation is a sheet (not a dialog) that names the list; Cancel is a plain button in it.
+        let title = detail.sheetElement(UITestIdentifiers.Sheets.archiveTitle)
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "the archive confirmation did not show")
+        XCTAssertEqual(title.label, "Archive Tommy's Wishes?")
+        detail.app.buttons[UITestIdentifiers.Sheets.archiveCancel].tap()
+        XCTAssertTrue(detail.waitUntilGone(title), "the confirmation is still shown")
         XCTAssertTrue(detail.root.exists, "the list is gone after cancelling the archive")
         XCTAssertTrue(detail.row(id: openItem).exists, "the list's items changed")
     }

@@ -48,6 +48,9 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     case childrenFullError
     /// LST1-6c: standard lists; the item repository throws on the first items load and answers on the next.
     case listItemsError
+    /// LST1-7: every list scenario plus an owner list with a co-owner and members (`mock-list-shared`); the first
+    /// member Remove throws and the next answers (a failed Remove inside the open members sheet).
+    case listMembers
     /// The list repository takes `slowLoadDelay` seconds per call.
     case dashSlowLoad
     /// Every dashboard section filled, with the over figures.
@@ -81,6 +84,11 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
             MockListRepository(
                 currentYear: currentYear, fetchListsScript: [true, false, true],
                 fetchListDetailScript: [true, false, true]
+            )
+        case .listMembers:
+            MockListRepository(
+                includeAllScenarios: true, currentYear: currentYear,
+                extraLists: [MockListData.ownerWithCoOwnerList], failingMemberRemovals: 1
             )
         case .dashFullError:
             MockListRepository(currentYear: currentYear, fetchListsScript: [false, true])
@@ -116,7 +124,7 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         case .dashOver, .dashOlderYear, .dashStress: .over
         case .dashOverTotal: .overTotal
         case .emptyLists, .dashSolo, .dashSoloShared, .dashViewerOnly, .dashArchivedOnly: .empty
-        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .dashSlowLoad: nil
+        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .dashSlowLoad: nil
         }
     }
 

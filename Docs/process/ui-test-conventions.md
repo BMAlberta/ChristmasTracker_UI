@@ -60,6 +60,7 @@ production", not "mock mode".
 | `allListScenarios` | Seven lists: adds viewer, public and archived lists. |
 | `budgetNearLimit` | Standard lists; Tommy at 93 percent of limit, Jordan over it. |
 | `emptyLists` | No lists, no items. |
+| `listMembers` | LST1-7: every list scenario (as `allListScenarios`) plus `mock-list-shared` ("Riley's Shared List": you own it, co-owner Pat Sample, members Casey Member and Jordan Sample). The FIRST member Remove throws `ListError.server`, later ones answer; removing the co-owner is not counted. |
 
 ## Lanes
 
@@ -135,16 +136,30 @@ E2E identifiers (declared in `UITestIdentifiers.swift`):
 | `list.item.<id>` | one item row or gallery card, ONE element whose label carries the state words (sighted only); `list.item.<id>.buy` is the separate Buy button, only for open or partly bought items on a list you can buy on |
 | `list.itemView.detailed|compact|gallery` | the item view switch on the first group header; the chosen one has the selected trait. Stored under its own key, separate from the Dashboard's |
 | `list.banner.stale`, `list.banner.retry` | the stale banner ("Couldn't update. Showing saved data.") and its Retry button, in the banner slot of the body |
-| `menu.edit`, `menu.members`, `menu.archive`, `menu.leave` | the temporary list actions sheet (LST1-7 replaces it); only the rows `ListDetailActions.menuRows` gives. `listDetail.addMemberButton` and the member rows live in the members sheet it opens |
+| `menu.edit`, `menu.members`, `menu.archive`, `menu.leave` | the List actions sheet (LST1-7, `ListActionsSheet`; title "List actions"); only the rows `ListDetailActions.menuRows` gives, each a button. Archive list and Leave list are plain cranberry text rows |
+| `menu.archive.title`, `.message`, `.confirm`, `.cancel`; `menu.leave.title`, `.message`, `.confirm`, `.cancel` | the destructive confirmation SHEET (LST1-7, `DestructiveConfirmationSheet`, handed over from the actions sheet in the same sheet slot): title and message texts, the cranberry-filled confirm button ("Archive list", "Leave list") and a plain Cancel |
+| `members.row.<personId>`, `members.remove`, `members.add`, `members.close`, `members.ownerNote`, `members.actionBanner` | the Members sheet (LST1-7, `ListMembersSheet`): one element group per person (the owner, the co-owner, then the roster), the Remove buttons (label "Remove NAME" or "Remove NAME as co-owner"; only where the flags give one), "Add a member" (primary), Close, the owner-only note and the action banner of a failed remove, inside the open sheet. There is no Leave in this sheet |
 
 Retired in LST1-6c (the old list detail screen; the page object `ListDetailScreen` exposes `retiredElements`, which must stay
 empty): `listDetail.itemStatus` (now the state words in the `list.item.<id>` label; the pill is not queryable), `listDetail.purchaseCount`
 (now `list.stat.*`), `listDetail.editButton` (now `menu.edit`), `listDetail.archiveButton` (now `menu.archive`),
 `listDetail.addItemButton` (now `list.add` and `list.empty.add`) and `listDetail.itemsUnavailable` (now `list.itemsUnavailable`, the card
 shown when the items failed to load and nothing is cached: header title and meta, no sentence, no cells, no empty card).
-NOT retired: `listDetail.leaveButton` and `listDetail.addMemberButton` still exist, set by `MembersSectionView`, which the members sheet
-shows (the menu's own Leave row is `menu.leave`). The members sheet also repeats the screen's action banner (`members.actionBanner`)
-so a failed remove member or leave is visible while the sheet is open.
+Also retired in LST1-7 (with `MembersSectionView`): `listDetail.leaveButton` (Leave is only `menu.leave`, then the confirmation sheet),
+`listDetail.addMemberButton` (now `members.add`) and `listDetail.removeMemberButton` (now `members.remove`). The members sheet repeats the
+screen's action banner (`members.actionBanner`) so a failed remove is visible while the sheet is open.
+
+`ListDetailSheetsUITests` (LST1-7, in `Full`, not pixel based; run it with `--only ListDetailSheetsUITests`) covers the actions sheet rows per
+persona, the archive and leave confirmation sheets (title, message, Cancel, Confirm) and the members sheet (Remove on the co-owner row, the
+owner-only note, Close, remove co-owner end to end, a failed remove inside the open sheet). It uses the `standard` and `allListScenarios`
+fixtures and the `listMembers` fixture: every list scenario plus `mock-list-shared` (an owner list with a co-owner, Pat Sample, and members
+Casey Member and Jordan Sample) whose FIRST member Remove throws `ListError.server` (`MockListRepository.failingMemberRemovals`); removing
+the co-owner is not counted.
+
+Known flaky: `ListDetailSheetsUITests/testActions_archivedListHasNoArchiveRow` passes at `--workers 1` but can fail at the default
+worker count with "the archived lists screen did not open" (the system "Save Password?" sheet swallows the tap; backlog B-5, the same
+family as `ArchivedListsUITests`). Re-run it alone with `--only` and `--workers 1`; do not add dismissal tricks. Cancel on a confirmation
+sheet closes the whole sheet (it does not return to the actions sheet): a ruling, pinned by the tests.
 
 ## Rules
 

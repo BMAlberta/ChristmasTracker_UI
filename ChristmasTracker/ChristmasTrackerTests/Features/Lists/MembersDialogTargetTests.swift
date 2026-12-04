@@ -12,9 +12,11 @@ import Testing
 @Suite("Members dialog target Tests")
 struct MembersDialogTargetTests {
 
-    @Test("OLD: leave and remove were two loose flags; leave equals leave")
-    func leaveEqualsLeave() {
-        #expect(MembersDialogTarget.leave == MembersDialogTarget.leave)
+    // LST1-7: Leave moved to the List actions sheet, so the `.leave` target is gone; the co-owner Remove is the
+    // second target of the members sheet and takes its place in these tests.
+    @Test("OLD: remove was a loose flag; the co-owner target equals itself")
+    func coOwnerEqualsCoOwner() {
+        #expect(MembersDialogTarget.removeCoOwner == MembersDialogTarget.removeCoOwner)
     }
 
     @Test("Remove targets are equal only for the same user id")
@@ -23,15 +25,15 @@ struct MembersDialogTargetTests {
         #expect(MembersDialogTarget.removeMember(userId: "user-1") != .removeMember(userId: "user-2"))
     }
 
-    @Test("Leave and remove are different targets")
-    func leaveDiffersFromRemove() {
-        #expect(MembersDialogTarget.leave != .removeMember(userId: "user-1"))
+    @Test("The co-owner target and a member target are different targets")
+    func coOwnerDiffersFromMember() {
+        #expect(MembersDialogTarget.removeCoOwner != .removeMember(userId: "user-1"))
     }
 
     @Test("Hashing keeps one entry per distinct target")
     func hashing() {
         let set: Set<MembersDialogTarget> = [
-            .leave, .leave, .removeMember(userId: "user-1"), .removeMember(userId: "user-1"), .removeMember(userId: "user-2")
+            .removeCoOwner, .removeCoOwner, .removeMember(userId: "user-1"), .removeMember(userId: "user-1"), .removeMember(userId: "user-2")
         ]
         #expect(set.count == 3)
         #expect(set.contains(.removeMember(userId: "user-2")))

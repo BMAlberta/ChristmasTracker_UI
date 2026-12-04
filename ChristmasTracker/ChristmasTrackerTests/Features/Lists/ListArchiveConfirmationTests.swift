@@ -2,8 +2,11 @@
 //  ListArchiveConfirmationTests.swift
 //  ChristmasTrackerTests
 //
-//  Story I3c-A: the Archive List confirmation texts. They replace ListDeleteConfirmation (and its
-//  test file, ListDeleteConfirmationTests): deleting a list is presented as ARCHIVING it.
+//  Story I3c-A: the Archive List confirmation texts (deleting a list is presented as ARCHIVING it).
+//  LST1-7: `ListArchiveConfirmation` was deleted. Its copy said items and purchases can still be recorded on an
+//  archived list, which is wrong (D5: archived lists are read-only, no restore). Every test below pins the
+//  same intent on the replacement, `ListDestructiveCopy.archive(listName:)`; the message and title tests pin
+//  the new, corrected wording (the full wording is also covered by ListDestructiveCopyTests).
 //
 
 import Testing
@@ -13,45 +16,46 @@ import Foundation
 @Suite("List archive confirmation Tests")
 struct ListArchiveConfirmationTests {
 
-    @Test("The title asks whether to archive the list")
+    private let name = "Fake Family List"
+    private var copy: ListDestructiveCopy { ListDestructiveCopy.archive(listName: name) }
+
+    @Test("The title asks whether to archive the list and names it")
     func title() {
-        #expect(ListArchiveConfirmation.title == "Archive this list?")
+        #expect(copy.title == "Archive Fake Family List?")
     }
 
-    @Test("The message says the list moves to Archived, can no longer be edited, and items and purchases can still be recorded")
+    @Test("The message says the list is read-only for everyone and cannot be restored (it no longer promises more purchases)")
     func message() {
-        #expect(ListArchiveConfirmation.message
-            == "The list moves to Archived and can no longer be edited. Items and purchases can still be recorded there.")
+        #expect(copy.message
+            == "The list becomes read-only for everyone. It cannot be restored. What is already on it stays.")
     }
 
-    @Test("The confirm button and the action are both Archive List")
+    @Test("The confirm button is Archive list")
     func buttonAndAction() {
-        #expect(ListArchiveConfirmation.confirmButtonTitle == "Archive List")
-        #expect(ListArchiveConfirmation.actionTitle == "Archive List")
+        #expect(copy.confirmTitle == "Archive list")
+        #expect(copy.cancelTitle == "Cancel")
     }
 
     @Test("The texts never say delete or removed")
     func noDeleteWording() {
-        let texts = [
-            ListArchiveConfirmation.title, ListArchiveConfirmation.message,
-            ListArchiveConfirmation.confirmButtonTitle, ListArchiveConfirmation.actionTitle
-        ]
-        for text in texts {
+        for text in [copy.title, copy.message, copy.confirmTitle, copy.cancelTitle] {
             let lower = text.lowercased()
             #expect(!lower.contains("delete"), "'\(text)'")
             #expect(!lower.contains("removed"), "'\(text)'")
         }
     }
 
-    @Test("The message names no list and has no format placeholder")
+    @Test("The message names no list id and has no format placeholder")
     func messageIsGeneric() {
-        #expect(!ListArchiveConfirmation.message.contains("list-"))
-        #expect(!ListArchiveConfirmation.message.contains("%@"))
+        #expect(!copy.message.contains("list-"))
+        #expect(!copy.message.contains("%@"))
+        #expect(!copy.message.contains(name))
     }
 
     @Test("The archive and leave confirmations are different")
     func differsFromLeave() {
-        #expect(ListArchiveConfirmation.confirmButtonTitle != LeaveListConfirmation.confirmButtonTitle)
-        #expect(ListArchiveConfirmation.title != LeaveListConfirmation.title)
+        let leave = ListDestructiveCopy.leave(listName: name)
+        #expect(copy.confirmTitle != leave.confirmTitle)
+        #expect(copy.title != leave.title)
     }
 }

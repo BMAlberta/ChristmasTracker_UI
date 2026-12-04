@@ -17,7 +17,9 @@ import Testing
 struct ListDetailViewWiringScanTests {
 
     private let screen = "Features/Lists/Views/ListDetailView.swift"
-    private let menu = "Features/Lists/Views/ListDetailMenuSheet.swift"
+    // LST1-7: the temporary ListDetailMenuSheet became ListActionsSheet; the members sheet is its own view.
+    private let menu = "Features/Lists/Views/ListActionsSheet.swift"
+    private let membersSheetFile = "Features/Lists/Views/ListMembersSheet.swift"
     private let banners = "Features/Lists/Views/ListDetailBannersView.swift"
     private let app = "ChristmasTrackerApp.swift"
 
@@ -85,7 +87,7 @@ struct ListDetailViewWiringScanTests {
     @Test("The split screen files stay under the size limits")
     func fileSizes() throws {
         let tree = try #require(ItemSourceTree.load(from: #filePath))
-        for path in [screen, actions, sheets, menu] {
+        for path in [screen, actions, sheets, menu, membersSheetFile] {
             let lines = try #require(tree.source(path), "missing \(path)").split(separator: "\n", omittingEmptySubsequences: false).count
             #expect(lines < 400, "\(path) has \(lines) lines")
         }
@@ -93,11 +95,15 @@ struct ListDetailViewWiringScanTests {
 
     @Test("The members sheet repeats the screen's action banner so a failed remove or leave is seen (F2)")
     func membersSheetShowsTheActionBanner() throws {
+        // LST1-7: the banner is drawn by ListMembersSheet, fed by the screen's own action banner state.
         let source = try code(sheets)
         let region = source.components(separatedBy: "func membersSheet").last ?? ""
-        #expect(region.contains("if let actionBanner"))
-        #expect(region.contains("InlineErrorBanner("))
+        #expect(region.contains("actionBanner: actionBanner"))
         #expect(region.contains("retryFailedAction()"))
+        let sheet = try code(membersSheetFile)
+        #expect(sheet.contains("if let actionBanner"))
+        #expect(sheet.contains("InlineErrorBanner("))
+        #expect(sheet.contains("\"members.actionBanner\""))
         #expect(try code(screen).contains("actionBanner: actionBanner"), "the screen keeps its own banner")
     }
 
@@ -120,7 +126,10 @@ struct ListDetailViewWiringScanTests {
         #expect(service.contains("restoreLoadFailure("))
     }
 
-    @Test("The menu offers only the rows of the view state and keeps the confirmations on their triggers")
+    // LST1-7: the old test pinned the two confirmationDialog calls attached to the menu's triggers
+    // (ListArchiveConfirmation, LeaveListConfirmation). Now the actions sheet only hands over: the confirmations
+    // are sheets of the one sheet enum with the ListDestructiveCopy texts, and the members sheet has no Leave.
+    @Test("The actions sheet offers only the rows of the view state and hands over to confirmation sheets")
     func menuRows() throws {
         let source = try code(sheets)
         #expect(source.contains("actions.menuRows"))
@@ -128,10 +137,17 @@ struct ListDetailViewWiringScanTests {
         for row in [".editList", ".members", ".archive", ".leave"] {
             #expect(menuSource.contains("case \(row)"), "the menu does not handle \(row)")
         }
-        #expect(menuSource.contains("ListArchiveConfirmation."))
-        #expect(menuSource.contains("LeaveListConfirmation."))
-        #expect(menuSource.contains(".confirmationDialog("))
+        #expect(!menuSource.contains(".confirmationDialog("), "the actions sheet must not present a dialog itself")
+        #expect(!menuSource.contains(".sheet("), "the actions sheet must not present a sheet itself")
+        #expect(source.contains("ListDestructiveCopy.archive(listName:"))
+        #expect(source.contains("ListDestructiveCopy.leave(listName:"))
+        #expect(source.contains("sheet = .archiveConfirmation"))
+        #expect(source.contains("sheet = .leaveConfirmation"))
+        #expect(source.contains("DestructiveConfirmationSheet("))
         #expect(!menuSource.contains("myRole"))
+        let screenSource = try code(screen)
+        #expect(screenSource.contains("case archiveConfirmation"))
+        #expect(screenSource.contains("case leaveConfirmation"))
     }
 
     @Test("Buy presents the existing record purchase flow and refreshes through the purchase refresh runner")

@@ -7,7 +7,8 @@
 //
 //  Primary actions use PrimaryButtonStyle (capsule, primary fill, a contrast-tested label).
 //  Secondary actions are `.bordered` and inherit the app tint. Destructive actions are `.bordered`
-//  with the accent tint and the destructive role, never filled.
+//  with the accent tint and the destructive role, never filled EXCEPT the confirm button inside
+//  DestructiveConfirmationSheet (the destructive sheet), the only place cranberry may fill a button.
 //
 
 import CoreGraphics

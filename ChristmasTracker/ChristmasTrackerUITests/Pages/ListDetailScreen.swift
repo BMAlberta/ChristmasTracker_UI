@@ -32,6 +32,9 @@ struct ListDetailScreen {
     var itemViewCompact: XCUIElement { element(UITestIdentifiers.ListBody.itemViewCompact) }
     var itemViewGallery: XCUIElement { element(UITestIdentifiers.ListBody.itemViewGallery) }
 
+    /// Any element of a sheet or of the screen by identifier (LST1-7: the actions, confirmation and members sheets).
+    func sheetElement(_ identifier: String) -> XCUIElement { element(identifier) }
+
     func row(id: String) -> XCUIElement { element(UITestIdentifiers.ListBody.item(id: id)) }
     func buy(id: String) -> XCUIElement { element(UITestIdentifiers.ListBody.buy(id: id)) }
 
@@ -69,7 +72,9 @@ struct ListDetailScreen {
         let retired = [
             UITestIdentifiers.ListDetail.Retired.itemStatus, UITestIdentifiers.ListDetail.Retired.purchaseCount,
             UITestIdentifiers.ListDetail.Retired.editButton, UITestIdentifiers.ListDetail.Retired.archiveButton,
-            UITestIdentifiers.ListDetail.Retired.addItemButton, UITestIdentifiers.ListDetail.Retired.itemsUnavailable
+            UITestIdentifiers.ListDetail.Retired.addItemButton, UITestIdentifiers.ListDetail.Retired.itemsUnavailable,
+            UITestIdentifiers.ListDetail.Retired.leaveButton, UITestIdentifiers.ListDetail.Retired.addMemberButton,
+            UITestIdentifiers.ListDetail.Retired.removeMemberButton
         ]
         return app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", retired))
     }

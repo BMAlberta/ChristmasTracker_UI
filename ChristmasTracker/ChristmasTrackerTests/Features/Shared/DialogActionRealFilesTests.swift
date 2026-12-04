@@ -9,7 +9,7 @@
 //
 //  ALLOWLIST: none. Login and Registration alerts have no keyword button, and over-purchase
 //  "Continue Anyway" has no keyword title, so none of them needs an exception.
-//  Known limit: ChildrenView's and MembersSectionView's member Remove dialog buttons use the
+//  Known limit: ChildrenView's and ListMembersSheet's (was MembersSectionView) Remove dialog buttons use the
 //  generic `confirmation.confirmButtonTitle`, which the keyword rule cannot see; pinned tests
 //  below assert both carry the role.
 //
@@ -48,7 +48,7 @@ struct DialogActionRealFilesTests {
         #expect(offenders.isEmpty, "dialog buttons without role: .destructive: \(offenders.joined(separator: "; "))")
     }
 
-    @Test("the scan examines at least 7 keyword action buttons (it would otherwise pass vacuously)")
+    @Test("the scan examines at least 5 keyword action buttons (it would otherwise pass vacuously)")
     func scanExaminesRealDialogButtons() throws {
         var examined = 0
         for scanned in try scannedFiles() {
@@ -57,17 +57,22 @@ struct DialogActionRealFilesTests {
         // Logout, Archive (List detail), Leave, Delete Item, Delete purchase, Budget delete, Co-owner remove.
         // DSH1-S4: the Dashboard's swipe-to-archive dialog is gone (archiving is done from List detail), so
         // the count dropped from 8 to 7.
-        #expect(examined >= 7, "only \(examined) keyword dialog buttons examined")
+        // LST1-7: 7 became 5. The Archive list and Leave list confirmations (and the old members section's Leave
+        // dialog) are no longer confirmationDialog buttons: they are the destructive confirmation SHEET, whose
+        // confirm button is pinned in DestructiveRealFilesTests (`destructiveSheetConfirmIsDestructive`).
+        #expect(examined >= 5, "only \(examined) keyword dialog buttons examined")
     }
 
-    @Test("MembersSectionView's member Remove confirm button is destructive (outside the keyword rule)")
+    // LST1-7: MembersSectionView became ListMembersSheet; the same pin on the same generic confirm button
+    // (it now serves the member Remove and the co-owner Remove).
+    @Test("ListMembersSheet's Remove confirm button is destructive (outside the keyword rule)")
     func membersConfirmIsDestructive() throws {
         let files = try scannedFiles()
-        let members = try #require(files.first { $0.relative.hasSuffix("MembersSectionView.swift") }, "MembersSectionView.swift is not scanned")
+        let members = try #require(files.first { $0.relative.hasSuffix("ListMembersSheet.swift") }, "ListMembersSheet.swift is not scanned")
         let confirm = DestructiveScanner.buttonStatements(in: members.source)
             .first { $0.chain.contains("confirmation.confirmButtonTitle") }
-        let statement = try #require(confirm, "the MembersSectionView confirm button was not found")
-        #expect(statement.isDestructive, "MembersSectionView.swift:\(statement.line) confirm button has no role: .destructive")
+        let statement = try #require(confirm, "the ListMembersSheet confirm button was not found")
+        #expect(statement.isDestructive, "ListMembersSheet.swift:\(statement.line) confirm button has no role: .destructive")
     }
 
     @Test("ChildrenView's generic confirm button is destructive (outside the keyword rule)")

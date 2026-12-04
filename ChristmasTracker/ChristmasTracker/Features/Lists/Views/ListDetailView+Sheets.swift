@@ -2,9 +2,11 @@
 //  ListDetailView+Sheets.swift
 //  ChristmasTracker
 //
-//  LST1-6c: the sheets of the list detail screen (menu, edit, members, add item, record purchase). Moved out
-//  of ListDetailView.swift; no change of behaviour except that the members sheet now also shows the screen's
-//  action banner (a failed remove member or leave must be seen while the sheet covers the screen).
+//  The sheets of the list detail screen: the List actions sheet, the Members sheet (LST1-7), the Archive and
+//  Leave confirmation sheets (LST1-7), edit, add item and record purchase. They are one `sheet(item:)` enum, so
+//  the actions sheet hands over to a confirmation in place (a sheet never presents another sheet to do it).
+//  The members sheet repeats the screen's action banner (a failed remove must be seen while the sheet covers
+//  the screen).
 //
 
 import SwiftUI
@@ -12,15 +14,25 @@ import SwiftUI
 extension ListDetailView {
 
     @ViewBuilder
-    func sheetContent(_ sheet: ListSheet) -> some View {
+    func sheetContent(_ shown: ListSheet) -> some View {
         if let detail = currentDetail {
-            switch sheet {
+            switch shown {
             case .menu:
-                menuSheet(detail: detail)
+                actionsSheet(detail: detail)
             case .edit:
                 EditListView(list: detail)
             case .members:
                 membersSheet(detail: detail)
+            case .archiveConfirmation:
+                confirmationSheet(ListDestructiveCopy.archive(listName: detail.name), idPrefix: "menu.archive") {
+                    sheet = nil
+                    Task { await archiveList() }
+                }
+            case .leaveConfirmation:
+                confirmationSheet(ListDestructiveCopy.leave(listName: detail.name), idPrefix: "menu.leave") {
+                    sheet = nil
+                    Task { await leaveList() }
+                }
             case .addItem:
                 AddItemView(listId: listId, context: ItemListContext(detail: detail))
             case .buy(let item):
@@ -31,46 +43,46 @@ extension ListDetailView {
         }
     }
 
-    private func menuSheet(detail: ListDetail) -> some View {
-        ListDetailMenuSheet(
+    private func actionsSheet(detail: ListDetail) -> some View {
+        ListActionsSheet(
             rows: screenContent(detail: detail).actions.menuRows,
             isMutating: listService.isMutating,
             onEdit: { sheet = .edit },
             onMembers: { sheet = .members },
-            onArchive: { sheet = nil; Task { await archiveList() } },
-            onLeave: { sheet = nil; Task { await leaveList() } },
-            onClose: { sheet = nil }
+            onArchive: { sheet = .archiveConfirmation },
+            onLeave: { sheet = .leaveConfirmation }
+        )
+    }
+
+    private func confirmationSheet(
+        _ copy: ListDestructiveCopy, idPrefix: String, onConfirm: @escaping () -> Void
+    ) -> some View {
+        DestructiveConfirmationSheet(
+            title: copy.title, message: copy.message,
+            confirmTitle: copy.confirmTitle, cancelTitle: copy.cancelTitle,
+            idPrefix: idPrefix, isBusy: listService.isMutating,
+            onConfirm: onConfirm,
+            onCancel: { sheet = nil }
         )
     }
 
     func membersSheet(detail: ListDetail) -> some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: AppSpacing.md) {
-                    // The action banner is also drawn here: the sheet covers the screen's own banner.
-                    if let actionBanner {
-                        InlineErrorBanner(
-                            state: actionBanner,
-                            onTryAgain: { Task { await retryFailedAction() } },
-                            onDismiss: { self.actionBanner = nil; failedAction = nil }
-                        )
-                        .accessibilityIdentifier("members.actionBanner")
-                    }
-                    membersSection(detail: detail)
-                }
-                .padding(EdgeInsets.appScreenPadding)
-            }
-            .background(Color.backgroundPrimaryColor)
-            .navigationTitle("Members")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { sheet = nil }
-                }
-            }
-            .sheet(isPresented: $showsAddMember) {
-                AddMemberView(listId: listId)
-            }
+        ListMembersSheet(
+            content: membersContent(detail: detail),
+            hue: { hueAssigner.hue(forPersonID: $0) },
+            isMutating: listService.isMutating,
+            dialog: membersDialog,
+            actionBanner: actionBanner,
+            onRetryAction: { Task { await retryFailedAction() } },
+            onDismissBanner: { actionBanner = nil; failedAction = nil },
+            onRequest: { membersDialog = membersDialog.requesting($0) },
+            onCancel: { membersDialog = membersDialog.cancelled() },
+            onConfirm: { confirmMembersDialog($0) },
+            onAdd: { showsAddMember = true },
+            onClose: { sheet = nil }
+        )
+        .sheet(isPresented: $showsAddMember) {
+            AddMemberView(listId: listId)
         }
     }
 }

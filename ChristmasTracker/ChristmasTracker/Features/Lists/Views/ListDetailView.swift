@@ -44,14 +44,18 @@ struct ListDetailView: View {
     enum FailedAction {
         case archiveList
         case leaveList
-        case removeMember(MemberRowState)
+        case removeMember(userId: String)
+        case removeCoOwner
     }
 
-    /// The one sheet of this screen. The menu, members and edit sheets replace each other in place.
+    /// The one sheet of this screen. The actions, members, edit and confirmation sheets replace each other in
+    /// place: a sheet never presents another sheet to hand over.
     enum ListSheet: Identifiable, Equatable {
         case menu
         case edit
         case members
+        case archiveConfirmation
+        case leaveConfirmation
         case addItem
         case buy(ListItem)
 
@@ -60,6 +64,8 @@ struct ListDetailView: View {
             case .menu: "menu"
             case .edit: "edit"
             case .members: "members"
+            case .archiveConfirmation: "archiveConfirmation"
+            case .leaveConfirmation: "leaveConfirmation"
             case .addItem: "addItem"
             case .buy(let item): "buy-" + item.id
             }
@@ -96,7 +102,7 @@ struct ListDetailView: View {
             .onChange(of: listService.goneListId) { _, goneId in
                 // This list is gone: leave. The service has already dropped it.
                 if ListScreenExit.shouldDismissDetail(goneListId: goneId, openListId: listId) {
-                    membersDialog = membersDialog.reset()
+                    resetMembersState()
                     sheet = nil
                     dismiss()
                 }
@@ -105,11 +111,11 @@ struct ListDetailView: View {
                 membersDialog = membersDialog.targetsChanged(existing: targets)
             }
             .onChange(of: listService.sessionGeneration) {
-                membersDialog = membersDialog.reset()
+                resetMembersState()
                 budget = nil
             }
             .onChange(of: sheet) { old, shown in
-                if shown != .members { membersDialog = membersDialog.reset() }
+                if shown != .members { resetMembersState() }
                 // The Edit list sheet closed: the list may have changed, so read the budget again.
                 if old == .edit, shown == nil { Task { await loadBudget(reason: .appear) } }
             }
@@ -130,7 +136,7 @@ struct ListDetailView: View {
                 await load()
             }
             .onDisappear {
-                membersDialog = membersDialog.reset()
+                resetMembersState()
                 refreshFailure = nil
                 dismissed.reset()
                 actionBanner = nil
@@ -308,37 +314,40 @@ struct ListDetailView: View {
 
     // MARK: - Members
 
-    func membersSection(detail: ListDetail) -> some View {
-        MembersSectionView(
-            state: MembersSectionState(detail: detail),
-            isMutating: listService.isMutating,
-            dialog: membersDialog,
-            onAdd: { showsAddMember = true },
-            onRequest: { membersDialog = membersDialog.requesting($0) },
-            onCancel: { membersDialog = membersDialog.cancelled() },
-            onConfirm: { confirmMembersDialog($0) }
-        )
+    /// The ONE roster source of the members sheet: the sheet draws it, the dialog targets and the confirm path
+    /// read it, so a Remove shown in the sheet can never confirm into nothing.
+    func membersContent(detail: ListDetail) -> ListMembersSheetContent {
+        ListMembersSheetContent(detail: detail, currentUserID: authenticationService.currentUser?.id)
     }
 
-    /// The dialog targets that still exist: Leave, plus one Remove per roster member.
+    /// The dialog targets that still exist: the Removes the sheet draws (one per removable member, the co-owner's).
     private var rosterTargets: Set<MembersDialogTarget> {
         guard let detail = currentDetail else { return [] }
-        let rows = MembersSectionState(detail: detail).rows
-        let removals = rows.map { MembersDialogTarget.removeMember(userId: $0.userId) }
-        return Set(removals).union([.leave])
+        let content = membersContent(detail: detail)
+        var targets = Set(content.removableMemberIDs.map { MembersDialogTarget.removeMember(userId: $0) })
+        if content.hasCoOwnerRemove { targets.insert(.removeCoOwner) }
+        return targets
     }
 
-    private func confirmMembersDialog(_ target: MembersDialogTarget) {
+    /// Closes the members dialog and the Add a member sheet together (the sheet left, the list is gone, the session changed).
+    private func resetMembersState() {
+        membersDialog = membersDialog.reset()
+        showsAddMember = false
+    }
+
+    /// Runs the confirmed removal of the members sheet (a member or the co-owner).
+    func confirmMembersDialog(_ target: MembersDialogTarget) {
+        guard rosterTargets.contains(target) else {
+            membersDialog = membersDialog.reset()
+            return
+        }
         let result = membersDialog.confirmed(target)
         membersDialog = result.presentation
         switch result.run {
-        case .leave:
-            Task { await leaveList() }
         case .removeMember(let userId):
-            guard let detail = currentDetail else { return }
-            let rows = MembersSectionState(detail: detail).rows
-            guard let row = rows.first(where: { $0.userId == userId }) else { return }
-            Task { await removeMember(row) }
+            Task { await removeMember(userId: userId) }
+        case .removeCoOwner:
+            Task { await removeCoOwner() }
         case nil:
             break
         }

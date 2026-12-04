@@ -24,14 +24,27 @@ extension ListDetailView {
         }
     }
 
-    func removeMember(_ row: MemberRowState) async {
+    func removeMember(userId: String) async {
         actionBanner = nil
         do {
-            try await listService.removeMember(listId: listId, userId: row.userId)
+            try await listService.removeMember(listId: listId, userId: userId)
         } catch is CancellationError {
             return
         } catch {
-            hold(error, for: .removeMember(row))
+            hold(error, for: .removeMember(userId: userId))
+        }
+    }
+
+    /// Removes the co-owner (the Remove on the co-owner row of the members sheet). The service refetches the
+    /// detail, so the row goes away on success; a failure stays in the banner.
+    func removeCoOwner() async {
+        actionBanner = nil
+        do {
+            try await listService.removeCoOwner(listId: listId)
+        } catch is CancellationError {
+            return
+        } catch {
+            hold(error, for: .removeCoOwner)
         }
     }
 
@@ -62,7 +75,8 @@ extension ListDetailView {
         switch failedAction {
         case .archiveList: await archiveList()
         case .leaveList: await leaveList()
-        case .removeMember(let row): await removeMember(row)
+        case .removeMember(let userId): await removeMember(userId: userId)
+        case .removeCoOwner: await removeCoOwner()
         case nil: break
         }
     }
