@@ -182,7 +182,8 @@ struct ButtonChromeScanTests {
     }
 
     @Test func archiveListIsBorderedWithDestructiveTint() throws {
-        let code = try code("Features/Lists/Views/ListDetailView.swift", in: try tree())
+        // LST1-6c: the Archive List button moved from the old screen into the list actions menu sheet.
+        let code = try code("Features/Lists/Views/ListDetailMenuSheet.swift", in: try tree())
         let hit = try #require(code.range(of: "Button(role: .destructive)"), "Archive List button not found")
         let tail = code[hit.lowerBound...]
         let end = tail.dropFirst().range(of: "Button(")?.lowerBound ?? tail.endIndex

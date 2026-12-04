@@ -19,6 +19,9 @@ struct ListDetailHeaderView: View {
     let onBack: () -> Void
     let onMenu: () -> Void
     let onAdd: () -> Void
+    /// LST1-6c (F1): true when the items could not be loaded; the chip, the sentence and the stat cells would
+    /// describe a list with zero items, so they are not drawn.
+    var hidesSummary = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -26,21 +29,9 @@ struct ListDetailHeaderView: View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
             navRow
             titleBlock
-            divider
-            if let chip = content.sentence.chip {
-                // Drawn only: its words are read as part of the sentence element (spec 10).
-                Tag(state: chip.tagState)
-                    .accessibilityHidden(true)
-            }
-            HeaderSentenceView(
-                headline: content.sentence.headline, supporting: content.sentence.supporting,
-                displayHeadline: content.sentence.displayHeadline,
-                displaySupporting: content.sentence.displaySupporting,
-                iconName: content.sentence.tone.iconName, chip: nil, identifier: "list.sentence",
-                spokenChipText: content.sentence.chip?.text
-            )
-            if !content.statCells.isEmpty {
-                statCells
+            if !hidesSummary {
+                divider
+                summary
             }
         }
         .padding(.horizontal, AppSpacing.lg)
@@ -50,6 +41,26 @@ struct ListDetailHeaderView: View {
         .background { HeaderBackground() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("list.header")
+    }
+
+    /// The chip, the state sentence and, for a sighted list with items, the stat cells.
+    @ViewBuilder
+    private var summary: some View {
+        if let chip = content.sentence.chip {
+            // Drawn only: its words are read as part of the sentence element (spec 10).
+            Tag(state: chip.tagState)
+                .accessibilityHidden(true)
+        }
+        HeaderSentenceView(
+            headline: content.sentence.headline, supporting: content.sentence.supporting,
+            displayHeadline: content.sentence.displayHeadline,
+            displaySupporting: content.sentence.displaySupporting,
+            iconName: content.sentence.tone.iconName, chip: nil, identifier: "list.sentence",
+            spokenChipText: content.sentence.chip?.text
+        )
+        if !content.statCells.isEmpty {
+            statCells
+        }
     }
 
     // MARK: Nav row

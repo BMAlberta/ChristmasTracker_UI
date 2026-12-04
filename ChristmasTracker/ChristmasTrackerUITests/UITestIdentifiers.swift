@@ -95,14 +95,20 @@ enum UITestIdentifiers {
         /// NEW (UT2): a marker on the root container of the list detail screen (the ScrollView in
         /// ListDetailView.detailContent), present once the detail has loaded.
         static let root = "listDetail.root"
-        /// UT2: the status marker of an item. ItemRow combines its children into one accessibility
-        /// element and sets this identifier on that element only while the marker is shown. Must NOT
-        /// exist for a viewer (canSeeGiftActivity false); ItemStatusIdentifierUITests proves it surfaces
-        /// when gift activity is visible, so the absence assertion is not vacuous.
-        static let itemStatus = "listDetail.itemStatus"
-        /// NEW (UT2): the Progress card with the item and purchased counts (ListDetailView.statsCard).
-        /// Must NOT exist for a viewer.
-        static let purchaseCount = "listDetail.purchaseCount"
+
+        /// Retired in LST1-6c with the old list detail screen. They no longer exist in the app: the only use
+        /// left is the assertion that they are ABSENT. Mapping: `itemStatus` -> the state words in the
+        /// `list.item.<id>` label (the pill is not queryable, spec 10); `purchaseCount` -> `list.stat.*`;
+        /// `editButton`, `archiveButton`, `addMemberButton`, `leaveButton` -> `menu.*` and the members sheet;
+        /// `addItemButton` -> `list.add` and `list.empty.add`.
+        enum Retired {
+            static let itemStatus = "listDetail.itemStatus"
+            static let purchaseCount = "listDetail.purchaseCount"
+            static let editButton = "listDetail.editButton"
+            static let archiveButton = "listDetail.archiveButton"
+            static let addItemButton = "listDetail.addItemButton"
+            static let itemsUnavailable = "listDetail.itemsUnavailable"
+        }
     }
 
     /// LST1-6b: the list detail body (spec 02 section 13), shown by the scenario host.
@@ -112,6 +118,20 @@ enum UITestIdentifiers {
         static let statByYou = "list.stat.byYou"
         static let statSpent = "list.stat.spent"
         static let add = "list.add"
+        /// LST1-6c: the wired screen.
+        static let header = "list.header"
+        static let back = "list.back"
+        static let menu = "list.menu"
+        static let bannerStale = "list.banner.stale"
+        static let bannerRetry = "list.banner.retry"
+        static let itemViewDetailed = "list.itemView.detailed"
+        static let itemViewCompact = "list.itemView.compact"
+        static let itemViewGallery = "list.itemView.gallery"
+        static let groupPrefix = "list.group"
+        static let menuEdit = "menu.edit"
+        static let menuMembers = "menu.members"
+        static let menuArchive = "menu.archive"
+        static let menuLeave = "menu.leave"
         static let itemPrefix = "list.item"
         static let buySuffix = ".buy"
         static func item(id: String) -> String { itemPrefix + "." + id }

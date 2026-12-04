@@ -4,80 +4,100 @@
 //
 //  Created by Brian Alberta on 2/13/26.
 //
+//  LST1-6c / spec 02: the list detail screen. It loads the detail and the items (the load policy, the
+//  stale and action banners and the dismissal when the list is gone are unchanged), composes the screen
+//  content model and renders `ListDetailBody`. The system navigation bar is hidden: the header has its own
+//  back button. The menu and the Buy button reach the existing edit, members, archive, leave and record
+//  purchase flows through the existing handlers until LST1-7 and LST1-8 replace those sheets. The actions
+//  and the purchase refresh are in ListDetailView+Actions.swift, the sheets in ListDetailView+Sheets.swift.
+//
 
 import SwiftUI
 
 struct ListDetailView: View {
     let listId: String
-    @Environment(\.listService) private var listService
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.itemService) private var itemService
-    @Environment(\.authenticationService) private var authenticationService
+    @Environment(\.listService) var listService
+    @Environment(\.dismiss) var dismiss
+    @Environment(\.itemService) var itemService
+    @Environment(\.statsService) var statsService
+    @Environment(\.spendingCacheInvalidator) var spendingCacheInvalidator
+    @Environment(\.authenticationService) var authenticationService
+    @Environment(\.dateProvider) var dateProvider
+    @Environment(\.personHueAssigner) var hueAssigner
+    @Environment(\.listItemViewModeStore) var viewModeStore
 
-    @State private var editingDetail: ListDetail?
-    @State private var showArchiveConfirmation = false
-    @State private var selectedItemId: String?
-    @State private var actionBanner: InlineErrorBannerState?
-    @State private var failedAction: FailedAction?
-    @State private var showsAddMember = false
-    @State private var membersDialog = ConfirmationPresentation<MembersDialogTarget>.idle
-    @State private var showsAddItem = false
-    @State private var refreshFailure: ListError?
-    @State private var dismissed = DismissedLoads()
+    @State var sheet: ListSheet?
+    @State var selectedItemId: String?
+    @State var actionBanner: InlineErrorBannerState?
+    @State var failedAction: FailedAction?
+    @State var showsAddMember = false
+    @State var membersDialog = ConfirmationPresentation<MembersDialogTarget>.idle
+    @State var refreshFailure: ListError?
+    @State var dismissed = DismissedLoads()
+    @State var budget: ListDetailBudget?
+    @State var chosenViewMode: ListItemViewMode?
+    @State var itemsSettled = false
+    /// Ready for LST1-8 (undo and confirmation toasts); nothing shows it yet.
+    @State var toast = ToastPresenter()
 
     /// The action whose failure is shown in the banner, so Try Again repeats that action.
-    private enum FailedAction {
+    enum FailedAction {
         case archiveList
         case leaveList
         case removeMember(MemberRowState)
     }
 
+    /// The one sheet of this screen. The menu, members and edit sheets replace each other in place.
+    enum ListSheet: Identifiable, Equatable {
+        case menu
+        case edit
+        case members
+        case addItem
+        case buy(ListItem)
+
+        var id: String {
+            switch self {
+            case .menu: "menu"
+            case .edit: "edit"
+            case .members: "members"
+            case .addItem: "addItem"
+            case .buy(let item): "buy-" + item.id
+            }
+        }
+    }
+
     /// The loaded detail, only when it belongs to this screen's list. A previous list's data
     /// is never shown while this list loads.
-    private var currentDetail: ListDetail? {
+    var currentDetail: ListDetail? {
         guard let detail = listService.currentListDetail, detail.id == listId else { return nil }
         return detail
     }
 
     var body: some View {
-        let detail = currentDetail
-        let state = detail.map { ListDetailState(detail: $0) }
-        return content(detail: detail, state: state)
-            .background(Color.backgroundPrimaryColor)
-            .navigationTitle("List Details")
-            .navigationBarTitleDisplayMode(.inline)
+        observing(lifecycle(navigating(content(detail: currentDetail).background(Color.backgroundPrimaryColor))))
+    }
+
+    private func navigating(_ view: some View) -> some View {
+        view
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $selectedItemId) { itemId in
-                if let detail {
+                if let detail = currentDetail {
                     ItemDetailView(itemId: itemId, context: ItemListContext(detail: detail))
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    if let detail, state?.showsEditAction == true {
-                        Button("Edit") {
-                            editingDetail = detail
-                        }
-                        .frame(minHeight: 44)
-                        .accessibilityHint("Changes the name, theme and visibility of this list")
-                        .accessibilityIdentifier("listDetail.editButton")
-                    }
-                }
+            .sheet(item: $sheet) { sheet in
+                sheetContent(sheet)
             }
-            .sheet(item: $editingDetail) { detail in
-                EditListView(list: detail)
-            }
-            .sheet(isPresented: $showsAddMember) {
-                AddMemberView(listId: listId)
-            }
-            .sheet(isPresented: $showsAddItem) {
-                if let detail {
-                    AddItemView(listId: listId, context: ItemListContext(detail: detail))
-                }
-            }
+            .toast(toast)
+    }
+
+    private func observing(_ view: some View) -> some View {
+        view
             .onChange(of: listService.goneListId) { _, goneId in
                 // This list is gone: leave. The service has already dropped it.
                 if ListScreenExit.shouldDismissDetail(goneListId: goneId, openListId: listId) {
                     membersDialog = membersDialog.reset()
+                    sheet = nil
                     dismiss()
                 }
             }
@@ -86,12 +106,25 @@ struct ListDetailView: View {
             }
             .onChange(of: listService.sessionGeneration) {
                 membersDialog = membersDialog.reset()
+                budget = nil
             }
-            .refreshable {
-                await refresh()
+            .onChange(of: sheet) { old, shown in
+                if shown != .members { membersDialog = membersDialog.reset() }
+                // The Edit list sheet closed: the list may have changed, so read the budget again.
+                if old == .edit, shown == nil { Task { await loadBudget(reason: .appear) } }
             }
             .onChange(of: loadPresentation.leavesScreen) { _, leaves in
                 if leaves { dismiss() }
+            }
+    }
+
+    private func lifecycle(_ view: some View) -> some View {
+        view
+            .refreshable {
+                // SwiftUI cancels a pull's task when the screen re-renders while it runs, and the cancelled
+                // fetches then report nothing (found in the LST1-6c fix round: no stale banner after a failed
+                // pull). The fetches run in an unstructured task so the pull always finishes.
+                await Task { await refresh() }.value
             }
             .task {
                 await load()
@@ -102,6 +135,7 @@ struct ListDetailView: View {
                 dismissed.reset()
                 actionBanner = nil
                 failedAction = nil
+                itemsSettled = false
                 listService.clearDetailLoadFailure(forListId: listId)
                 itemService.clearListLoadError()
             }
@@ -110,7 +144,7 @@ struct ListDetailView: View {
     // MARK: - Content
 
     /// ONE policy call for the detail load, the detail refresh and the items load of this screen.
-    private var loadPresentation: ScreenLoadPresentation {
+    var loadPresentation: ScreenLoadPresentation {
         ListDetailLoadState.make(
             hasDetail: currentDetail != nil,
             detailFailure: listService.detailLoadFailure(forListId: listId),
@@ -120,19 +154,102 @@ struct ListDetailView: View {
         )
     }
 
+    /// Items render only under the list they were loaded for.
+    var scopedItems: [ListItem] {
+        ListItemsScope.itemsToShow(itemService.items, currentListId: itemService.currentListId, listId: listId)
+    }
+
+    /// True until the first items load of this visit has ended, so an empty list is not flashed first.
+    private var itemsPending: Bool {
+        !itemsSettled && scopedItems.isEmpty && itemService.listLoadError == nil
+    }
+
+    /// F1: a failed items load with nothing cached must not read as an empty list.
+    private var itemsAvailability: ListDetailItemsAvailability {
+        ListDetailItemsAvailability.make(itemsLoadFailed: itemService.listLoadError != nil, hasItems: !scopedItems.isEmpty)
+    }
+
+    private var viewMode: ListItemViewMode {
+        chosenViewMode ?? viewModeStore.mode
+    }
+
     @ViewBuilder
-    private func content(detail: ListDetail?, state: ListDetailState?) -> some View {
-        if let detail, let state {
-            detailContent(detail: detail, state: state)
-        } else if !listService.isLoadingDetail, let fullError = loadPresentation.fullError {
+    private func content(detail: ListDetail?) -> some View {
+        if let detail, !itemsPending {
+            detailContent(detail: detail)
+        } else if detail == nil, !listService.isLoadingDetail, let fullError = loadPresentation.fullError {
             FullErrorStateView(
                 state: FullErrorState(what: "this list", banner: fullError),
                 onRetry: { Task { await retry(fullError.retryTargets) } }
             )
+            .safeAreaInset(edge: .top) { backRow }
         } else {
-            LoadingView(message: "Loading list...")
+            ScrollView {
+                ListDetailSkeleton()
+                    .padding(.horizontal, AppSpacing.lg)
+            }
+            .safeAreaInset(edge: .top) { backRow }
         }
     }
+
+    /// The way out of the loading and error states, which have no header of their own.
+    private var backRow: some View {
+        HStack {
+            CircleIconButton(iconName: AppIcons.back, label: "Back to Lists") { dismiss() }
+                .accessibilityIdentifier("list.back")
+            Spacer()
+        }
+        .padding(.horizontal, AppSpacing.lg)
+        .padding(.vertical, AppSpacing.sm)
+    }
+
+    private func detailContent(detail: ListDetail) -> some View {
+        ListDetailBody(
+            content: screenContent(detail: detail),
+            recipientName: detail.recipient.displayName,
+            hue: hueAssigner.hue(forPersonID: detail.recipient.id),
+            viewMode: viewMode,
+            onSelectViewMode: { mode in
+                chosenViewMode = mode
+                viewModeStore.set(mode)
+            },
+            onBack: { dismiss() },
+            onMenu: { sheet = .menu },
+            onAdd: { sheet = .addItem },
+            onOpenItem: { selectedItemId = $0 },
+            onBuy: { itemId in
+                if let item = scopedItems.first(where: { $0.id == itemId }) { sheet = .buy(item) }
+            },
+            itemsUnavailable: itemsAvailability == .unavailable,
+            banner: { banners }
+        )
+    }
+
+    /// The load banners (stale data with Retry, merged Try Again) and this screen's action banner.
+    var banners: some View {
+        ListDetailBannersView(
+            loadBanners: loadPresentation.banners,
+            actionBanner: actionBanner,
+            onRetryLoad: { targets in Task { await retry(targets) } },
+            onDismissLoad: { targets in dismissed.dismiss(targets) },
+            onRetryAction: { Task { await retryFailedAction() } },
+            onDismissAction: { actionBanner = nil; failedAction = nil }
+        )
+    }
+
+    func screenContent(detail: ListDetail) -> ListDetailScreenContent {
+        ListDetailScreenContent(
+            detail: detail,
+            items: scopedItems,
+            budget: budget,
+            currentUserID: authenticationService.currentUser?.id,
+            currentYear: dateProvider.calendar.component(.year, from: dateProvider.now),
+            currencyCode: DashboardDefaults.currencyCode,
+            locale: .current
+        )
+    }
+
+    // MARK: - Loading
 
     private func load() async {
         actionBanner = nil
@@ -140,9 +257,11 @@ struct ListDetailView: View {
         dismissed.reset()
         await listService.loadListDetail(id: listId, reason: .appear)
         await itemService.loadItems(listId: listId, reason: .appear)
+        itemsSettled = true
+        await loadBudget(reason: .appear)
     }
 
-    /// Pull to refresh: always fetches the detail and the items.
+    /// Pull to refresh: always fetches the detail and the items, and forces the budget for a sighted list.
     private func refresh() async {
         dismissed.reset()
         refreshFailure = nil
@@ -152,6 +271,13 @@ struct ListDetailView: View {
         case .refresh: await itemService.refreshItems(reason: .pull)
         case .load: await itemService.loadItems(listId: listId, reason: .pull)
         }
+        await loadBudget(reason: .pull)
+    }
+
+    /// The list's budget for the limit state; nil (no limit state) for a blind view or when stats fail.
+    func loadBudget(reason: RefreshReason) async {
+        guard let detail = currentDetail else { return }
+        budget = await statsService.listDetailBudget(for: detail, reason: reason)
     }
 
     /// Try Again of a load banner: the forced fetch of every source the banner names.
@@ -173,166 +299,16 @@ struct ListDetailView: View {
     }
 
     /// A forced fetch of the items; a first load when the item service does not hold this list.
-    private func refetchItems() async {
+    func refetchItems() async {
         switch ListDetailRefresh.itemsStep(currentItemsListId: itemService.currentListId, listId: listId) {
         case .refresh: await itemService.refreshItems()
         case .load: await itemService.loadItems(listId: listId)
         }
     }
 
-    private func archiveList() async {
-        actionBanner = nil
-        do {
-            try await listService.deleteList(id: listId)
-            // A failed follow-up reload is no longer published: the archive itself succeeded.
-            dismiss()
-        } catch is CancellationError {
-            return
-        } catch {
-            hold(error, for: .archiveList)
-        }
-    }
+    // MARK: - Members
 
-    private func removeMember(_ row: MemberRowState) async {
-        actionBanner = nil
-        do {
-            try await listService.removeMember(listId: listId, userId: row.userId)
-        } catch is CancellationError {
-            return
-        } catch {
-            hold(error, for: .removeMember(row))
-        }
-    }
-
-    /// Leaves the list as the signed-in user. The detail screen pops when the service reports
-    /// the list gone.
-    private func leaveList() async {
-        actionBanner = nil
-        guard let userId = authenticationService.currentUser?.id else {
-            failedAction = nil
-            return
-        }
-        do {
-            try await listService.leaveList(id: listId, userId: userId)
-        } catch is CancellationError {
-            return
-        } catch {
-            hold(error, for: .leaveList)
-        }
-    }
-
-    /// Keeps a thrown mutation error in this screen's own banner; nil for an ended session.
-    private func hold(_ error: Error, for action: FailedAction) {
-        failedAction = action
-        actionBanner = MutationBanner.state(for: (error as? ListError) ?? .server)
-    }
-
-    private func retryFailedAction() async {
-        switch failedAction {
-        case .archiveList: await archiveList()
-        case .leaveList: await leaveList()
-        case .removeMember(let row): await removeMember(row)
-        case nil: break
-        }
-    }
-
-    private func detailContent(detail: ListDetail, state: ListDetailState) -> some View {
-        ScrollView {
-            VStack(spacing: AppSpacing.xl) {
-                ListDetailBannersView(
-                    loadBanners: loadPresentation.banners,
-                    actionBanner: actionBanner,
-                    onRetryLoad: { targets in Task { await retry(targets) } },
-                    onDismissLoad: { targets in dismissed.dismiss(targets) },
-                    onRetryAction: { Task { await retryFailedAction() } },
-                    onDismissAction: { actionBanner = nil; failedAction = nil }
-                )
-                headerCard(state: state)
-                if state.showsStatsCard,
-                   let itemCountText = state.itemCountText,
-                   let purchasedCountText = state.purchasedCountText {
-                    statsCard(
-                        itemCountText: itemCountText,
-                        purchasedCountText: purchasedCountText,
-                        progress: state.progress
-                    )
-                }
-                itemsSection(detail: detail)
-                membersSection(detail: detail)
-                if state.showsDeleteAction {
-                    archiveButton
-                }
-            }
-            .padding(EdgeInsets.appScreenPadding)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("listDetail.root")
-        }
-    }
-
-    /// Items render only under the list they were loaded for.
-    private var scopedItems: [ListItem] {
-        ListItemsScope.itemsToShow(itemService.items, currentListId: itemService.currentListId, listId: listId)
-    }
-
-    // MARK: - Cards
-
-    private func headerCard(state: ListDetailState) -> some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            HStack(alignment: .top, spacing: AppSpacing.md) {
-                VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                    Text(state.title)
-                        .font(.appTitle1)
-                        .foregroundStyle(Color.textPrimaryColor)
-                    Text(state.subtitle)
-                        .font(.appTitle3)
-                        .foregroundStyle(Color.textMutedColor)
-                }
-                Spacer(minLength: AppSpacing.sm)
-                VStack(alignment: .trailing, spacing: AppSpacing.xs) {
-                    ListBadge(title: state.badgeTitle, tone: state.badgeTone)
-                    if state.showsArchivedBadge {
-                        ListArchivedBadgeView()
-                    }
-                }
-            }
-            if let theme = state.theme, !theme.isEmpty {
-                Label(theme, systemImage: "sparkles")
-                    .font(.appBody)
-                    .foregroundStyle(Color.primaryColor)
-            }
-            HStack {
-                Label(state.year.yearDisplay, systemImage: "calendar")
-                Spacer()
-                Label(state.visibilityTitle, systemImage: state.visibilityIcon)
-            }
-            .font(.appCaption1)
-            .foregroundStyle(Color.textMutedColor)
-            Label(state.memberCountText, systemImage: "person.2")
-                .font(.appCaption1)
-                .foregroundStyle(Color.textMutedColor)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .appCard()
-    }
-
-    private func statsCard(itemCountText: String, purchasedCountText: String, progress: Double?) -> some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            Text("Progress")
-                .font(.appHeadline)
-                .foregroundStyle(Color.textPrimaryColor)
-            ListCountsView(
-                itemCountText: itemCountText,
-                purchasedCountText: purchasedCountText,
-                progress: progress
-            )
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .appCard()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("listDetail.purchaseCount")
-    }
-
-    private func membersSection(detail: ListDetail) -> some View {
+    func membersSection(detail: ListDetail) -> some View {
         MembersSectionView(
             state: MembersSectionState(detail: detail),
             isMutating: listService.isMutating,
@@ -366,53 +342,6 @@ struct ListDetailView: View {
         case nil:
             break
         }
-    }
-
-    /// The confirmation dialog is attached to this trigger, not to the screen.
-    private var archiveButton: some View {
-        Button(role: .destructive) {
-            showArchiveConfirmation = true
-        } label: {
-            Label(ListArchiveConfirmation.actionTitle, systemImage: "archivebox")
-                .font(.appHeadline)
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.bordered)
-        .destructiveTint()
-        .disabled(listService.isMutating)
-        .accessibilityHint("Moves this list to Archived after you confirm")
-        .accessibilityIdentifier("listDetail.archiveButton")
-        .confirmationDialog(
-            ListArchiveConfirmation.title,
-            isPresented: $showArchiveConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(ListArchiveConfirmation.confirmButtonTitle, role: .destructive) {
-                Task { await archiveList() }
-            }
-            .destructiveTint()
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text(ListArchiveConfirmation.message)
-        }
-    }
-
-    /// The items, driven by `ItemListState` (flags through ItemPermissions). Their load error is part
-    /// of the screen's merged banner at the top, not shown here.
-    private func itemsSection(detail: ListDetail) -> some View {
-        let listState = ItemListState(
-            items: scopedItems,
-            context: ItemListContext(detail: detail),
-            currentUserId: authenticationService.currentUser?.id
-        )
-        return ItemsSectionView(
-            state: listState,
-            isLoading: itemService.isLoadingItems,
-            itemsFailure: itemService.listLoadError,
-            onSelect: { selectedItemId = $0 },
-            onAdd: { showsAddItem = true }
-        )
-        .appCard()
     }
 }
 

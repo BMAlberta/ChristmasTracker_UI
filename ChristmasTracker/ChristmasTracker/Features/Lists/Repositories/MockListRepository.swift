@@ -26,6 +26,10 @@ actor MockListRepository: ListRepository {
     private var fetchListsScript: [Bool] = []
     private var fetchListsCalls = 0
 
+    /// LST1-6c: scripted `fetchListDetail` outcomes (true = answers, false = throws `ListError.server`), consumed in order.
+    private var fetchListDetailScript: [Bool] = []
+    private var fetchListDetailCalls = 0
+
     /// ERR1-E3: scripted `childrenOfUser` outcomes (true = answers, false = throws `ChildError.server`).
     private var fetchChildrenScript: [Bool] = []
     private var fetchChildrenCalls = 0
@@ -51,10 +55,12 @@ actor MockListRepository: ListRepository {
         seed: [ListDetail]? = nil,
         delay: TimeInterval = 0.5,
         fetchListsScript: [Bool]? = nil,
-        fetchChildrenScript: [Bool]? = nil
+        fetchChildrenScript: [Bool]? = nil,
+        fetchListDetailScript: [Bool]? = nil
     ) {
         self.delay = delay
         self.fetchListsScript = fetchListsScript ?? []
+        self.fetchListDetailScript = fetchListDetailScript ?? []
         self.fetchChildrenScript = fetchChildrenScript ?? []
         if let seed {
             lists = seed
@@ -100,7 +106,9 @@ actor MockListRepository: ListRepository {
 
         try await Task.sleep(for: .seconds(delay))
 
-        if shouldFail {
+        let call = fetchListDetailCalls
+        fetchListDetailCalls += 1
+        if shouldFail || (call < fetchListDetailScript.count && !fetchListDetailScript[call]) {
             throw ListError.server
         }
 

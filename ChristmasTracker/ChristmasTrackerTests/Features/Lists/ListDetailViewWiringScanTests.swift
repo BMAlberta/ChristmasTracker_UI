@@ -1,0 +1,144 @@
+//
+//  ListDetailViewWiringScanTests.swift
+//  ChristmasTrackerTests
+//
+//  LST1-6c: source scans of the wired list detail screen (`ListDetailView`) and its temporary menu sheet.
+//  The screen renders the body from the content model, hides the system navigation bar (the header has its own
+//  back), has no navigation title, takes the item view from the environment store (injected by the app),
+//  reaches the budget through the stats service, keeps a toast presenter ready for LST1-8, shows the stale
+//  banner in the body's banner slot with its identifiers, and offers only the menu rows the view state gives.
+//
+
+import Foundation
+import Testing
+@testable import ChristmasTracker
+
+@Suite("List detail view wiring scan Tests")
+struct ListDetailViewWiringScanTests {
+
+    private let screen = "Features/Lists/Views/ListDetailView.swift"
+    private let menu = "Features/Lists/Views/ListDetailMenuSheet.swift"
+    private let banners = "Features/Lists/Views/ListDetailBannersView.swift"
+    private let app = "ChristmasTrackerApp.swift"
+
+    private func code(_ path: String) throws -> String {
+        let tree = try #require(ItemSourceTree.load(from: #filePath))
+        let source = try #require(tree.source(path), "missing \(path)")
+        return ItemSourceScan.codeOnly(source)
+    }
+
+    @Test("The screen renders ListDetailBody from ListDetailScreenContent and replaces the old cards")
+    func rendersTheBody() throws {
+        let source = try code(screen)
+        #expect(source.contains("ListDetailBody("))
+        #expect(source.contains("ListDetailScreenContent("))
+        #expect(source.contains("ListDetailSkeleton()"))
+        #expect(!source.contains("LoadingView("), "the loading skeleton replaces LoadingView")
+        for retired in ["ListCountsView", "ListBadge", "ItemsSectionView", "ListDetailState(", "headerCard", "statsCard"] {
+            #expect(!source.contains(retired), "the old screen's \(retired) is still used")
+        }
+    }
+
+    @Test("The system navigation bar is hidden and there is no navigation title")
+    func hidesTheNavigationBar() throws {
+        let source = try code(screen)
+        #expect(source.contains(".toolbar(.hidden, for: .navigationBar)"))
+        // The members sheet has its own navigation stack and title; the main screen must not.
+        let mainScreen = source.components(separatedBy: "private func membersSheet").first ?? source
+        #expect(!mainScreen.contains(".navigationTitle("))
+        #expect(!mainScreen.contains(".navigationBarTitleDisplayMode"))
+    }
+
+    @Test("The item view comes from the environment store and is saved through it")
+    func itemViewStore() throws {
+        let source = try code(screen)
+        #expect(source.contains("@Environment(\\.listItemViewModeStore)"))
+        #expect(source.contains("viewModeStore.set("))
+        #expect(!source.contains("UserDefaults"))
+        let appSource = try code(app)
+        #expect(appSource.contains("UserDefaultsListItemViewModeStore()"))
+        #expect(appSource.contains(".environment(\\.listItemViewModeStore, listItemViewModeStore)"))
+    }
+
+    @Test("The budget comes from the stats service for the sighted view only and a toast presenter is ready")
+    func budgetAndToast() throws {
+        let source = try code(screen)
+        #expect(source.contains("statsService.listDetailBudget(for: detail"))
+        #expect(source.contains("ToastPresenter()"))
+        #expect(source.contains(".toast(toast)"))
+    }
+
+    @Test("The stale banner and its Retry carry the list identifiers, in the body's banner slot")
+    func staleBanner() throws {
+        let banner = try code(banners)
+        #expect(banner.contains("\"list.banner.stale\""))
+        #expect(banner.contains("\"list.banner.retry\""))
+        let source = try code(screen)
+        #expect(source.contains("banner: {"))
+        #expect(source.contains("ListDetailBannersView("))
+    }
+
+    // LST1-6c fix round: ListDetailView.swift was split (W1) into the screen, +Actions and +Sheets.
+    private let actions = "Features/Lists/Views/ListDetailView+Actions.swift"
+    private let sheets = "Features/Lists/Views/ListDetailView+Sheets.swift"
+
+    @Test("The split screen files stay under the size limits")
+    func fileSizes() throws {
+        let tree = try #require(ItemSourceTree.load(from: #filePath))
+        for path in [screen, actions, sheets, menu] {
+            let lines = try #require(tree.source(path), "missing \(path)").split(separator: "\n", omittingEmptySubsequences: false).count
+            #expect(lines < 400, "\(path) has \(lines) lines")
+        }
+    }
+
+    @Test("The members sheet repeats the screen's action banner so a failed remove or leave is seen (F2)")
+    func membersSheetShowsTheActionBanner() throws {
+        let source = try code(sheets)
+        let region = source.components(separatedBy: "func membersSheet").last ?? ""
+        #expect(region.contains("if let actionBanner"))
+        #expect(region.contains("InlineErrorBanner("))
+        #expect(region.contains("retryFailedAction()"))
+        #expect(try code(screen).contains("actionBanner: actionBanner"), "the screen keeps its own banner")
+    }
+
+    @Test("Items that failed to load with nothing cached are unavailable, not empty (F1)")
+    func itemsUnavailableIsWired() throws {
+        let source = try code(screen)
+        #expect(source.contains("ListDetailItemsAvailability.make("))
+        #expect(source.contains("itemsUnavailable: itemsAvailability == .unavailable"))
+    }
+
+    @Test("Pull to refresh forces the budget and a session change clears it (F5, W5)")
+    func pullAndSessionBudget() throws {
+        let source = try code(screen)
+        #expect(source.contains("loadBudget(reason: .pull)"))
+        #expect(source.contains("budget = nil"))
+        #expect(source.contains("old == .edit"))
+        let service = try code("Features/Statistics/Services/StatsService+ListDetailBudget.swift")
+        #expect(service.contains("reason == .pull"))
+        #expect(service.contains("refresh(year: detail.year"))
+        #expect(service.contains("restoreLoadFailure("))
+    }
+
+    @Test("The menu offers only the rows of the view state and keeps the confirmations on their triggers")
+    func menuRows() throws {
+        let source = try code(sheets)
+        #expect(source.contains("actions.menuRows"))
+        let menuSource = try code(menu)
+        for row in [".editList", ".members", ".archive", ".leave"] {
+            #expect(menuSource.contains("case \(row)"), "the menu does not handle \(row)")
+        }
+        #expect(menuSource.contains("ListArchiveConfirmation."))
+        #expect(menuSource.contains("LeaveListConfirmation."))
+        #expect(menuSource.contains(".confirmationDialog("))
+        #expect(!menuSource.contains("myRole"))
+    }
+
+    @Test("Buy presents the existing record purchase flow and refreshes through the purchase refresh runner")
+    func buyUsesTheExistingFlow() throws {
+        #expect(try code(sheets).contains("RecordPurchaseView(item: item"))
+        let source = try code(actions)
+        #expect(source.contains("PurchaseRefreshRunner("))
+        #expect(source.contains("runAfterPurchase("))
+    }
+}

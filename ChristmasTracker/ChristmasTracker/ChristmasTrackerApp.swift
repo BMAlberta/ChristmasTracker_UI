@@ -266,6 +266,7 @@ struct ChristmasTrackerApp: App {
     private let dateProvider: any DateProviding
     private let personHueAssigner: PersistedPersonHueAssigner
     private let viewModeStore: UserDefaultsDashboardViewModeStore
+    private let listItemViewModeStore: UserDefaultsListItemViewModeStore
     private let privacyCoverCoordinator: PrivacyCoverCoordinator
     private let lockController: InactivityLockController
     private let lockCoordinator: LockCoordinator
@@ -308,6 +309,7 @@ struct ChristmasTrackerApp: App {
         dateProvider = clock
         personHueAssigner = PersistedPersonHueAssigner()
         viewModeStore = UserDefaultsDashboardViewModeStore()
+        listItemViewModeStore = UserDefaultsListItemViewModeStore()
         if uiTest.resetState {
             let resetter = LiveLaunchStateResetter()
             Task.immediate { await uiTest.resetIfRequested(using: resetter) }
@@ -552,6 +554,7 @@ struct ChristmasTrackerApp: App {
                 .environment(\.dateProvider, dateProvider)
                 .environment(\.personHueAssigner, personHueAssigner)
                 .environment(\.viewModeStore, viewModeStore)
+                .environment(\.listItemViewModeStore, listItemViewModeStore)
                 .updatePrompt(
                     service: versionService,
                     gate: versionGate,

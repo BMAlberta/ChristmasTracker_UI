@@ -23,6 +23,8 @@ struct ListDetailBody<Banner: View>: View {
     let onAdd: () -> Void
     let onOpenItem: (String) -> Void
     let onBuy: (String) -> Void
+    /// LST1-6c (F1): the items failed to load and nothing is cached: no empty card, sentence or cells.
+    let itemsUnavailable: Bool
     private let banner: Banner
 
     init(
@@ -36,8 +38,10 @@ struct ListDetailBody<Banner: View>: View {
         onAdd: @escaping () -> Void,
         onOpenItem: @escaping (String) -> Void,
         onBuy: @escaping (String) -> Void,
+        itemsUnavailable: Bool = false,
         @ViewBuilder banner: () -> Banner
     ) {
+        self.itemsUnavailable = itemsUnavailable
         self.content = content
         self.recipientName = recipientName
         self.hue = hue
@@ -54,10 +58,16 @@ struct ListDetailBody<Banner: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: .zero) {
-                ListDetailHeaderView(content: content, hue: hue, onBack: onBack, onMenu: onMenu, onAdd: onAdd)
+                ListDetailHeaderView(
+                    content: content, hue: hue, onBack: onBack, onMenu: onMenu, onAdd: onAdd,
+                    hidesSummary: itemsUnavailable
+                )
                 VStack(alignment: .leading, spacing: AppSpacing.sm) {
                     banner
-                    if let empty = content.empty {
+                    if itemsUnavailable {
+                        ListDetailItemsUnavailableCardView()
+                            .padding(.top, AppSpacing.lg)
+                    } else if let empty = content.empty {
                         ListDetailEmptyCardView(state: empty, hue: hue, onAdd: onAdd)
                             .padding(.top, AppSpacing.lg)
                     } else {

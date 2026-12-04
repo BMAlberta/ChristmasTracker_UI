@@ -34,6 +34,10 @@ actor MockItemRepository: ItemRepository {
 
     var delay: TimeInterval = 0.5
 
+    /// LST1-6c: scripted `fetchItems` outcomes (true = answers, false = throws `ItemError.server`), in order.
+    private var fetchItemsScript: [Bool] = []
+    private var fetchItemsCalls = 0
+
     // MARK: - Initialization
 
     init(
@@ -41,8 +45,10 @@ actor MockItemRepository: ItemRepository {
             MockItemRepository.ownerCapabilities
         },
         currentUser: ListItemPerson = MockItemRepository.defaultUser,
-        seed: [ListItem]? = nil
+        seed: [ListItem]? = nil,
+        fetchItemsScript: [Bool]? = nil
     ) {
+        self.fetchItemsScript = fetchItemsScript ?? []
         self.capabilitiesForList = capabilities
         self.currentUser = currentUser
         self.items = seed ?? MockItemSeed.items
@@ -52,6 +58,9 @@ actor MockItemRepository: ItemRepository {
 
     func fetchItems(listId: String) async throws -> [ListItem] {
         try await Task.sleep(for: .seconds(delay))
+        let call = fetchItemsCalls
+        fetchItemsCalls += 1
+        if call < fetchItemsScript.count && !fetchItemsScript[call] { throw ItemError.server }
         let caps = capabilitiesForList(listId)
         let visible = items
             .filter { $0.listId == listId && (!$0.offList || caps.canSeeOffList) }

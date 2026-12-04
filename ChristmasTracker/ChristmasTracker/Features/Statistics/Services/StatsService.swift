@@ -97,6 +97,13 @@ final class StatsService {
         loadFailure = nil
     }
 
+    /// LST1-6c: puts back the failure that stood before a list-detail budget fetch, when that fetch published
+    /// its own failure for `year`. Does nothing when the session changed meanwhile (teardown already cleared it).
+    func restoreLoadFailure(_ previous: StatsLoadFailure?, forYear year: Int, generation gen: Int) {
+        guard gen == generation, loadFailure != previous, loadFailure?.year == year else { return }
+        loadFailure = previous
+    }
+
     /// The stored load error when it belongs to `year`; nil for any other year.
     func failure(forYear year: Int) -> BudgetError? {
         guard let loadFailure, loadFailure.year == year else { return nil }

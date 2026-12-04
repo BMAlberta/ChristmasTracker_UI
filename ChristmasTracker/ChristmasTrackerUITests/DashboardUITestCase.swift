@@ -46,6 +46,20 @@ class DashboardUITestCase: XCTestCase {
         return home
     }
 
+    /// LST1-6c: taps a dashboard card and waits for the list detail. KNOWN FLAKE (not resolved): the first test
+    /// of a run on a fresh simulator clone can lose this tap because iOS draws its "Save Password?" sheet (a
+    /// remote view in the app's window, with a "Not Now" button) over the dashboard, later than the 3 s the sign-in
+    /// helper waits. An interruption monitor, a wait on `app.buttons["Not Now"]` and a SpringBoard query did not
+    /// dismiss it, so no workaround is kept; the failure signature is "the list detail screen did not appear" with
+    /// the Dashboard and that sheet in the final hierarchy.
+    @MainActor
+    func openListDetail(tapping card: XCUIElement, app: XCUIApplication) -> ListDetailScreen {
+        card.tap()
+        let detail = ListDetailScreen(app: app)
+        XCTAssertTrue(detail.waitUntilVisible(timeout: 20), "the list detail screen did not appear")
+        return detail
+    }
+
     /// The days from `month`/`day` of `year` to 25 December of that year, in the Gregorian calendar.
     static func daysToChristmas(year: Int, month: Int, day: Int) -> Int {
         let calendar = Calendar(identifier: .gregorian)

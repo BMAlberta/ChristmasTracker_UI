@@ -42,10 +42,12 @@ struct MockFixtureTests {
     }
 
     // DSH1-S3: the four original fixtures plus the fourteen dashboard fixtures (DashboardFixtureLaunchTests).
-    @Test("there are exactly twenty fixtures")
+    // LST1-6c fix round: 21 with `listItemsError` (the first items load throws, the next answers).
+    @Test("there are exactly twenty-one fixtures")
     func caseCount() {
-        #expect(MockFixture.allCases.count == 20)
-        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 20)
+        #expect(MockFixture.allCases.count == 21)
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 21)
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("listItemsError"))
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("dashFullError"))
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("childrenFullError"))
     }

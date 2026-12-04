@@ -128,9 +128,23 @@ E2E identifiers (declared in `UITestIdentifiers.swift`):
 | `dashboard.archived` | the "Archived lists (n)" link row, only when archived lists exist |
 | `archived.root` | the archived lists screen (Rows style: one grouped card of rows) |
 | `archived.row.<id>` | one archived list, ONE element: label "NAME. TITLE.", no value, no tag, at least 64pt high; rows touch (1pt divider) |
-| `listDetail.root` | list detail scroll content, once loaded |
-| `listDetail.itemStatus` | an item row, only while its status marker is shown (viewers never see it) |
-| `listDetail.purchaseCount` | the Progress card, only when the stats card is shown |
+| `listDetail.root` | list detail scroll content, once loaded (kept in LST1-6c, D13) |
+| `list.header`, `list.back`, `list.menu`, `list.add`, `list.sentence` | the wired list detail (LST1-6c, spec 02 section 13): header, back (44pt, "Back to Lists"; also shown over the loading skeleton and the full error), the actions menu (only when the flags give it rows), plus ("Add item" or "Add a surprise gift"), the state sentence (one element, chip words included) |
+| `list.stat.bought`, `list.stat.byYou`, `list.stat.spent` | the stat cells, sighted views only (one element each; none for recipient, contributor or viewer) |
+| `list.group.<open|bought|surprises|items>` | a group section header (a heading) |
+| `list.item.<id>` | one item row or gallery card, ONE element whose label carries the state words (sighted only); `list.item.<id>.buy` is the separate Buy button, only for open or partly bought items on a list you can buy on |
+| `list.itemView.detailed|compact|gallery` | the item view switch on the first group header; the chosen one has the selected trait. Stored under its own key, separate from the Dashboard's |
+| `list.banner.stale`, `list.banner.retry` | the stale banner ("Couldn't update. Showing saved data.") and its Retry button, in the banner slot of the body |
+| `menu.edit`, `menu.members`, `menu.archive`, `menu.leave` | the temporary list actions sheet (LST1-7 replaces it); only the rows `ListDetailActions.menuRows` gives. `listDetail.addMemberButton` and the member rows live in the members sheet it opens |
+
+Retired in LST1-6c (the old list detail screen; the page object `ListDetailScreen` exposes `retiredElements`, which must stay
+empty): `listDetail.itemStatus` (now the state words in the `list.item.<id>` label; the pill is not queryable), `listDetail.purchaseCount`
+(now `list.stat.*`), `listDetail.editButton` (now `menu.edit`), `listDetail.archiveButton` (now `menu.archive`),
+`listDetail.addItemButton` (now `list.add` and `list.empty.add`) and `listDetail.itemsUnavailable` (now `list.itemsUnavailable`, the card
+shown when the items failed to load and nothing is cached: header title and meta, no sentence, no cells, no empty card).
+NOT retired: `listDetail.leaveButton` and `listDetail.addMemberButton` still exist, set by `MembersSectionView`, which the members sheet
+shows (the menu's own Leave row is `menu.leave`). The members sheet also repeats the screen's action banner (`members.actionBanner`)
+so a failed remove member or leave is visible while the sheet is open.
 
 ## Rules
 
@@ -183,7 +197,7 @@ launches the app in four modes (light, dark, accessibility5, accessibility5-dark
 each swipe up until two shots in a row are identical (at most 14 swipes). The class is in `Screenshots` and skipped in
 `Full`. Names: `listDetailBody-<scenario>-<light|dark|accessibility5|accessibility5-dark>-<nn>`. Identifiers on the
 host: `listDetail.root` plus the spec 02 section 13 `list.*` identifiers. The host is a test aid for 6b; LST1-6c puts
-the same body behind the real screen.
+the same body behind the real screen (done in LST1-6c: `ListDetailView` renders `ListDetailBody`).
 
 `ListDetailBodyUITests` (LST1-6b, in `Full`, not pixel based) pins the body's accessibility contract at runtime on the
 same host (page helper `Pages/ListDetailBodyScreen.swift`, identifiers in `UITestIdentifiers.ListBody`): shopper (the
@@ -193,6 +207,15 @@ bought items only), over budget (`list.sentence` label includes the chip words "
 `list.add`), archived (no `list.add`, no Buy). `list.chip` and `list.item.<id>.pill` are not queryable: the chip tag
 and the pills are drawn but hidden from VoiceOver, because spec 10 makes the sentence and each row one element (see the
 note in spec 02 section 13).
+
+`ListDetailScreenUITests` (LST1-6c, in `Full`, not pixel based) drives the REAL wired screen from the Dashboard with the
+standard fixture (page helper `Pages/ListDetailScreen.swift`, identifiers in `UITestIdentifiers.ListBody`): header, sentence,
+groups and stat cells, back to the Dashboard; tapping an item opens Item detail; plus opens Add item; the menu shows only the
+rows of the persona (owner: Edit, Members, Archive; member: Members, Leave) and Members opens the members sheet; Buy opens
+Record Purchase for that item and Cancel returns; the item view persists across a relaunch and does not change the
+Dashboard's view; the stale banner shows after a failed pull to refresh and Retry clears it (fixture `dashStale`, whose
+list repository now also scripts `fetchListDetail`: answers, throws, answers); a recipient has no Buy, no cell and no state
+word. `ItemStatusIdentifierUITests` is the positive control for the E2E viewer absence checks (state words and `list.stat.*`).
 
 Plans are `ChristmasTracker/Smoke.xctestplan` (SignInSmokeUITests only), `E2E.xctestplan`, `Full.xctestplan` (all UI
 tests: the smoke test and the reset test; the Xcode template tests were deleted) and

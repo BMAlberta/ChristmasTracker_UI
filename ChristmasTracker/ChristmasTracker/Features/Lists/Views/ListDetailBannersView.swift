@@ -20,11 +20,22 @@ struct ListDetailBannersView: View {
 
     var body: some View {
         ForEach(Array(loadBanners.enumerated()), id: \.offset) { _, banner in
-            InlineErrorBanner(
-                state: LoadBannerPresentation.state(for: banner),
-                onTryAgain: { onRetryLoad(banner.retryTargets) },
-                onDismiss: { onDismissLoad(banner.retryTargets) }
-            )
+            if banner.message == LoadFailurePolicy.staleDataText {
+                // LST1-6c: the stale-data banner of spec 02 offers Retry (and Dismiss) with identifiers.
+                InlineErrorBanner(
+                    state: InlineErrorBannerState(message: banner.message, actions: [.retry, .dismiss]),
+                    onDismiss: { onDismissLoad(banner.retryTargets) },
+                    onRetry: { onRetryLoad(banner.retryTargets) },
+                    messageIdentifier: "list.banner.stale",
+                    retryIdentifier: "list.banner.retry"
+                )
+            } else {
+                InlineErrorBanner(
+                    state: LoadBannerPresentation.state(for: banner),
+                    onTryAgain: { onRetryLoad(banner.retryTargets) },
+                    onDismiss: { onDismissLoad(banner.retryTargets) }
+                )
+            }
         }
         if let actionBanner {
             InlineErrorBanner(
