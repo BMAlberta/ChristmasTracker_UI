@@ -56,8 +56,9 @@ struct ItemFormFields: View {
             Stepper("Quantity: \(quantity)", value: $quantity, in: 1...999)
         }
         Section("Priority") {
-            Stepper("Priority: \(priority)", value: $priority, in: 1...10)
-            Text("1 = Low priority, 10 = High priority")
+            Stepper(ItemPriorityCopy.stepperLabel(priority), value: $priority, in: 1...10)
+                .accessibilityValue(ItemPriorityCopy.accessibilityValue(priority))
+            Text(ItemPriorityCopy.helpText)
                 .font(.appCaption1)
                 .foregroundStyle(Color.textMutedColor)
         }

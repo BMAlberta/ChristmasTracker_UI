@@ -213,7 +213,7 @@ nonisolated struct ItemDetailState: Equatable, Sendable {
         descriptionText = trimmed.isEmpty ? nil : item.description
         priceText = item.expectedUnitPrice.map { itemPriceText($0, currencyCode: currencyCode, locale: locale) }
         quantityText = itemQuantityText(item.quantityRequested)
-        priorityText = itemPriorityText(item.priority)
+        priorityText = ItemPriorityCopy.detailText(item.priority)
         showsOffListBadge = item.offList && permissions.canSeeOffListItems
 
         statusMarker = showsActivity ? item.status : nil
