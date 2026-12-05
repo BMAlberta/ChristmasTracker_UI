@@ -463,6 +463,47 @@ struct UITestLaunchOptionsTests {
         #expect(missing.rejectedArguments == ["-uiTestAppearance=<missing>"])
     }
 
+    // MARK: -uiTestDashboardDensity (ui-test-speed-b S2b)
+
+    @Test("-uiTestDashboardDensity maps every density name", arguments: DashboardViewMode.allCases)
+    func dashboardDensityMapsEveryName(mode: DashboardViewMode) {
+        let options = parse(["-uiTestDashboardDensity", mode.rawValue])
+        #expect(options.dashboardDensity == mode)
+        #expect(options.rejectedArguments.isEmpty)
+        #expect(options.isValid)
+    }
+
+    @Test("the density is nil in none and when the flag is absent")
+    func dashboardDensityDefaultsToNil() {
+        #expect(UITestLaunchOptions.none.dashboardDensity == nil)
+        #expect(parse(["-uiTestAnimationsOff"]).dashboardDensity == nil)
+    }
+
+    @Test("an unknown density is rejected as flag=value and stays nil")
+    func dashboardDensityUnknownRejected() {
+        let options = parse(["-uiTestDashboardDensity", "huge"])
+        #expect(options.dashboardDensity == nil)
+        #expect(options.rejectedArguments == ["-uiTestDashboardDensity=huge"])
+        #expect(!options.isValid)
+        #expect(parse(["-uiTestDashboardDensity", "Compact"]).rejectedArguments == ["-uiTestDashboardDensity=Compact"])
+    }
+
+    @Test("a missing density value is rejected as <missing> and the next flag still applies")
+    func dashboardDensityMissingRejected() {
+        #expect(parse(["-uiTestDashboardDensity"]).rejectedArguments == ["-uiTestDashboardDensity=<missing>"])
+        let options = parse(["-uiTestDashboardDensity", "-uiTestSignedIn"])
+        #expect(options.dashboardDensity == nil)
+        #expect(options.rejectedArguments == ["-uiTestDashboardDensity=<missing>"])
+        #expect(options.signedIn)
+    }
+
+    @Test("production ignores -uiTestDashboardDensity, valid or not")
+    func dashboardDensityProductionIgnored() {
+        #expect(parse(["-uiTestDashboardDensity", "rows"], production: true) == .none)
+        #expect(parse(["-uiTestDashboardDensity", "huge"], production: true) == .none)
+        #expect(parse(["-uiTestDashboardDensity", "rows"], production: true).dashboardDensity == nil)
+    }
+
     @Test("effectiveBaseURL returns the configured URL without an override or after a rejection")
     func effectiveBaseURLConfigured() throws {
         let configured = try #require(URL(string: "https://api.example.com"))

@@ -15,9 +15,12 @@ enum UITestLaunch {
     /// The launch arguments, with optional fixture, dynamic type size and appearance.
     /// DSH1-S3 (additive): `now` pins the app clock (`-uiTestNow <yyyy-MM-dd>`); `resetState: false`
     /// omits `-uiTestResetState` for a relaunch that must keep the previous launch's device state.
+    /// ui-test-speed-b S2b: `dashboardDensity` (`detailed`, `compact` or `rows`) sets the dashboard's saved view mode
+    /// at launch (`-uiTestDashboardDensity`), so a test needs no tap on the view switch.
     static func arguments(
         fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil,
-        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil, signedIn: Bool = false
+        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil, signedIn: Bool = false,
+        dashboardDensity: String? = nil
     ) -> [String] {
         var arguments = resetState ? baseArguments : baseArguments.filter { $0 != "-uiTestResetState" }
         // LST1-9: the SYSTEM way (UIKit reads it for every window, so presented sheets scale too), e.g.
@@ -29,6 +32,7 @@ enum UITestLaunch {
         if let now { arguments += ["-uiTestNow", now] }
         // UIT-SP-1: sign in as the mock user without the login form (no "Save Password?" sheet).
         if signedIn { arguments.append("-uiTestSignedIn") }
+        if let dashboardDensity { arguments += ["-uiTestDashboardDensity", dashboardDensity] }
         return arguments
     }
 
@@ -51,12 +55,13 @@ enum UITestLaunch {
     @MainActor
     static func launchApp(
         fixture: String? = nil, dynamicType: String? = nil, appearance: String? = nil,
-        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil, signedIn: Bool = false
+        now: String? = nil, resetState: Bool = true, systemContentSize: String? = nil, signedIn: Bool = false,
+        dashboardDensity: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments(
             fixture: fixture, dynamicType: dynamicType, appearance: appearance, now: now, resetState: resetState,
-            systemContentSize: systemContentSize, signedIn: signedIn
+            systemContentSize: systemContentSize, signedIn: signedIn, dashboardDensity: dashboardDensity
         )
         app.launch()
         return app

@@ -26,11 +26,12 @@ class DashboardUITestCase: XCTestCase {
         dynamicType: String? = nil,
         appearance: String? = nil,
         resetState: Bool = true,
-        systemContentSize: String? = nil
+        systemContentSize: String? = nil,
+        dashboardDensity: String? = nil
     ) -> DashboardHomeScreen {
         let app = UITestLaunch.launchApp(
             fixture: fixture, dynamicType: dynamicType, appearance: appearance, now: now, resetState: resetState,
-            systemContentSize: systemContentSize, signedIn: true
+            systemContentSize: systemContentSize, signedIn: true, dashboardDensity: dashboardDensity
         )
         return signInAndWait(app: app)
     }

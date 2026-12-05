@@ -12,7 +12,8 @@
 //  -uiTestAppearance <light|dark>, -mockFixture <fixture>, -uiTestBaseURL <http(s)://host[:port]>,
 //  -uiTestNow <yyyy-MM-dd | ISO 8601 date-time> (fixes the app clock), -uiTestComponentGallery,
 //  -uiTestListDetailBody <scenario> (LST1-6b), -uiTestSignedIn (valueless; UIT-SP-1: sign in as the mock
-//  user without the login form).
+//  user without the login form), -uiTestDashboardDensity <detailed|compact|rows> (ui-test-speed-b S2b: the
+//  dashboard's saved list view mode, applied at launch without tapping the view switch).
 //
 
 import Foundation
@@ -49,6 +50,9 @@ nonisolated struct UITestLaunchOptions: Equatable, Sendable {
     /// -uiTestListDetailBody <scenario> (LST1-6b): show the list detail body of a fixture scenario instead of the app.
     /// nil when absent, rejected, or in production.
     var listDetailBodyScenario: ListDetailBodyScenario?
+    /// -uiTestDashboardDensity <detailed|compact|rows> (ui-test-speed-b S2b): the dashboard's saved view mode for this
+    /// launch (written to the same store the view switch writes). nil when absent, rejected, or in production.
+    var dashboardDensity: DashboardViewMode?
 
     static let none = UITestLaunchOptions(
         animationsDisabled: false, reduceMotion: false, dynamicTypeSize: nil,
@@ -86,6 +90,7 @@ nonisolated struct UITestLaunchOptions: Equatable, Sendable {
         if arguments.contains("-uiTestComponentGallery") { options.showsComponentGallery = true }
         if arguments.contains("-uiTestSignedIn") { options.signedIn = true }
         options.listDetailBodyScenario = value(after: "-uiTestListDetailBody") { ListDetailBodyScenario(rawValue: $0) }
+        options.dashboardDensity = value(after: "-uiTestDashboardDensity") { DashboardViewMode(rawValue: $0) }
         options.dynamicTypeSize = value(after: "-uiTestDynamicType") { DynamicTypeSizeOption(rawValue: $0) }
         options.appearance = value(after: "-uiTestAppearance") { AppearanceOption(rawValue: $0) }
         if let fixture = value(after: "-mockFixture", accept: { MockFixture(rawValue: $0) }) {

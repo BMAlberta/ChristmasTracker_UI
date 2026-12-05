@@ -14,9 +14,9 @@
 //  light, in dark and at accessibility5 (light), the full matrix of 9 launches per fixture, 36 in all. In
 //  addition `dashOver` gets `dashOver-light-detailed-lower`, a scrolled capture of the lower half of the
 //  page (own and following; the archived link only when the fixture has one) at the default size.
-//  Compact and Rows need the view switch, which sits in the SHOPPING FOR header; a fixture with no
-//  shopping section (`dashAllBought`) has no switch, so its density is seeded by a first launch on the
-//  `standard` fixture and the app is relaunched keeping the device state (the setting is saved).
+//  The density is the saved view mode, set at launch with `-uiTestDashboardDensity <detailed|compact|rows>`
+//  (ui-test-speed-b S2b), so there is no tap on the view switch, no seeding run and no relaunch, also for a
+//  fixture with no shopping section (`dashAllBought`).
 //  Waits are on elements; the only checks are that the dashboard loaded and the density was applied.
 //
 //

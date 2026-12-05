@@ -33,6 +33,7 @@ production environment.
 | `-uiTestResetState` | Before anything is built: clear the Keychain, enrollment-history UserDefaults and the network cache. See the warning below. |
 | `-uiTestDynamicType <size>` | One of xSmall, small, medium, large, xLarge, xxLarge, xxxLarge, accessibility1 to accessibility5. |
 | `-uiTestAppearance <light or dark>` | Forces the color scheme. |
+| `-uiTestDashboardDensity <detailed or compact or rows>` | Sets the dashboard's saved list view mode at launch (the same store the view switch writes), so a test needs no tap on the view switch. Ignored in production; a bad value is rejected like the other flags. |
 | `-mockFixture <name>` | Selects the mock data set (below). |
 | `-mockVersionState <state>` | Update screens (existing flag). |
 | `-uiTestBaseURL <url>` | E2E lane. Real-mode API base URL: host only, `http(s)://host[:port]` (a trailing slash is dropped). A path, query, fragment, user info, empty host or missing scheme is rejected like the other bad values; the fail-fast message reports it as `-uiTestBaseURL=<invalid>` and never echoes the value (it may contain credentials). Used with `-apiModeOverride real`; the client appends `/tracker/v2` itself (contract rule C10). Ignored in production; Debug's default `http://localhost:3010` is untouched. |

@@ -33,26 +33,14 @@ class DashboardScreenshotPackCase: DashboardUITestCase {
         Variant(appearance: "light", dynamicType: "accessibility5", density: .rows)
     ]
 
-    /// Launches `fixture` in `density`, with the density applied before the screenshot.
+    /// Launches `fixture` with the density as the saved view mode (`-uiTestDashboardDensity`, ui-test-speed-b S2b),
+    /// so no tap on the view switch is needed and a fixture without a shopping section (`dashAllBought`) works too.
     @MainActor
     func launch(fixture: String, variant: Variant) -> DashboardHomeScreen {
-        let home = launchDashboard(fixture: fixture, dynamicType: variant.dynamicType, appearance: variant.appearance)
-        guard variant.density != .detailed else { return home }
-        if home.viewSwitch(variant.density).waitForExistence(timeout: 5) {
-            home.scrollUntilHittable(home.viewSwitch(variant.density))
-            XCTAssertTrue(home.select(variant.density), "could not select \(variant.density) on \(fixture)")
-            return home
-        }
-        // No switch on this fixture: seed the saved setting on `standard`, then relaunch keeping the state.
-        home.app.terminate()
-        let seed = launchDashboard(fixture: "standard")
-        XCTAssertTrue(seed.select(variant.density), "could not seed \(variant.density): the view switch is missing on the standard fixture")
-        seed.app.terminate()
-        let app = UITestLaunch.launchApp(
+        launchDashboard(
             fixture: fixture, dynamicType: variant.dynamicType, appearance: variant.appearance,
-            now: Self.pinnedNow, resetState: false, signedIn: true
+            dashboardDensity: variant.density.rawValue
         )
-        return signInAndWait(app: app)
     }
 
     @MainActor
