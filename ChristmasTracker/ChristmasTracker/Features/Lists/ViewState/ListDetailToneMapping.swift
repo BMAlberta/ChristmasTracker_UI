@@ -20,11 +20,13 @@ extension ListDetailTone {
         }
     }
 
-    /// The sentence icon: the same as `DashboardSentence.iconName` for none, calm, warn and alert; an archived
-    /// sentence (neutral) takes the clock (spec 02 section 4.3 rule 7, section 14; the archive box is the menu action).
+    /// The sentence icon: the gift for no tone (the same as `DashboardSentence.iconName`), the calm check for the
+    /// calm tone only, then warn and alert; an archived sentence (neutral) takes the clock (spec 02 section 4.3
+    /// rule 7, section 14; the archive box is the menu action).
     nonisolated var iconName: String {
         switch self {
-        case .none, .calm: return AppIcons.calm
+        case .none: return AppIcons.gift
+        case .calm: return AppIcons.calm
         case .warn: return AppIcons.warning
         case .alert: return AppIcons.alert
         case .neutral: return AppIcons.clock

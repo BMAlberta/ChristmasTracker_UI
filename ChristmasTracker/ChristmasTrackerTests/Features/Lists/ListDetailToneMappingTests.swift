@@ -20,9 +20,9 @@ struct ListDetailToneMappingTests {
         #expect(pair.0.tagTone == pair.1)
     }
 
-    @Test("Sentence icons: none, calm, warn and alert match the dashboard; neutral (archived) is the clock")
+    @Test("Sentence icons: none is the gift, calm the check, warn and alert match the dashboard; neutral (archived) is the clock")
     func sentenceIcons() {
-        #expect(ListDetailTone.none.iconName == AppIcons.calm)
+        #expect(ListDetailTone.none.iconName == AppIcons.gift)
         #expect(ListDetailTone.calm.iconName == AppIcons.calm)
         #expect(ListDetailTone.warn.iconName == AppIcons.warning)
         #expect(ListDetailTone.alert.iconName == AppIcons.alert)

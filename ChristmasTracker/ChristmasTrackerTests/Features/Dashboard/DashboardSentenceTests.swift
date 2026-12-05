@@ -36,7 +36,7 @@ struct DashboardSentenceTests {
         #expect(sentence.chipText == chip, sourceLocation: sourceLocation)
         let expectedIcon: String
         switch tone {
-        case .none: expectedIcon = AppIcons.calm
+        case .none: expectedIcon = AppIcons.gift
         case .warn: expectedIcon = AppIcons.warning
         case .alert: expectedIcon = AppIcons.alert
         }

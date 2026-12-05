@@ -13,7 +13,7 @@ struct TabBarView: View {
     
     var body: some View {
         TabView(selection: $selection) {
-            // Dashboard Tab
+            // Lists Tab (the dashboard screen)
             DashboardView()
                 .tabItem {
                     Label(TabSelection.lists.title, systemImage: TabSelection.lists.icon)
