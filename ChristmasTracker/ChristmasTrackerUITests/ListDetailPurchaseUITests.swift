@@ -74,7 +74,9 @@ final class ListDetailPurchaseUITests: DashboardUITestCase {
         XCTAssertTrue(detail.app.staticTexts["Record purchase"].exists, "the sheet has no title")
         XCTAssertTrue(sheet.submit.exists, "buy.submit is missing")
         XCTAssertEqual(sheet.submit.label, "Enter the total cost")
-        XCTAssertFalse(sheet.submit.isEnabled, "the primary button is enabled without a cost")
+        // POLISH1-5 (B3): the button stays tappable while the cost is invalid (the tap reveals the error and
+        // sends nothing), so its enabled state is no longer asserted; LST-25 pins the tap.
+        XCTAssertFalse(sheet.costError.exists, "an error is shown before the field was used")
         XCTAssertTrue(sheet.cancel.exists, "buy.cancel is missing")
         XCTAssertTrue(sheet.quantity.exists, "buy.quantity is missing")
         XCTAssertTrue(sheet.more.exists, "buy.more is missing")
@@ -94,6 +96,33 @@ final class ListDetailPurchaseUITests: DashboardUITestCase {
         XCTAssertTrue(detail.app.textFields["Confirmation number"].exists, "Confirmation number is missing")
         XCTAssertTrue(detail.app.textFields["Tracking number"].exists, "Tracking number is missing")
         XCTAssertTrue(detail.app.textFields["Notes"].exists || detail.app.textViews["Notes"].exists, "Notes is missing")
+    }
+
+    /// LST-25 (POLISH1-5, B3): grouped amounts are valid; a tap on the invalid submit reveals the inline error
+    /// and keeps the label; a too-large amount gets its own words.
+    @MainActor
+    func testLST25_costEntry_groupingIsValidAndTheErrorsAreRevealedByTheTap() throws {
+        let detail = openList()
+        let sheet = openSheet(detail, item: openItem)
+        XCTAssertFalse(sheet.costError.exists, "an error is shown before the field was used")
+
+        sheet.typeCost("1,234.50")
+        XCTAssertEqual(sheet.submit.label, "Record purchase", "a grouped amount is not accepted")
+        XCTAssertFalse(sheet.costError.exists, "an error is shown for a valid amount")
+
+        sheet.replaceCost("abc")
+        XCTAssertEqual(sheet.submit.label, "Enter the total cost")
+        sheet.submit.tap()
+        XCTAssertTrue(sheet.costError.waitForExistence(timeout: 10), "buy.cost.error did not appear after the tap")
+        XCTAssertEqual(sheet.costError.label, "Enter an amount like 24.99")
+        XCTAssertEqual(sheet.submit.label, "Enter the total cost", "the label changed when the error was revealed")
+        XCTAssertFalse(sheet.toast.exists, "the tap on the invalid button recorded something")
+        XCTAssertTrue(sheet.cost.exists, "the sheet closed on the invalid tap")
+
+        sheet.replaceCost("1000000")
+        XCTAssertTrue(sheet.costError.waitForExistence(timeout: 10), "buy.cost.error vanished for a too large amount")
+        XCTAssertEqual(sheet.costError.label, "Enter an amount under $1,000,000")
+        XCTAssertEqual(sheet.submit.label, "Enter the total cost")
     }
 
     @MainActor

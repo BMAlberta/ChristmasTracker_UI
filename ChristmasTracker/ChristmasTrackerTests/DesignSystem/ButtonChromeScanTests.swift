@@ -146,15 +146,16 @@ struct ButtonChromeScanTests {
     }
 
     // MARK: 5. No filled destructive button
-    // LST1-7: the design language allows the cranberry FILL inside the destructive sheet only. That file and, since
-    // LST1-8, the quick record-purchase sheet are the only exceptions in both scans below;
-    // ListDetailSheetsScanTests pins that nothing else gets the fill.
+    // LST1-7: the design language allows the cranberry FILL inside the destructive sheet only.
+    // POLISH1-5 (B2): the quick record-purchase sheet's "Record anyway" is NOT a file exemption any more (LST1-8 had
+    // one). It is a plain Button with a named variant of the shared button style (design language 5.6, a
+    // non-destructive cranberry confirm) that lives in the style file below; the quick sheet is scanned like every
+    // other file. QuickSheetRecordAnywayScanTests pins the button; ListDetailSheetsScanTests pins that no file under
+    // Features/ or App/ gets the fill.
 
     static let destructiveFillFile = "DesignSystem/Components/DestructiveConfirmationSheet.swift"
-    // LST1-8: the second, named exception. Spec 02 section 8 asks for a cranberry "Record anyway" in the quick
-    // record-purchase sheet's budget step (design chat); exactly this one file is exempt, nothing else.
-    static let quickSheetFillFile = "Features/Purchases/Views/RecordPurchaseQuickSheet.swift"
-    static let destructiveFillFiles: Set<String> = [destructiveFillFile, quickSheetFillFile]
+    static let namedVariantStyleFile = "DesignSystem/Components/AppButtonStyles.swift"
+    static let destructiveFillFiles: Set<String> = [destructiveFillFile, namedVariantStyleFile]
 
     @Test func noButtonWithTheDestructiveRoleIsFilledOrPrimary() throws {
         var offenders: [String] = []

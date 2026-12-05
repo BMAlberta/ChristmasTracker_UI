@@ -6,7 +6,7 @@
 //  RecordPurchaseModel (same PurchaseDraft, same service call, same confirmation handling) in the mode that
 //  never asks the over-purchase dialog: an inline note says so and Record goes straight ahead. The budget
 //  check is the SAME sheet's second state, shown only when the server answered confirmation_required;
-//  "Record anyway" is a second named exception to the cranberry-fill rule (design chat spec 8), and
+//  "Record anyway" is a plain Button in the named CranberryConfirmStyle (design language 5.6), and
 //  "Change the amount" returns to the form with every value kept. Errors are the in-sheet banner. The
 //  expired confirmation and the lost-response path (Check Item, Record Again) are the old form's, same wiring.
 //  The view reports the end of the flow once through `onFinish`; the list screen runs the refreshes.
@@ -120,6 +120,8 @@ struct RecordPurchaseQuickContent: View {
                 ),
                 note: overPurchaseNote,
                 isReadOnly: model.fieldsAreReadOnly,
+                costIssue: model.revealedCostIssue,
+                onCostFocusLost: { model.costFieldDidLoseFocus() },
                 input: $model.input
             )
         }
@@ -188,6 +190,25 @@ struct RecordPurchaseQuickContent: View {
         )
     }
 
+    /// The VoiceOver hint of "Record anyway": one sentence per warning (the warning's own recipient name, else the
+    /// list's recipient; a total-level warning has no name).
+    private var confirmHint: String {
+        model.pendingWarnings.map { warning in
+            switch warning.level {
+            case .recipient:
+                let ownName = warning.recipientName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let name = ownName.isEmpty ? recipientName : ownName
+                return QuickBudgetCheckCopy.confirmHint(overBy: warning.overage, recipientName: name,
+                                                        currencyCode: DashboardDefaults.currencyCode, locale: .current)
+            case .total:
+                return QuickBudgetCheckCopy.confirmHint(overTotalBy: warning.overage,
+                                                        currencyCode: DashboardDefaults.currencyCode, locale: .current)
+            }
+        }
+        .map(NonBreakingText.spoken)
+        .joined(separator: " ")
+    }
+
     @ViewBuilder
     private var bottomBar: some View {
         if model.showsBudgetStep {
@@ -200,8 +221,13 @@ struct RecordPurchaseQuickContent: View {
     private var formButtons: some View {
         VStack(spacing: AppSpacing.sm) {
             if model.isAllowed, !model.showsExpired {
+                // Looks disabled while the form is invalid but stays tappable: the tap explains the problem.
                 Button {
-                    Task { await model.recordTapped() }
+                    if model.canTapRecord {
+                        Task { await model.recordTapped() }
+                    } else {
+                        model.recordTappedWhileDisabled()
+                    }
                 } label: {
                     HStack(spacing: AppSpacing.sm) {
                         if model.isSubmitting { ProgressView() }
@@ -209,8 +235,8 @@ struct RecordPurchaseQuickContent: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(!model.canTapRecord)
+                .buttonStyle(PrimaryButtonStyle(dimmed: !model.canTapRecord))
+                .disabled(model.isSubmitting)
                 .accessibilityIdentifier("buy.submit")
             }
             cancelButton
@@ -221,7 +247,8 @@ struct RecordPurchaseQuickContent: View {
     private var budgetButtons: some View {
         let copy = budgetCopy
         return VStack(spacing: AppSpacing.sm) {
-            Button(role: .destructive) {
+            // Nothing is deleted, so a plain Button (no destructive role) in the named cranberry confirm style.
+            Button {
                 Task { await model.confirmBudget() }
             } label: {
                 HStack(spacing: AppSpacing.sm) {
@@ -229,9 +256,9 @@ struct RecordPurchaseQuickContent: View {
                     Text(copy.confirmTitle)
                 }
             }
-            .buttonStyle(DestructiveFillButtonStyle())
-            .destructiveTint()
+            .buttonStyle(CranberryConfirmStyle())
             .disabled(model.isConfirming)
+            .accessibilityHint(confirmHint)
             .accessibilityIdentifier("buy.warn.confirm")
             Button {
                 model.editDetails()

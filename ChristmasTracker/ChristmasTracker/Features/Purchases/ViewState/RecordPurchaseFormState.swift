@@ -111,28 +111,54 @@ nonisolated struct RecordPurchaseFormState: Equatable, Sendable {
         return max(1, quantityRemaining)
     }
 
-    /// Parses the typed total cost. The text is trimmed and may hold only ASCII digits and the
-    /// locale's decimal separator: grouping separators, signs, exponents, currency symbols and
-    /// any other character are rejected. The digits before or after the separator may be left out
-    /// (".50", "12."), but not both (the lone separator). At most two fraction digits; the value must be above 0
-    /// and at most 999999.99. The result is exact (no Double on the way).
+    /// Parses the typed total cost. The text is trimmed and may hold only ASCII digits, the locale's decimal
+    /// separator and, in the whole part, the locale's grouping separator in its usual places (a first group of one
+    /// to three digits, then groups of exactly three). Signs, exponents, currency symbols and any other character
+    /// are rejected. The digits before or after the decimal separator may be left out (".50", "12."), but not both.
+    /// At most two fraction digits; the value must be above 0 and at most 999999.99. The result is exact (no Double).
     static func parseTotalCost(_ text: String, locale: Locale) -> Decimal? {
+        guard let value = readAmount(text, locale: locale), value > 0,
+              let maximum = maximumCost, value <= maximum else { return nil }
+        return value
+    }
+
+    /// Why `text` is not a valid total cost; nil exactly when `parseTotalCost` succeeds. `.tooLarge` is a readable
+    /// positive amount above the maximum; everything else (empty, letters, extra decimals, zero, negatives) is
+    /// `.unreadable`.
+    static func totalCostIssue(for text: String, locale: Locale) -> TotalCostIssue? {
+        guard parseTotalCost(text, locale: locale) == nil else { return nil }
+        guard let value = readAmount(text, locale: locale), value > 0 else { return .unreadable }
+        return .tooLarge
+    }
+
+    /// The exact value of a well-formed amount text (any size, zero included); nil when it is not well formed.
+    private static func readAmount(_ text: String, locale: Locale) -> Decimal? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let separator = Character(locale.decimalSeparator ?? ".")
-        let parts = trimmed.split(separator: separator, maxSplits: 2, omittingEmptySubsequences: false)
-        guard parts.count == 1 || parts.count == 2 else { return nil }
-        let whole = parts[0]
+        let parts = trimmed.components(separatedBy: locale.decimalSeparator ?? ".")
+        guard parts.count <= 2 else { return nil }
         let fraction = parts.count == 2 ? parts[1] : ""
-        let isDigits: (Substring) -> Bool = { $0.allSatisfy { ("0"..."9").contains($0) } }
-        guard isDigits(whole), isDigits(fraction), fraction.count <= 2 else { return nil }
+        guard isDigits(fraction), fraction.count <= 2,
+              let whole = ungrouped(parts[0], separator: locale.groupingSeparator ?? ",") else { return nil }
         // ".50" and "12." are accepted; an empty text and the lone separator are not.
         guard !whole.isEmpty || !fraction.isEmpty else { return nil }
-        let integerPart = whole.isEmpty ? "0" : String(whole)
+        let integerPart = whole.isEmpty ? "0" : whole
         let canonical = fraction.isEmpty ? integerPart : "\(integerPart).\(fraction)"
-        guard let value = Decimal(string: canonical, locale: Locale(identifier: "en_US_POSIX")),
-              let maximum = maximumCost,
-              value > 0, value <= maximum else { return nil }
-        return value
+        return Decimal(string: canonical, locale: Locale(identifier: "en_US_POSIX"))
+    }
+
+    private static func isDigits(_ text: String) -> Bool {
+        text.allSatisfy { ("0"..."9").contains($0) }
+    }
+
+    /// The whole part without its grouping separators, or nil when a group is misplaced or not a digit.
+    private static func ungrouped(_ whole: String, separator: String) -> String? {
+        let groups = whole.components(separatedBy: separator)
+        guard groups.count > 1 else { return isDigits(whole) ? whole : nil }
+        for (index, group) in groups.enumerated() {
+            let sizeIsRight = index == 0 ? (1...3).contains(group.count) : group.count == 3
+            guard sizeIsRight, isDigits(group) else { return nil }
+        }
+        return groups.joined()
     }
 
     private static func unitCost(total: Decimal, quantity: Int) -> Decimal {

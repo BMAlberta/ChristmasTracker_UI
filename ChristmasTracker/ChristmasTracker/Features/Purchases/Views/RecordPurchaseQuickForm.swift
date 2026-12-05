@@ -16,9 +16,13 @@ struct RecordPurchaseQuickForm: View {
     let currencySymbol: String
     let note: String?
     let isReadOnly: Bool
+    /// POLISH1-5 (B3): the revealed cost issue (nil until revealed) and the report of the field losing focus.
+    let costIssue: TotalCostIssue?
+    let onCostFocusLost: () -> Void
     @Binding var input: RecordPurchaseFormInput
 
     @State private var showsMore = false
+    @FocusState private var costIsFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.lg) {
@@ -27,6 +31,7 @@ struct RecordPurchaseQuickForm: View {
                 quantityRow
                 Divider()
                 costRow
+                if let costIssue { costError(costIssue) }
                 Divider()
                 moreButton
                 if showsMore { moreFields }
@@ -99,10 +104,34 @@ struct RecordPurchaseQuickForm: View {
                 .appText(.amount)
                 .foregroundStyle(Color.textPrimaryColor)
                 .frame(maxWidth: .infinity, alignment: .trailing)
+                .focused($costIsFocused)
+                .onChange(of: costIsFocused) { wasFocused, isFocused in
+                    if wasFocused, !isFocused { onCostFocusLost() }
+                }
                 .accessibilityLabel("Total cost")
                 .accessibilityIdentifier("buy.cost")
         }
         .frame(minHeight: AppSize.minTarget)
+    }
+
+    /// The inline error under the cost field: an icon and the words in the text colour (never cranberry text).
+    private func costError(_ issue: TotalCostIssue) -> some View {
+        let words = RecordPurchaseQuickCopy.costErrorText(for: issue)
+        return HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
+            Image(systemName: AppIcons.alert)
+                .foregroundStyle(Color.textPrimaryColor)
+                .accessibilityHidden(true)
+            Text(words)
+                .appText(.secondary)
+                .foregroundStyle(Color.textPrimaryColor)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: .zero)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(words)
+        .accessibilityIdentifier("buy.cost.error")
+        .onAppear { AccessibilityNotification.Announcement(words).post() }
     }
 
     private var moreButton: some View {

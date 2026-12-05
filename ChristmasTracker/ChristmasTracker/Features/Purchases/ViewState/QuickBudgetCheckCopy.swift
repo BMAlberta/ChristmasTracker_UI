@@ -22,6 +22,23 @@ nonisolated struct QuickBudgetCheckCopy: Equatable, Sendable {
     let confirmTitle = "Record anyway"
     let changeTitle = "Change the amount"
 
+    /// The accessibility hint of "Record anyway" for a recipient-level warning (POLISH1-5, B2).
+    static func confirmHint(
+        overBy overage: Decimal, recipientName: String, currencyCode: String = "USD",
+        locale: Locale = Locale(identifier: "en_US")
+    ) -> String {
+        let over = MoneyText.currency(overage, code: currencyCode, locale: locale)
+        return "This puts you \(over)\(NonBreakingText.space)over budget for \(recipientName)."
+    }
+
+    /// The hint for a total-level warning.
+    static func confirmHint(
+        overTotalBy overage: Decimal, currencyCode: String = "USD", locale: Locale = Locale(identifier: "en_US")
+    ) -> String {
+        let over = MoneyText.currency(overage, code: currencyCode, locale: locale)
+        return "This puts you \(over)\(NonBreakingText.space)over your total budget."
+    }
+
     init(warnings: [BudgetWarning], recipientName: String, currencyCode: String, locale: Locale) {
         func money(_ amount: Decimal) -> String {
             MoneyText.currency(amount, code: currencyCode, locale: locale)

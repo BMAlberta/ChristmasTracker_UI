@@ -10,6 +10,10 @@
 import SwiftUI
 
 struct PrimaryButtonStyle: ButtonStyle {
+    /// POLISH1-5 (B3): looks disabled (half opacity) while the button stays tappable, for a button whose tap on
+    /// an invalid form explains the problem. A truly disabled button is dimmed either way.
+    var dimmed = false
+
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
 
@@ -23,6 +27,27 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, AppSpacing.lg)
             .frame(minHeight: PrimaryButtonLabelTable.minimumHeight)
             .background(Color.primaryColor, in: Capsule())
+            .opacity(isEnabled && !dimmed ? (configuration.isPressed ? 0.85 : 1) : 0.5)
+            .contentShape(Capsule())
+    }
+}
+
+/// POLISH1-5 (B2): the named, non-destructive cranberry confirm of the design language (5.6). It confirms an
+/// action the person should think twice about (recording a purchase over budget) but deletes nothing, so the
+/// button carries no destructive role. Cranberry fill with the contrast-tested label of the destructive fill.
+struct CranberryConfirmStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let labelColor = Color(label: DestructiveFillLabelTable.label(mode: colorScheme.themeMode))
+        configuration.label
+            .appText(.button)
+            .foregroundStyle(labelColor)
+            .tint(labelColor)
+            .padding(.horizontal, AppSpacing.lg)
+            .frame(maxWidth: .infinity, minHeight: AppSize.minTarget)
+            .background(Color.destructiveColor, in: Capsule())
             .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.5)
             .contentShape(Capsule())
     }
@@ -40,6 +65,12 @@ struct PrimaryButtonStyle: ButtonStyle {
         .buttonStyle(PrimaryButtonStyle())
         .padding(AppSpacing.lg)
         .preferredColorScheme(.dark)
+}
+
+#Preview("Cranberry confirm") {
+    Button("Record anyway") {}
+        .buttonStyle(CranberryConfirmStyle())
+        .padding(AppSpacing.lg)
 }
 
 #Preview("Primary - disabled") {
