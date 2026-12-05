@@ -272,11 +272,13 @@ pack the three non-light tests skip without it. `scripts/ui-test.sh` forwards th
 the tests read `ScreenshotMatrix.isFull` (`UITestLaunch.swift`). The counts and mode lists below describe the full matrix.
 
 `Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
-stat cells, archived, E2E personas). `Screenshots.xctestplan` runs seven classes, `DashboardScreenshotPackUITests`,
-`FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests`, `ListDetailBodyScreenshotPackUITests` and
-(LST1-9) `ListDetailSheetsScreenshotPackUITests`, `ListDetailPurchaseScreenshotPackUITests` and
-`ListDetailStatesScreenshotPackUITests`, the screenshot packs for design review (they assert no pixels, and `Full` skips all
-seven; `Dashboard` does not include the last six). It attaches 43
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs thirteen classes, the screenshot packs for design review (they assert no pixels, and `Full`
+skips all thirteen; `Dashboard` includes none of them): the four dashboard packs `DashboardScreenshotPackUITests`,
+`DashboardNearScreenshotPackUITests`, `DashboardOverScreenshotPackUITests` and `DashboardAllBoughtScreenshotPackUITests`,
+`FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests`, the four body packs
+`ListDetailBodyScreenshotPackUITests` and `ListDetailBody2` to `ListDetailBody4ScreenshotPackUITests` (S1 split), and (LST1-9)
+`ListDetailSheetsScreenshotPackUITests`, `ListDetailPurchaseScreenshotPackUITests` and `ListDetailStatesScreenshotPackUITests`.
+It attaches 43
 named images from the first two packs: 37 from the dashboard pack
 (`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`) and 6 from the full-error pack
 (`fullError-<dashboard|children>-<light|dark|accessibility5>`); plus the component gallery shots (below). Export them
