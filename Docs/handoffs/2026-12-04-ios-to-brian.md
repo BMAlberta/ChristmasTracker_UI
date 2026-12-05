@@ -23,7 +23,7 @@ Nothing.
 
 - The package constraint says regression tests are not edited. The triage edited two regression tests, `DashboardStateUITests` (testDSH11) and
   `DashboardFullErrorUITests` (testERR1), to launch signed in instead of through the form. Reason: they failed 3 of 3 at af94ad6 under 3 workers (a race with
-  the Save Password sheet) and passed 3 of 3 after. Please confirm or revert.
+  the Save Password sheet) and passed 3 of 3 after. Brian accepted these edits on 2026-12-04.
 - Dashboard target missed by 25 s; light-only attachment names are not a strict subset of the full matrix by one numbered shot per run (Purchase and Sheets
   compare-loop packs vary in shot count between runs).
 - Open: DSH10 and Reachability_dashboard flake under 3 workers; ERR1 cause unproven; the accessibility5 Record sheet opens with the cost field under the bar
@@ -31,4 +31,4 @@ Nothing.
 
 ## PROGRAM.md section 9 line
 
-ui-test-speed-b: UI suite split and light-only screenshots by default; Dashboard 325 s (target 300 s, missed), Screenshots 289 s light and 1247 s full matrix, targets met; two regression tests edited to launch signed in, needs Brian's confirmation.
+ui-test-speed-b: UI suite split and light-only screenshots by default; Dashboard 325 s (target 300 s, missed), Screenshots 289 s light and 1247 s full matrix, targets met; two regression tests edited to launch signed in, accepted by Brian.
