@@ -11,9 +11,10 @@ import Testing
 @Suite("ThemeToken and table Tests")
 struct ThemeTokenTableTests {
 
-    @Test("There are 21 tokens (20 and on-primary, DSH1b-S1)")
+    @Test("There are 22 tokens (21 and openSegment, POLISH2-3 R5)")
     func tokenCount() {
-        #expect(ThemeToken.allCases.count == 21)
+        // R5: was 21; the dark open-segment token is the 22nd.
+        #expect(ThemeToken.allCases.count == 22)
     }
 
     @Test("The two PAL1 tokens have the revised values and colorset names")

@@ -33,7 +33,7 @@ struct ThemeAssetCatalogTests {
         #expect(entry.dark.hex == "#4FA58A")
     }
 
-    @Test("The catalog has no colorsets beyond the 21 tokens, AccentColor and LaunchBackground")
+    @Test("The catalog has no colorsets beyond the 22 tokens, AccentColor and LaunchBackground")
     func noExtraColorsets() throws {
         let catalog = try ThemeCatalog.load(from: #filePath)
         let expected = Set(ThemeToken.allCases.map(\.colorsetName)).union(["AccentColor", "LaunchBackground"])
@@ -41,7 +41,8 @@ struct ThemeAssetCatalogTests {
         #expect(actual.subtracting(expected).isEmpty, "unexpected colorsets: \(actual.subtracting(expected).sorted())")
         #expect(expected.subtracting(actual).isEmpty, "missing colorsets: \(expected.subtracting(actual).sorted())")
         // 21 tokens (18 + highlightStrong + budgetWarningBar + onPrimary) + AccentColor + LaunchBackground.
-        #expect(catalog.colorsets.count == 23)
+        // R5: openSegment is the 22nd token, so 24 colorsets (was 23).
+        #expect(catalog.colorsets.count == 24)
         #expect(catalog.colorsets["AppIcon"] == nil)
     }
 }

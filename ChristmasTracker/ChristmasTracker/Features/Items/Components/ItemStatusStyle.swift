@@ -105,6 +105,7 @@ extension Color {
         case .highlightStrong: self = .highlightStrongColor
         case .budgetWarningBar: self = .budgetWarningBarColor
         case .onPrimary: self = .onPrimaryColor
+        case .openSegment: self = .openSegmentColor
         }
     }
 

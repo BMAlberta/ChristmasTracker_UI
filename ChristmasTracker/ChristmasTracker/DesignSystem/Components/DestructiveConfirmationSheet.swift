@@ -40,6 +40,9 @@ struct DestructiveConfirmationSheet: View {
     let onCancel: () -> Void
 
     @State private var latch = ConfirmOnce()
+    /// The measured height of the padded content (R4); nil until the first layout.
+    @State private var contentHeight: CGFloat?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
@@ -55,30 +58,37 @@ struct DestructiveConfirmationSheet: View {
                     .foregroundStyle(Color.textPrimaryColor)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(identifier("message"))
-                VStack(spacing: AppSpacing.sm) {
-                    // The sheet is still on screen while it animates away: the latch lets the handler run once.
-                    Button(confirmTitle, role: .destructive) {
-                        if latch.claim() { onConfirm() }
-                    }
-                        .buttonStyle(DestructiveFillButtonStyle())
-                        .destructiveTint()
-                        .disabled(isBusy || latch.isUsed)
-                        .accessibilityIdentifier(identifier("confirm"))
-                    Button(cancelTitle, action: onCancel)
-                        .appText(.button)
-                        .foregroundStyle(Color.textPrimaryColor)
-                        .frame(maxWidth: .infinity, minHeight: AppSize.minTarget)
-                        .contentShape(Rectangle())
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier(identifier("cancel"))
-                }
+                buttons
             }
             .padding(.horizontal, AppSpacing.lg)
             .padding(.top, AppSpacing.xl)
             .padding(.bottom, AppSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
-        .appSheetChrome()
+        .appSheetChrome(detents: DestructiveSheetDetents.detents(
+            measuredHeight: contentHeight, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+        ))
+    }
+
+    private var buttons: some View {
+        VStack(spacing: AppSpacing.sm) {
+            // The sheet is still on screen while it animates away: the latch lets the handler run once.
+            Button(confirmTitle, role: .destructive) {
+                if latch.claim() { onConfirm() }
+            }
+                .buttonStyle(DestructiveFillButtonStyle())
+                .destructiveTint()
+                .disabled(isBusy || latch.isUsed)
+                .accessibilityIdentifier(identifier("confirm"))
+            Button(cancelTitle, action: onCancel)
+                .appText(.button)
+                .foregroundStyle(Color.textPrimaryColor)
+                .frame(maxWidth: .infinity, minHeight: AppSize.minTarget)
+                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(identifier("cancel"))
+        }
     }
 
     private func identifier(_ part: String) -> String {
