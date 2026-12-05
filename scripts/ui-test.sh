@@ -18,6 +18,8 @@
 #   E2E always runs 1 worker. One sim lock covers the whole run, clones included.
 # After each run the script prints and records the 10 slowest tests, totals by class, and overhead
 #   (wall minus the sum of test durations; with workers > 1 the sum can exceed wall).
+# CT_SCREENSHOT_MATRIX=full makes the screenshot packs run dark, accessibility5 and accessibility5-dark besides light
+#   (default: light only). It is forwarded to the test runner as TEST_RUNNER_CT_SCREENSHOT_MATRIX.
 # CT_UI_TEST_DRY_RUN=1 prints the resolved options and exits 0 before any lock, simulator or build.
 # The unit tests are not run here (scripts/test.sh); UI timing is kept apart from unit timing.
 #
@@ -98,9 +100,20 @@ fi
 ONLY_ARGS=()
 for sel in "${ONLY[@]}"; do ONLY_ARGS+=("-only-testing:ChristmasTrackerUITests/$sel"); done
 
+# ui-test-speed-b S2c: the screenshot matrix. xcodebuild passes TEST_RUNNER_-prefixed variables to the test process
+# (prefix stripped), so the tests read CT_SCREENSHOT_MATRIX. Unset means light only; never inherit a stale prefixed value.
+if [ -n "${CT_SCREENSHOT_MATRIX:-}" ]; then
+  export TEST_RUNNER_CT_SCREENSHOT_MATRIX="$CT_SCREENSHOT_MATRIX"
+  MATRIX_TEXT="$CT_SCREENSHOT_MATRIX"
+else
+  unset TEST_RUNNER_CT_SCREENSHOT_MATRIX
+  MATRIX_TEXT="(default: light only)"
+fi
+
 if [ -n "${CT_UI_TEST_DRY_RUN:-}" ]; then
   echo "dry-run: plan=$PLAN repeat=$REPEAT workers=$WORKERS only=$ONLY_TEXT"
   echo "dry-run: args: ${PARALLEL_ARGS[*]} ${ONLY_ARGS[*]}"
+  echo "dry-run: screenshot matrix: $MATRIX_TEXT, runner variable: ${TEST_RUNNER_CT_SCREENSHOT_MATRIX:-(unset)}"
   exit 0
 fi
 
@@ -146,6 +159,7 @@ RESULT_FILE="$RESULTS_DIR/${COMMIT:0:10}-${PLAN}-${STAMP}.txt"
   echo "repeat: $REPEAT"
   echo "workers: $WORKERS"
   echo "only: $ONLY_TEXT"
+  echo "screenshot_matrix: $MATRIX_TEXT"
   echo "destination: $DEST"
   echo "started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   if [ "$PLAN" = "E2E" ]; then

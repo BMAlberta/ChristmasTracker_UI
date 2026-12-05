@@ -37,11 +37,15 @@ final class FullErrorScreenshotPackUITests: DashboardUITestCase {
         var name: String { dynamicType ?? appearance }
     }
 
-    private static let variants: [Variant] = [
-        Variant(appearance: "light", dynamicType: nil),
-        Variant(appearance: "dark", dynamicType: nil),
-        Variant(appearance: "light", dynamicType: "accessibility5")
-    ]
+    /// Light only, or the three with `CT_SCREENSHOT_MATRIX=full` (ui-test-speed-b S2c, see `ScreenshotMatrix`).
+    private static let variants: [Variant] = {
+        let all = [
+            Variant(appearance: "light", dynamicType: nil),
+            Variant(appearance: "dark", dynamicType: nil),
+            Variant(appearance: "light", dynamicType: "accessibility5")
+        ]
+        return ScreenshotMatrix.isFull ? all : Array(all.prefix(1))
+    }()
 
     @MainActor
     private func attach(_ app: XCUIApplication, name: String) {

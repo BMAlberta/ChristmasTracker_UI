@@ -33,6 +33,7 @@ production environment.
 | `-uiTestResetState` | Before anything is built: clear the Keychain, enrollment-history UserDefaults and the network cache. See the warning below. |
 | `-uiTestDynamicType <size>` | One of xSmall, small, medium, large, xLarge, xxLarge, xxxLarge, accessibility1 to accessibility5. |
 | `-uiTestAppearance <light or dark>` | Forces the color scheme. |
+| `-uiTestDashboardDensity <detailed or compact or rows>` | Sets the dashboard's saved list view mode at launch (the same store the view switch writes), so a test needs no tap on the view switch. Ignored in production; a bad value is rejected like the other flags. |
 | `-mockFixture <name>` | Selects the mock data set (below). |
 | `-mockVersionState <state>` | Update screens (existing flag). |
 | `-uiTestBaseURL <url>` | E2E lane. Real-mode API base URL: host only, `http(s)://host[:port]` (a trailing slash is dropped). A path, query, fragment, user info, empty host or missing scheme is rejected like the other bad values; the fail-fast message reports it as `-uiTestBaseURL=<invalid>` and never echoes the value (it may contain credentials). Used with `-apiModeOverride real`; the client appends `/tracker/v2` itself (contract rule C10). Ignored in production; Debug's default `http://localhost:3010` is untouched. |
@@ -263,12 +264,21 @@ scripts/ui-test.sh Dashboard
 scripts/ui-test.sh Screenshots
 ```
 
+Screenshot matrix (ui-test-speed-b S2c): every pack runs light only by default (the dashboard pack: Detailed, Compact,
+Rows in light; the list detail packs and the full-error pack: light). `CT_SCREENSHOT_MATRIX=full` adds dark, accessibility5
+and accessibility5-dark (the dashboard pack: dark and accessibility5 in all three densities); in the component gallery
+pack the three non-light tests skip without it. `scripts/ui-test.sh` forwards the variable to the test runner as
+`TEST_RUNNER_CT_SCREENSHOT_MATRIX` (xcodebuild only passes `TEST_RUNNER_`-prefixed variables, with the prefix stripped);
+the tests read `ScreenshotMatrix.isFull` (`UITestLaunch.swift`). The counts and mode lists below describe the full matrix.
+
 `Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
-stat cells, archived, E2E personas). `Screenshots.xctestplan` runs seven classes, `DashboardScreenshotPackUITests`,
-`FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests`, `ListDetailBodyScreenshotPackUITests` and
-(LST1-9) `ListDetailSheetsScreenshotPackUITests`, `ListDetailPurchaseScreenshotPackUITests` and
-`ListDetailStatesScreenshotPackUITests`, the screenshot packs for design review (they assert no pixels, and `Full` skips all
-seven; `Dashboard` does not include the last six). It attaches 43
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs thirteen classes, the screenshot packs for design review (they assert no pixels, and `Full`
+skips all thirteen; `Dashboard` includes none of them): the four dashboard packs `DashboardScreenshotPackUITests`,
+`DashboardNearScreenshotPackUITests`, `DashboardOverScreenshotPackUITests` and `DashboardAllBoughtScreenshotPackUITests`,
+`FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests`, the four body packs
+`ListDetailBodyScreenshotPackUITests` and `ListDetailBody2` to `ListDetailBody4ScreenshotPackUITests` (S1 split), and (LST1-9)
+`ListDetailSheetsScreenshotPackUITests`, `ListDetailPurchaseScreenshotPackUITests` and `ListDetailStatesScreenshotPackUITests`.
+It attaches 43
 named images from the first two packs: 37 from the dashboard pack
 (`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`) and 6 from the full-error pack
 (`fullError-<dashboard|children>-<light|dark|accessibility5>`); plus the component gallery shots (below). Export them

@@ -15,9 +15,15 @@
     {
       "selectedTests" : [
         "DashboardScreenshotPackUITests",
+        "DashboardNearScreenshotPackUITests",
+        "DashboardOverScreenshotPackUITests",
+        "DashboardAllBoughtScreenshotPackUITests",
         "FullErrorScreenshotPackUITests",
         "ListDetailComponentsScreenshotPackUITests",
         "ListDetailBodyScreenshotPackUITests",
+        "ListDetailBody2ScreenshotPackUITests",
+        "ListDetailBody3ScreenshotPackUITests",
+        "ListDetailBody4ScreenshotPackUITests",
         "ListDetailSheetsScreenshotPackUITests",
         "ListDetailPurchaseScreenshotPackUITests",
         "ListDetailStatesScreenshotPackUITests"

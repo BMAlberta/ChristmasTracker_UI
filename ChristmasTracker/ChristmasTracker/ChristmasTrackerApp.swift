@@ -318,6 +318,9 @@ struct ChristmasTrackerApp: App {
             let resetter = LiveLaunchStateResetter()
             Task.immediate { await uiTest.resetIfRequested(using: resetter) }
         }
+        // ui-test-speed-b S2b: the saved dashboard view mode, set after the reset (which clears it) and before
+        // any view reads it. nil in production (`.none`).
+        if let density = uiTest.dashboardDensity { viewModeStore.set(density) }
 
         // Build versionGate before anything else so it can be passed into the client factory.
         let updateSequence = UpdateSequence()

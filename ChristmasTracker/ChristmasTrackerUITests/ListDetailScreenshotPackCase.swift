@@ -24,12 +24,16 @@ class ListDetailScreenshotPackCase: ListDetailUITestCase {
         let dynamicType: String?
     }
 
-    static let modes = [
-        Mode(name: "light", appearance: "light", dynamicType: nil),
-        Mode(name: "dark", appearance: "dark", dynamicType: nil),
-        Mode(name: "accessibility5", appearance: "light", dynamicType: "accessibility5"),
-        Mode(name: "accessibility5-dark", appearance: "dark", dynamicType: "accessibility5")
-    ]
+    /// Light only, or all four with `CT_SCREENSHOT_MATRIX=full` (ui-test-speed-b S2c, see `ScreenshotMatrix`).
+    static let modes: [Mode] = {
+        let all = [
+            Mode(name: "light", appearance: "light", dynamicType: nil),
+            Mode(name: "dark", appearance: "dark", dynamicType: nil),
+            Mode(name: "accessibility5", appearance: "light", dynamicType: "accessibility5"),
+            Mode(name: "accessibility5-dark", appearance: "dark", dynamicType: "accessibility5")
+        ]
+        return ScreenshotMatrix.isFull ? all : Array(all.prefix(1))
+    }()
 
     static let maxSwipes = 6
 
@@ -41,6 +45,11 @@ class ListDetailScreenshotPackCase: ListDetailUITestCase {
         add(attachment)
     }
 
+    /// ui-test-speed-b S2a: this loop keeps the full-screen PNG comparison. The states of these packs are sheets,
+    /// the loading skeleton and the items-unavailable card, where a swipe moves a sheet or nothing behind it, so a
+    /// row position would not tell whether the screen changed (the body packs use the last row, see
+    /// ListDetailBodyScreenshotPackCase.bottomMarker).
+    ///
     /// Runs `scenario` in every mode: `reach` launches the app in the mode and returns it with the state on screen.
     @MainActor
     func capture(pack: String, scenario: String, reach: @MainActor (Mode) -> XCUIApplication) {

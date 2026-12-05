@@ -11,7 +11,7 @@
 //  - `dashboard.error` carries the title, message and "Nothing was lost" in its label; the button is
 //    titled "Retry"; the old "Try Again" button is gone.
 //
-//  The dashboard sentence never appears while the load fails, so this test signs in by hand instead
+//  The dashboard sentence never appears while the load fails, so this test launches signed in by hand instead
 //  of using launchDashboard (which waits for the sentence).
 //
 
@@ -23,10 +23,8 @@ final class DashboardFullErrorUITests: DashboardUITestCase {
 
     @MainActor
     func testERR1_dashboard_failedFirstLoadShowsFullErrorStateAndRetryRecovers() throws {
-        let app = UITestLaunch.launchApp(fixture: "dashFullError", now: Self.pinnedNow)
-        let login = LoginScreen(app: app)
-        XCTAssertTrue(login.waitUntilVisible(), "The sign-in screen did not appear")
-        login.signIn(email: "test@example.com", password: "Password123!")
+        // Signed-in launch (no form, so no "Save Password?" sheet over the dashboard; ui-test-speed-b triage C).
+        let app = UITestLaunch.launchApp(fixture: "dashFullError", now: Self.pinnedNow, signedIn: true)
 
         let home = DashboardHomeScreen(app: app)
         XCTAssertTrue(home.fullError.waitForExistence(timeout: 20), "dashboard.error (the full-error state) did not appear")

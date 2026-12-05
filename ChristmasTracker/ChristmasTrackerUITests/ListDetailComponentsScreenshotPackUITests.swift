@@ -82,11 +82,20 @@ final class ListDetailComponentsScreenshotPackUITests: XCTestCase {
     func testScreenshotPack_listDetailGallery_light() throws { capture(Self.modes[0]) }
 
     @MainActor
-    func testScreenshotPack_listDetailGallery_dark() throws { capture(Self.modes[1]) }
+    func testScreenshotPack_listDetailGallery_dark() throws {
+        try XCTSkipUnless(ScreenshotMatrix.isFull, "CT_SCREENSHOT_MATRIX=full runs the dark and accessibility5 modes")
+        capture(Self.modes[1])
+    }
 
     @MainActor
-    func testScreenshotPack_listDetailGallery_accessibility5() throws { capture(Self.modes[2]) }
+    func testScreenshotPack_listDetailGallery_accessibility5() throws {
+        try XCTSkipUnless(ScreenshotMatrix.isFull, "CT_SCREENSHOT_MATRIX=full runs the dark and accessibility5 modes")
+        capture(Self.modes[2])
+    }
 
     @MainActor
-    func testScreenshotPack_listDetailGallery_accessibility5Dark() throws { capture(Self.modes[3]) }
+    func testScreenshotPack_listDetailGallery_accessibility5Dark() throws {
+        try XCTSkipUnless(ScreenshotMatrix.isFull, "CT_SCREENSHOT_MATRIX=full runs the dark and accessibility5 modes")
+        capture(Self.modes[3])
+    }
 }
