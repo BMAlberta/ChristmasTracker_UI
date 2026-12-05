@@ -41,6 +41,22 @@ class ListDetailBodyScreenshotPackCase: XCTestCase {
         add(attachment)
     }
 
+    /// The last `list.item.*` or `list.empty*` element in tree order (the last row, or the empty card): its
+    /// identifier and top edge, and whether it is on screen. Rows are in reading order, so the last one is the
+    /// bottom of the page; two reads with the same key mean the page stopped scrolling. nil when the page has none
+    /// (the loading or error states do not occur in this pack).
+    @MainActor
+    func bottomMarker(_ app: XCUIApplication) -> (key: String, onScreen: Bool)? {
+        let rows = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH 'list.item.' OR identifier BEGINSWITH 'list.empty'")
+        )
+        let count = rows.count
+        guard count > 0 else { return nil }
+        let last = rows.element(boundBy: count - 1)
+        let frame = last.frame
+        return ("\(last.identifier)@\(frame.minY)", frame.intersects(app.frame) && !frame.isEmpty)
+    }
+
     @MainActor
     func capture(_ scenario: String) {
         for mode in Self.modes {
@@ -53,13 +69,21 @@ class ListDetailBodyScreenshotPackCase: XCTestCase {
             var previous = app.screenshot()
             var shot = 1
             attach(previous, name: "listDetailBody-\(scenario)-\(mode.name)-\(String(format: "%02d", shot))")
+            var marker = bottomMarker(app)
             for _ in 0..<Self.maxSwipes {
                 app.swipeUp()
+                // ui-test-speed-b S2a: the page is at its end when the last row did not move (and is on screen).
+                // The full-screen PNG comparison of the old loop is only used when the marker is missing, or
+                // is unchanged while off screen (cannot tell).
+                let now = bottomMarker(app)
+                if let now, let marker, now.key == marker.key, now.onScreen { break }
                 let next = app.screenshot()
-                if next.pngRepresentation == previous.pngRepresentation { break }
+                let inconclusive = now == nil || marker == nil || now?.key == marker?.key
+                if inconclusive, next.pngRepresentation == previous.pngRepresentation { break }
                 shot += 1
                 attach(next, name: "listDetailBody-\(scenario)-\(mode.name)-\(String(format: "%02d", shot))")
                 previous = next
+                marker = now
             }
             app.terminate()
         }

@@ -11,7 +11,7 @@
 //  The body of each fixture scenario (`ListDetailBodyScenario`) is shown by the app's UI-test-only host, reached
 //  with `-uiTestListDetailBody <scenario>` (ignored in production). One test per scenario; each launches the app
 //  in four modes (light, dark, accessibility5 and accessibility5 dark) and takes a shot at the top and after each
-//  swipe up, until the screen stops changing (two identical shots in a row) or after 14 swipes.
+//  swipe up, until the page stops scrolling (the last row stops moving; ui-test-speed-b S2a) or after 14 swipes.
 //
 //  ui-test-speed-b S1: the scenarios are split over four classes (shared base: ListDetailBodyScreenshotPackCase)
 //  so parallel workers can share them; this file holds the scenarios below.
