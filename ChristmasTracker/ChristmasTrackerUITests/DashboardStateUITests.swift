@@ -45,10 +45,9 @@ final class DashboardStateUITests: DashboardUITestCase {
 
     @MainActor
     func testDSH11_loading_skeletonThenContent() throws {
-        let app = UITestLaunch.launchApp(fixture: "dashSlowLoad", now: Self.pinnedNow)
-        let login = LoginScreen(app: app)
-        XCTAssertTrue(login.waitUntilVisible(), "The sign-in screen did not appear")
-        login.signIn(email: "test@example.com", password: "Password123!")
+        // Signed-in launch (no form, so no "Save Password?" sheet): the sheet arrives 2.7 to 4.6 s after the sign-in
+        // tap and the helper waits it out, which can use up the whole 4 s the skeleton is held (ui-test-speed-b triage B).
+        let app = UITestLaunch.launchApp(fixture: "dashSlowLoad", now: Self.pinnedNow, signedIn: true)
 
         let home = DashboardHomeScreen(app: app)
         XCTAssertTrue(home.loading.waitForExistence(timeout: 15), "dashboard.loading (the skeleton) did not appear")

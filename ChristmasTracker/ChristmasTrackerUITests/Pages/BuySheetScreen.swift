@@ -56,7 +56,20 @@ struct BuySheetScreen {
     }
 
     /// Types the total cost into the cost field.
+    ///
+    /// At accessibility5 the sheet is taller than its visible area: the pinned bottom bar (Record purchase, Cancel) sits
+    /// over the cost field until the sheet is scrolled. `isHittable` still answers true there, but a tap on the field's
+    /// centre does not give it keyboard focus (ui-test-speed-b triage A). So the sheet is scrolled, a bounded number of
+    /// swipes, until the field is above the bar (at the default size it is at once, so nothing moves).
     func typeCost(_ text: String) {
+        var swipes = 0
+        while cost.frame.maxY > submit.frame.minY, swipes < 4 {
+            sheet.swipeUp()
+            swipes += 1
+        }
+        XCTAssertLessThanOrEqual(
+            cost.frame.maxY, submit.frame.minY, "buy.cost is still under the bottom bar after \(swipes) swipes"
+        )
         cost.tap()
         cost.typeText(text)
     }
