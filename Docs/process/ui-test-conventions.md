@@ -267,7 +267,11 @@ scripts/ui-test.sh Screenshots
 Screenshot matrix (ui-test-speed-b S2c): every pack runs light only by default (the dashboard pack: Detailed, Compact,
 Rows in light; the list detail packs and the full-error pack: light). `CT_SCREENSHOT_MATRIX=full` adds dark, accessibility5
 and accessibility5-dark (the dashboard pack: dark and accessibility5 in all three densities); in the component gallery
-pack the three non-light tests skip without it. `scripts/ui-test.sh` forwards the variable to the test runner as
+pack the three non-light tests skip without it. POLISH2-2 (R1, R6): the dashboard packs add one scrolled frame per
+accessibility5 density, `<fixture>-accessibility5-<detailed|compact|rows>-lower` (all four dashboard pack classes share
+the base class); the `typedCost` scenario of the Purchase pack has three frames per mode (01 "abc" with its error, 02
+"1000000" with its error, 03 a valid amount; at accessibility5 the button label of 01 and 02 sits under the keyboard).
+`scripts/ui-test.sh` forwards the variable to the test runner as
 `TEST_RUNNER_CT_SCREENSHOT_MATRIX` (xcodebuild only passes `TEST_RUNNER_`-prefixed variables, with the prefix stripped);
 the tests read `ScreenshotMatrix.isFull` (`UITestLaunch.swift`). The counts and mode lists below describe the full matrix.
 

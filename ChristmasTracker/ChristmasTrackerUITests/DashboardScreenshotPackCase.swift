@@ -54,9 +54,44 @@ class DashboardScreenshotPackCase: DashboardUITestCase {
             attachment.name = "\(fixture)-\(variant.appearanceName)-\(variant.density.rawValue)"
             attachment.lifetime = .keepAlways
             add(attachment)
+            if variant.dynamicType != nil { captureScrolled(home, name: attachment.name ?? fixture) }
             home.app.terminate()
         }
         if fixture == "dashOver" { captureLowerHalf(fixture: fixture) }
+    }
+
+    /// POLISH2-2 (R6): at accessibility5 the first screen shows only the header, so one more frame, `<name>-lower`, is
+    /// taken after scrolling until a card or row is on screen. Early stop (ui-test-speed-b rule): the last entry's
+    /// key (identifier and minY) is unchanged after a swipe, so the page stopped moving. Bounded by 6 swipes.
+    @MainActor
+    func captureScrolled(_ home: DashboardHomeScreen, name: String) {
+        func marker() -> (key: String, onScreen: Bool)? {
+            let entries = home.entries
+            let count = entries.count
+            guard count > 0 else { return nil }
+            let last = entries.element(boundBy: count - 1)
+            let frame = last.frame
+            return ("\(last.identifier)@\(frame.minY)", frame.intersects(home.screenFrame) && !frame.isEmpty)
+        }
+        func anyEntryOnScreen() -> Bool {
+            let entries = home.entries
+            return (0..<entries.count).contains { index in
+                let frame = entries.element(boundBy: index).frame
+                return frame.intersects(home.screenFrame) && !frame.isEmpty
+            }
+        }
+        var previous = marker()
+        for _ in 0..<6 {
+            home.app.swipeUp()
+            if anyEntryOnScreen() { break }
+            let now = marker()
+            if let now, let previous, now.key == previous.key { break }
+            previous = now
+        }
+        let attachment = XCTAttachment(screenshot: home.app.screenshot())
+        attachment.name = "\(name)-lower"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// The lower half of the page (own, following, archived link) in Detailed at the default size, scrolled.
