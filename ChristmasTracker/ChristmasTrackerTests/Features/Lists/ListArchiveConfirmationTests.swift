@@ -17,17 +17,20 @@ import Foundation
 struct ListArchiveConfirmationTests {
 
     private let name = "Fake Family List"
-    private var copy: ListDestructiveCopy { ListDestructiveCopy.archive(listName: name) }
+    private let recipient = "Ann"
+    private var copy: ListDestructiveCopy { ListDestructiveCopy.archive(listName: name, recipientName: recipient) }
 
     @Test("The title asks whether to archive the list and names it")
     func title() {
         #expect(copy.title == "Archive Fake Family List?")
     }
 
-    @Test("The message says the list is read-only for everyone and cannot be restored (it no longer promises more purchases)")
+    @Test("POLISH1 B1: the message names the recipient, says read-only, that spend still counts, and can't be undone")
     func message() {
         #expect(copy.message
-            == "The list becomes read-only for everyone. It cannot be restored. What is already on it stays.")
+            == "Ann's list becomes read-only. Items stay, and purchases already recorded still count toward "
+            + "your spend and budget. This can't be undone.")
+        #expect(!copy.message.contains("What is already on it stays"))
     }
 
     @Test("The confirm button is Archive list")
@@ -45,7 +48,7 @@ struct ListArchiveConfirmationTests {
         }
     }
 
-    @Test("The message names no list id and has no format placeholder")
+    @Test("The message names no list id, no list name and has no format placeholder")
     func messageIsGeneric() {
         #expect(!copy.message.contains("list-"))
         #expect(!copy.message.contains("%@"))

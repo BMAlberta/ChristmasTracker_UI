@@ -47,7 +47,7 @@ extension ListItemViewMode {
     static var switchOptions: [ViewModeOption<ListItemViewMode>] {
         [
             ViewModeOption(
-                mode: .detailed, iconName: AppIcons.viewCompact,
+                mode: .detailed, iconName: AppIcons.viewDetailed,
                 label: "Detailed", identifier: "list.itemView.detailed"
             ),
             ViewModeOption(

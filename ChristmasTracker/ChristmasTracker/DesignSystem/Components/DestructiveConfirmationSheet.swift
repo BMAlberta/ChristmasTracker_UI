@@ -89,7 +89,7 @@ struct DestructiveConfirmationSheet: View {
 #Preview("Archive") {
     DestructiveConfirmationSheet(
         title: "Archive Tommy's Wishes?",
-        message: "The list becomes read-only for everyone. It cannot be restored. What is already on it stays.",
+        message: "Tommy's list becomes read-only. Items stay, and purchases already recorded still count toward your spend and budget. This can't be undone.",
         confirmTitle: "Archive list", cancelTitle: "Cancel", idPrefix: "menu.archive",
         isBusy: false, onConfirm: {}, onCancel: {}
     )

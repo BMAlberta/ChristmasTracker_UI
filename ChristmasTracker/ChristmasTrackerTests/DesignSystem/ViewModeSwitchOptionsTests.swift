@@ -42,7 +42,9 @@ struct ViewModeSwitchOptionsTests {
     @Test("the list options use the spec icons and say what each view is")
     func listIconsAndLabels() {
         let options = ListItemViewMode.switchOptions
-        #expect(options.map(\.iconName) == [AppIcons.viewCompact, AppIcons.viewRows, AppIcons.gallery])
+        // POLISH1 B9: Detailed rectangle.grid.1x2, Compact list.bullet, Gallery square.grid.2x2.
+        #expect(options.map(\.iconName) == [AppIcons.viewDetailed, AppIcons.viewRows, AppIcons.gallery])
+        #expect(options.map(\.iconName) == ["rectangle.grid.1x2", "list.bullet", "square.grid.2x2"])
         #expect(options.map(\.label) == ["Detailed", "Compact, in store", "Gallery, images"])
         #expect(Set(options.map(\.label)).count == 3)
     }

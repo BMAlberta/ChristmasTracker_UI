@@ -15,11 +15,13 @@ nonisolated struct ListDestructiveCopy: Equatable, Sendable {
     let confirmTitle: String
     let cancelTitle: String
 
-    static func archive(listName: String) -> ListDestructiveCopy {
+    /// POLISH1 B1: the title names the list; the message names the recipient ("Ann's list") and says that
+    /// recorded purchases still count toward the buyer's spend and budget.
+    static func archive(listName: String, recipientName: String) -> ListDestructiveCopy {
         ListDestructiveCopy(
             title: "Archive \(listName)?",
-            message: "The list becomes read-only for everyone. It cannot be restored. "
-                + "What is already on it stays.",
+            message: "\(recipientName)'s list becomes read-only. Items stay, and purchases already recorded "
+                + "still count toward your spend and budget. This can't be undone.",
             confirmTitle: "Archive list",
             cancelTitle: "Cancel"
         )

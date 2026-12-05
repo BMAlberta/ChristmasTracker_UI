@@ -209,6 +209,7 @@ final class ListDetailStatesUITests: ListDetailUITestCase {
         XCTAssertTrue(detail.loading.waitForExistence(timeout: 10), "the loading skeleton did not show")
         XCTAssertEqual(detail.loading.label, "Loading list")
         XCTAssertFalse(detail.root.exists, "the content shows while the skeleton does")
+        XCTAssertEqual(detail.statCells.count, 0, "the skeleton shows stat cells (POLISH1 B10)")
         XCTAssertTrue(detail.row(id: "mock-item-child-3").waitForExistence(timeout: 30), "the content did not follow the skeleton")
         XCTAssertTrue(detail.waitUntilGone(detail.loading), "the skeleton is still shown with the content")
     }
