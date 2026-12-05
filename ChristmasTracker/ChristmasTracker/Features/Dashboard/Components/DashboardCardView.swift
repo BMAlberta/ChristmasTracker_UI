@@ -155,8 +155,8 @@ struct DashboardCardView: View {
             }
             DashboardItemsBar(bought: counts.purchasedCount, total: counts.itemCount)
             HStack(spacing: AppSpacing.lg) {
-                DashboardLegendItem(text: DashboardCardWords.legend("Bought", count: counts.purchasedCount), filled: true, hue: hue)
-                DashboardLegendItem(text: DashboardCardWords.legend("Open", count: counts.openCount), filled: false, hue: hue)
+                DashboardLegendItem(text: DashboardCardWords.legend("Bought", count: counts.purchasedCount), filled: true)
+                DashboardLegendItem(text: DashboardCardWords.legend("Open", count: counts.openCount), filled: false)
             }
         }
     }
@@ -262,15 +262,19 @@ private struct CardFigure: View {
     }
 }
 
-private struct DashboardLegendItem: View {
+/// The legend swatch. The filled (Bought) swatch uses the bought metric color, the same as the item bar;
+/// the person hue stays on the avatar tile and the budget bars.
+struct DashboardLegendItem: View {
+    /// The metric the filled swatch draws in; the same as `DashboardItemsBar.fillMetric`.
+    static let filledMetric = MetricColor.bought
+
     let text: String
     let filled: Bool
-    let hue: PersonHue?
 
     var body: some View {
         HStack(spacing: AppSpacing.xs) {
             Capsule()
-                .fill(filled ? (hue?.color ?? Color.primaryColor) : Color.borderColor)
+                .fill(filled ? Self.filledMetric.color : Color.borderColor)
                 .frame(width: AppSpacing.md, height: AppSpacing.sm)
                 .accessibilityHidden(true)
             Text(text)

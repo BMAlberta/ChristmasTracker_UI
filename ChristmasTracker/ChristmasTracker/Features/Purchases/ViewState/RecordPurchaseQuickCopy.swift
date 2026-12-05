@@ -21,6 +21,14 @@ nonisolated enum RecordPurchaseQuickCopy {
         canRecord ? "Record purchase" : "Enter the total cost"
     }
 
+    /// The inline error under the cost field (POLISH1-5, B3). The label of the button does not change with it.
+    static func costErrorText(for issue: TotalCostIssue) -> String {
+        switch issue {
+        case .unreadable: "Enter an amount like 24.99"
+        case .tooLarge: "Enter an amount under $1,000,000"
+        }
+    }
+
     /// The symbol in front of the cost field: the symbol of `currencyCode` in `locale`, the same pair the
     /// amounts of the sheet are formatted with. Never the device's own currency.
     static func currencyPrefix(currencyCode: String, locale: Locale) -> String {

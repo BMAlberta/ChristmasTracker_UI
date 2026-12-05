@@ -125,7 +125,7 @@ struct ListDetailHeaderView: View {
     private var titleBlock: some View {
         let layout = ListDetailHeaderLayout.stacksAvatar(dynamicTypeSize: dynamicTypeSize)
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppSpacing.sm))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: AppSpacing.md))
+            : AnyLayout(HStackLayout(alignment: ListDetailHeaderLayout.avatarAlignment, spacing: AppSpacing.md))
         return layout {
             avatar
             VStack(alignment: .leading, spacing: AppSpacing.xs) {

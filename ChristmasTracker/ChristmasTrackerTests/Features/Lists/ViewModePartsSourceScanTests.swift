@@ -143,6 +143,17 @@ struct ViewModePartsSourceScanTests {
         #expect(text.contains("ListDetailSkeletonSpec.groupCount"))
     }
 
+    @Test("POLISH1 B10: the loading skeleton has no stat cell row")
+    func skeletonHasNoStatCells() throws {
+        let text = try production(skeleton)
+        for stat in ["StatCell", "EqualWidthRow", "list.stat", "ListDetailStatCells", "statCells"] {
+            #expect(!text.contains(stat), "skeleton references \(stat)")
+        }
+        let spec = try code("Features/Lists/ViewState/ListDetailSkeletonSpec.swift")
+        #expect(!spec.lowercased().contains("statcell"), "the skeleton spec describes a stat row")
+        #expect(!spec.lowercased().contains("statrow"), "the skeleton spec describes a stat row")
+    }
+
     @Test("The shared shimmer already stops under Reduce Motion")
     func sharedShimmerHonoursReduceMotion() throws {
         let text = try code("DesignSystem/Components/Loading/SkeletonView.swift")

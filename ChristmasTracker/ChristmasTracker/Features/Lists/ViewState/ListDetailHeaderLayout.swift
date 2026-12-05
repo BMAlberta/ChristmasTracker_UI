@@ -17,6 +17,10 @@ import SwiftUI
 nonisolated enum ListDetailHeaderLayout {
     /// At accessibility sizes the avatar tile sits above the title, not beside it, so a long title keeps the
     /// whole width and is never broken inside a word. Below them the tile sits beside the title.
+    /// Beside the title the avatar tile aligns to the top of the title block (its first line), not the centre, so
+    /// a wrapped title does not push the tile down (POLISH1-4, B5).
+    static let avatarAlignment: VerticalAlignment = .top
+
     static func stacksAvatar(dynamicTypeSize: DynamicTypeSize) -> Bool {
         dynamicTypeSize.isAccessibilitySize
     }

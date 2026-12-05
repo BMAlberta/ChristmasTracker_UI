@@ -68,7 +68,7 @@ struct RecordPurchaseQuickFixRoundTests {
 
     @Test("a cost the parser rejects, or a quantity below 1, still reads as not valid")
     func rejectedCostStaysNotValid() {
-        for cost in ["", "0", "abc", "1,234.50", "1000000", "12.345"] {
+        for cost in ["", "0", "abc", "1000000", "12.345"] {
             #expect(!state(input(cost: cost)).costAndQuantityAreValid, "\(cost)")
         }
         #expect(!state(input(quantity: 0)).costAndQuantityAreValid)

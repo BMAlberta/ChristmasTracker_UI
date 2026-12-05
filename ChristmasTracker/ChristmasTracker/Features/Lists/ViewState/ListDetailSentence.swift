@@ -135,7 +135,9 @@ nonisolated struct ListDetailSentence: Equatable, Sendable {
         if let counts, counts.open == 0, counts.total > 0 {
             return ListDetailSentence(
                 headline: "Everything's bought",
-                supporting: "All \(counts.total) items on \(name)'s list are covered.",
+                supporting: counts.total == 1
+                    ? "The only item on \(name)'s list is covered."
+                    : "All \(counts.total) items on \(name)'s list are covered.",
                 tone: .calm, chip: ListDetailChip(text: "All bought", tone: .calm), rule: 8
             )
         }

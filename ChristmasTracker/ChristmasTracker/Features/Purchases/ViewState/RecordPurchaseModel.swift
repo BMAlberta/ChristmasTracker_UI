@@ -52,6 +52,8 @@ final class RecordPurchaseModel {
     /// LST1-8: the warnings of the confirmation being sent, so the quick sheet keeps its budget step on screen
     /// while a confirmed submit is in flight. Empty at every other time.
     private var confirmingWarnings: [BudgetWarning] = []
+    /// POLISH1-5 (B3): set by the first blur or invalid tap of the cost field.
+    private var showsCostIssue = false
 
     // MARK: - Initialization
 
@@ -93,6 +95,15 @@ final class RecordPurchaseModel {
             guard !flow.fieldsAreReadOnly else { return }
             storedInput = newValue
         }
+    }
+
+    /// POLISH1-5 (B3): the cost issue the quick sheet shows under the field. Nil until the field lost focus or the
+    /// disabled button was tapped, and nil whenever the current text is valid; once revealed it follows the text
+    /// live (typing through a valid prefix of a too large amount must not hide the error again).
+    var revealedCostIssue: TotalCostIssue? { showsCostIssue ? costIssue : nil }
+
+    private var costIssue: TotalCostIssue? {
+        RecordPurchaseFormState.totalCostIssue(for: storedInput.totalCostText, locale: locale)
     }
 
     var isAllowed: Bool { context.capabilities.canPurchase }
@@ -194,6 +205,18 @@ final class RecordPurchaseModel {
             return
         }
         await submit()
+    }
+
+    /// The cost field lost focus after it was focused: reveals the issue of the current text, if any.
+    func costFieldDidLoseFocus() {
+        guard isAllowed else { return }
+        showsCostIssue = true
+    }
+
+    /// A tap on the submit button while the cost is not valid: reveals the issue and sends nothing.
+    func recordTappedWhileDisabled() {
+        guard isAllowed, !canTapRecord else { return }
+        showsCostIssue = true
     }
 
     func confirmOverPurchase() async {

@@ -53,9 +53,9 @@ struct HeaderSharedPartsTests {
         #expect(sentences[2].chipTag == TagState(text: "Over budget", tone: .alert))
     }
 
-    @Test("The Dashboard sentence icon is unchanged by the move")
+    @Test("The Dashboard sentence icon: no tone is the gift, warning, alert (POLISH1 A5)")
     func dashboardIcons() {
-        #expect(sentences[0].iconName == AppIcons.calm)
+        #expect(sentences[0].iconName == AppIcons.gift)
         #expect(sentences[1].iconName == AppIcons.warning)
         #expect(sentences[2].iconName == AppIcons.alert)
     }

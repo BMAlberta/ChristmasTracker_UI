@@ -35,10 +35,11 @@ nonisolated struct DashboardSentence: Equatable, Sendable {
         self.chipText = chipText
     }
 
-    /// The icon follows the tone: calm, warning, alert.
+    /// The icon follows the tone: gift for no tone, warning, alert. The calm check is for the calm tone only,
+    /// which the Dashboard does not have.
     var iconName: String {
         switch tone {
-        case .none: return AppIcons.calm
+        case .none: return AppIcons.gift
         case .warn: return AppIcons.warning
         case .alert: return AppIcons.alert
         }

@@ -234,8 +234,8 @@ struct ListDetailViewsSourceScanTests {
         #expect(text.contains("ListGroupHeader("))
         #expect(text.contains("ListItemViewSwitch("))
         #expect(text.contains("ListDetailGroupsLayout.showsViewSwitch"))
-        #expect(text.contains("GalleryLayout.columns"))
-        #expect(text.contains("LazyVGrid"))
+        #expect(text.contains("GalleryLayout.rows"))
+        #expect(text.contains("LazyVStack"))
         #expect(text.contains("DashboardGroupedRows"))
     }
 

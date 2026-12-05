@@ -41,6 +41,9 @@ nonisolated struct ListDetailRowLayout: Equatable, Sendable {
     let pills: [ListItemPill]
     /// Price and quantity ("$45.00 · Qty 2"), without the priority word that the bars already show.
     let detailText: String?
+    /// `detailText` as drawn: a non-breaking space before each "·", so a wrapped line never starts with it.
+    /// `detailText` stays the plain text.
+    let displayDetailText: String?
     /// The content model's label: name, priority, price, then (sighted only) the state words.
     let accessibilityLabel: String
 
@@ -50,7 +53,9 @@ nonisolated struct ListDetailRowLayout: Equatable, Sendable {
         self.buyLabel = row.showsBuy ? "Record purchase of \(row.item.name)" : nil
         self.dimsName = row.dimsName
         self.pills = row.pills
-        self.detailText = Self.detailText(metaLine: description.metaLine, priorityWord: row.priority.word)
+        let detail = Self.detailText(metaLine: description.metaLine, priorityWord: row.priority.word)
+        self.detailText = detail
+        self.displayDetailText = detail.map { Self.displayText($0) }
         self.accessibilityLabel = description.accessibilityLabel
     }
 
@@ -74,6 +79,10 @@ nonisolated struct ListDetailRowLayout: Equatable, Sendable {
     /// with the text would leave the name about half the width and break it inside words.
     func stacksBuy(dynamicTypeSize: DynamicTypeSize) -> Bool {
         trailing == .buy && dynamicTypeSize.isAccessibilitySize
+    }
+
+    private static func displayText(_ plain: String) -> String {
+        NonBreakingText.joinedWithDots(plain.components(separatedBy: " · "))
     }
 
     /// "High · $45.00 · Qty 2" becomes "$45.00 · Qty 2"; "Medium" alone becomes nil.

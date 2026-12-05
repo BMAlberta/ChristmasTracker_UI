@@ -1,6 +1,6 @@
 # iOS spec 02: List detail
 
-Status: draft v1, 2026-11-29, from the design chat. Prototype: https://claude.ai/artifact/3696c0af-e130-4050-93ad-464a370f8904 (scenario IDs below match the prototype's scenario switcher). Shared values (type, colour, radii, components) are in `Docs/design/ios-design-language.md` and are not repeated here. The Dashboard spec is `Docs/design/ios-spec-01-dashboard.md`; this screen is where its cards lead. Test approach is `Docs/process/ios-ui-testing-proposal.md` (proposal, not yet approved by the orchestrator).
+Status: draft v1.1, 2026-12-04, from the design chat (v1.1 resolves the LST1 handoff questions, section 15; v1 was 2026-11-29). Prototype: https://claude.ai/artifact/3696c0af-e130-4050-93ad-464a370f8904 (scenario IDs below match the prototype's scenario switcher). Shared values (type, colour, radii, components) are in `Docs/design/ios-design-language.md` and are not repeated here. The Dashboard spec is `Docs/design/ios-spec-01-dashboard.md`; this screen is where its cards lead. Test approach is `Docs/process/ios-ui-testing-proposal.md` (proposal, not yet approved by the orchestrator).
 
 The iOS orchestrator chat turns this into packages. Nothing here changes the API or the capability model. Where the spec needs data the API may not give, it is listed in section 12.
 
@@ -70,7 +70,7 @@ About this list only. First matching rule wins:
 | 5 | No items, you cannot add | same | No items yet | Nothing has been added yet. |
 | 6 | Current-year list, a limit exists and spend is over it | alert, "Over budget" | You're $X over budget for NAME | The limit is $L and you've spent $S. |
 | 7 | Archived | neutral chip "Archived", clock | This list is archived | It's read-only now. You can still look through it. |
-| 8 | Nothing left to buy | calm, "All bought" | Everything's bought | All N items on NAME's list are covered. |
+| 8 | Nothing left to buy | calm, "All bought" | Everything's bought | "All N items on NAME's list are covered." With one item: "The only item on NAME's list is covered." |
 | 9 | Current-year list, spend is 90% or more of the limit | warn, "Near limit" | You've used N% of NAME's budget | $X left. |
 | 10 | Otherwise | none | N items still open (singular: "1 item still open") | Highest priority: ITEM NAME |
 
@@ -167,9 +167,11 @@ A sheet over the list, so a purchase can be recorded in the store without openin
 
 Title "Members", subtitle the list title. A card of rows, each with the person's avatar in their hue, the name and the role (Owner, Co-owner, Member).
 - Owner row, Co-owner row, then members.
-- The owner (and any user who can edit) sees a "Remove" button on the co-owner row, labelled "Remove NAME as co-owner". A co-owner viewing the sheet sees no Remove button and the note "Only the owner can remove a co-owner."
+- A user who can edit sees a "Remove" button on each regular member's row, labelled "Remove NAME" (it exists today; decided "keep both" in Gate 1 D10, 2026-12-04).
+- The owner (and any user who can edit) sees a "Remove" button on the co-owner row, labelled "Remove NAME as co-owner". Edit list keeps its own Remove co-owner as well. A co-owner viewing the sheet sees no Remove button and the note "Only the owner can remove a co-owner."
 - "Add a member" primary button for users who can edit; "Close" secondary.
 - Viewers do not get this sheet.
+- Only active members are listed. The API produces no pending invites (INVITED is reserved), so nothing about invitations is drawn.
 
 Removing a co-owner and adding a member are Forms and Members flows; this sheet only reaches them.
 
@@ -212,6 +214,7 @@ Lanes as in the Dashboard spec: **Mock** (existing mock mode, no server), **Fixt
 | LST-22 | priority | Items with priorities 1, 4, 8 | High, Medium, Low words and matching bars; sort order High first | Mock |
 | LST-23 | large text | Largest Dynamic Type, light and dark | Cells reflow; gallery one column; no truncation; accessibility audit passes | Fixture |
 | LST-24 | older year | Archived or past-year list with a limit | No Over budget or Near limit; spend cell without limit | Fixture |
+| LST-25 | rejected cost | Record purchase sheet open | "1,234.50" is accepted; "abc" shows "Enter an amount like 24.99"; 1000000 shows "Enter an amount under $1,000,000"; the button label stays "Enter the total cost" until valid | Mock |
 
 Component snapshots (shared parts used here): item row (Detailed, Compact), gallery card, each pill, stat cell (normal, warn, alert), group header, banner, members row.
 
@@ -237,4 +240,26 @@ Component snapshots (shared parts used here): item row (Detailed, Compact), gall
 
 ## 14. Icons (SF Symbols, to verify in the SF Symbols app)
 
-back `chevron.left`; menu `ellipsis`; add `plus`; gift `gift`; surprise `sparkles`; check `checkmark`; calm `checkmark.circle`; alert `exclamationmark.circle`; warn `exclamationmark.triangle`; archived `clock`; buy and Record purchase `cart` (the prototype's bag; `bag` is the alternative); spent `wallet.bifold`; by you `person`; members `person.2`; edit `pencil`; archive `archivebox`; leave `rectangle.portrait.and.arrow.right`; purchases link `bag`; item views: Detailed `list.bullet.rectangle`, Compact `list.bullet`, Gallery `square.grid.2x2`; snowflake motif `snowflake`; chevron `chevron.right`; stepper `minus` and `plus`. **No SF Symbol match:** the three-bar priority glyph (draw as three capsules in SwiftUI; it must scale with Dynamic Type and carry the word beside it).
+back `chevron.left`; menu `ellipsis`; add `plus`; gift `gift`; surprise `sparkles`; check `checkmark`; calm `checkmark.circle`; alert `exclamationmark.circle`; warn `exclamationmark.triangle`; archived `clock`; buy and Record purchase `cart` (the prototype's bag; `bag` is the alternative); spent `wallet.bifold`; by you `person`; members `person.2`; edit `pencil`; archive `archivebox`; leave `rectangle.portrait.and.arrow.right`; purchases link `bag`; item views: Detailed `rectangle.grid.1x2`, Compact `list.bullet`, Gallery `square.grid.2x2` (changed 2026-12-04 so Detailed means the same glyph as on the Dashboard); snowflake motif `snowflake`; chevron `chevron.right`; stepper `minus` and `plus`. **No SF Symbol match:** the three-bar priority glyph (draw as three capsules in SwiftUI; it must scale with Dynamic Type and carry the word beside it).
+
+## 15. Decisions from the LST1 handoff (2026-12-04)
+
+From `Docs/handoffs/2026-12-04-ios-to-brian-lst1.md`, "Decisions for the design chat". Numbers match that list. Items marked **Brian** need a product call and are open.
+
+1. **Archive and Leave wording.** Archive: "NAME's list becomes read-only. Items stay, and purchases already recorded still count toward your spend and budget. This can't be undone." (Confirmed by the API team 2026-12-04: the stats query filters on purchaser and list year only, so archived lists still count; it is per buyer, hence "your". The earlier "nothing can be added or changed" is dropped because the server still accepts purchases on an archived list, L16; the app hides Buy by its own decision.) Leave: keep the agent's wording ("You will lose access to this list. To get back in, someone has to add you again."). Drop "What is already on it stays."
+2. **"Record anyway".** Stays a cranberry fill: it confirms going over budget, which is what cranberry means. Design language 5.6 now lists it as the one non-destructive use, and the exemption is a named variant of the shared button, not a file exception. No destructive VoiceOver role (it deletes nothing). Label "Record anyway", hint "This puts you $X over budget for NAME."
+3. **Rejected cost.** The parser accepts the locale's grouping separator ("1,234.50"). The maximum is $999,999.99. After the field loses focus, or when the person taps the disabled button, an inline error appears under the field (icon plus text, `text` colour): "Enter an amount like 24.99" for text it cannot read, "Enter an amount under $1,000,000" for too large. The button label stays "Enter the total cost" until the amount is valid. New scenario LST-25.
+4. **Pending invites and per-member Remove.** Pending invites: the API does not produce them (INVITED is reserved; adding a member makes them ACTIVE at once), so the Members sheet shows active members only and no "Invited" tag is built. If invitations arrive they come as an additive contract change. Per-member Remove: closed as asked in Gate 1 D10 ("keep both"): the Members sheet keeps Remove for regular members (it exists today) and Remove co-owner on the co-owner row, and Edit list keeps Remove co-owner too. Section 9 is updated to draw the regular-member Remove.
+5. **Polish.**
+   - Round buttons (nav, Buy) scale with Dynamic Type but stop at 56pt.
+   - Avatar tile aligns to the top of the title block (first line), not centred, when the title wraps.
+   - Gallery cards in a row share the height of the tallest.
+   - A wrapped meta line must not begin with "·": keep the separator with the item before it.
+   - Small group tile (about 24pt) has an 8pt radius; design language 4 and 5.4 are corrected.
+   - Wrapped and Already bought: the Wrapped pill uses a 22% cocoa tint with the gift icon so it differs from the neutral "Already bought". Deferred until Wrapped ships (version 1 never sets it).
+   - A sentence with no tone uses the `gift` icon; the check is only for the calm tone (all bought). This also applies to the Dashboard (design language 5.1).
+   - Item view glyphs: Detailed `rectangle.grid.1x2`, Compact `list.bullet`, Gallery `square.grid.2x2` (section 14).
+   - Skeleton: no stat-cell row. Showing cells before the view kind is known would flash them for a blind recipient, which hints that something is hidden. The header height may change when content arrives; accepted.
+   - Neutral and Archived chips: secondary background plus a 1pt line border, text `text`.
+   - The budget step's spinner state while "Record anyway" is in flight is reviewed from the Screenshots plan.
+6. **Blind co-owner and rule 8.** Rule 8 singular copy is fixed in the table. Rule 0 (blind co-owner, section 4.3) is already in this spec, approved by Brian on 2026-12-01 (D3). Keep "Add items to NAME's list" / "Manage this list." until Brian revisits it (backlog B-3). Any wording must not hint at hidden purchase activity.

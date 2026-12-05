@@ -114,8 +114,9 @@ final class ListDetailSheetsUITests: DashboardUITestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 10), "the archive confirmation did not show")
         XCTAssertEqual(title.label, "Archive Tommy's Wishes?")
         let words = message.label.lowercased()
+        XCTAssertTrue(words.contains("read-only"), "message: \(message.label)")
         XCTAssertTrue(
-            words.contains("can't be restored") || words.contains("cannot be restored"), "message: \(message.label)"
+            words.contains("can't be undone") || words.contains("cannot be undone"), "message: \(message.label)"
         )
         XCTAssertTrue(button(detail, ids.archiveConfirm).exists, "the confirm button is missing")
         XCTAssertEqual(button(detail, ids.archiveConfirm).label, "Archive list")

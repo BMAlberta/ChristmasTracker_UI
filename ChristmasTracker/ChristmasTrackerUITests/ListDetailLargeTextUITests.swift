@@ -42,6 +42,12 @@ final class ListDetailLargeTextUITests: ListDetailUITestCase {
         XCTAssertLessThanOrEqual(element.frame.maxX, screen.maxX + 1, "\(name) runs past the right edge")
     }
 
+    /// POLISH1-4 (B4): the round buttons scale with the text but stop at 56pt (`AppSize.roundButtonMax`).
+    private func assertRoundCap(_ element: XCUIElement, _ name: String) {
+        XCTAssertLessThanOrEqual(element.frame.width, 56 + 1, "\(name) is wider than the 56pt cap")
+        XCTAssertLessThanOrEqual(element.frame.height, 56 + 1, "\(name) is taller than the 56pt cap")
+    }
+
     @MainActor
     private func assertLayoutAtLargestText(appearance: String) throws {
         let detail = openLargest(appearance: appearance)
@@ -52,6 +58,7 @@ final class ListDetailLargeTextUITests: ListDetailUITestCase {
             XCTAssertTrue(control.exists, "\(name) is missing at the largest text size")
             XCTAssertTrue(control.isHittable, "\(name) is not reachable at the largest text size")
             assertTarget(control, name, in: screen)
+            assertRoundCap(control, name)
         }
 
         // Cells reflow: inside the width, not overlapping, below the sentence.
@@ -99,6 +106,7 @@ final class ListDetailLargeTextUITests: ListDetailUITestCase {
         XCTAssertTrue(buy.exists, "the Buy button is missing at the largest text size")
         XCTAssertTrue(scrollUntilHittable(buy, in: detail.app), "the Buy button is not reachable at the largest text size")
         assertTarget(buy, "the Buy button", in: screen)
+        assertRoundCap(buy, "the Buy button")
     }
 
     @MainActor

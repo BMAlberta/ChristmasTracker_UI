@@ -13,8 +13,10 @@ import Foundation
 @Suite("List destructive copy Tests")
 struct ListDestructiveCopyTests {
 
-    private func makeArchive(_ name: String = "Fake Family List") -> ListDestructiveCopy {
-        ListDestructiveCopy.archive(listName: name)
+    private func makeArchive(
+        _ name: String = "Fake Family List", recipient: String = "Ann"
+    ) -> ListDestructiveCopy {
+        ListDestructiveCopy.archive(listName: name, recipientName: recipient)
     }
 
     private func makeLeave(_ name: String = "Fake Family List") -> ListDestructiveCopy {
@@ -28,19 +30,26 @@ struct ListDestructiveCopyTests {
         #expect(makeArchive("Ann's 2026").title == "Archive Ann's 2026?")
     }
 
-    @Test("Archive message says it cannot be restored and the list becomes read-only")
+    @Test("Archive message names the recipient, says read-only, spend still counts and can't be undone")
     func archiveMessage() {
-        let message = makeArchive().message.lowercased()
-        #expect(message.contains("cannot be restored") || message.contains("can't be restored"))
-        #expect(message.contains("read-only"))
-        #expect(message.contains("everyone"))
+        let message = makeArchive(recipient: "Mia").message
+        #expect(message.hasPrefix("Mia's list becomes read-only."))
+        #expect(message.contains("purchases already recorded still count toward your spend and budget"))
+        #expect(message.hasSuffix("This can't be undone."))
+        #expect(!message.contains("What is already on it stays"))
+    }
+
+    @Test("Leave message keeps its wording and has no 'What is already on it stays'")
+    func leaveMessageExact() {
+        #expect(makeLeave().message
+            == "You will lose access to this list. To get back in, someone has to add you again.")
     }
 
     @Test("Archive message never promises more purchases, items, or restoring")
     func archiveMessageNoContradiction() {
         let text = (makeArchive().message + " " + makeArchive().title).lowercased()
         for banned in ["can still be recorded", "can still be added", "can still be bought",
-                       "can still be purchased", "can still be edited", "undo", "restore it later"] {
+                       "can still be purchased", "can still be edited", "you can undo", "restore it later"] {
             #expect(!text.contains(banned), "contains '\(banned)'")
         }
     }

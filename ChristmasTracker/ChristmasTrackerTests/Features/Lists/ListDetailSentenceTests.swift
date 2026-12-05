@@ -167,6 +167,14 @@ struct ListDetailSentenceTests {
         #expect(s.rule == 8)
     }
 
+    @Test("Rule 8 with one item reads in the singular (POLISH1 B12)")
+    func rule8OneItem() {
+        let s = H.sentence(H.bought(1))
+        #expect(s.headline == "Everything's bought")
+        #expect(s.supporting == "The only item on Ann's list is covered.")
+        #expect(s.rule == 8)
+    }
+
     @Test("Rule 9: near limit, percent rounds down")
     func rule9() {
         let s = H.sentence(H.open(2), budget: budget(limit: 200, spent: 183))

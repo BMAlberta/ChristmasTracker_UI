@@ -40,7 +40,8 @@ struct RecordPurchaseFormValidityTests {
     // MARK: - Total cost
 
     @Test("A valid cost makes the form valid and builds the draft with a Decimal",
-          arguments: [("0.01", "0.01"), ("25.50", "25.50"), ("999999.99", "999999.99"), ("12", "12"), ("12.5", "12.5")])
+          arguments: [("0.01", "0.01"), ("25.50", "25.50"), ("999999.99", "999999.99"), ("12", "12"), ("12.5", "12.5"),
+                      ("1,234.50", "1234.50")])  // grouping is valid (POLISH1-5); the form state defaults to en_US
     func validCosts(text: String, expected: String) throws {
         let sut = makeSUT(totalCost: text)
         #expect(sut.totalCostInvalid == false, "\(text)")
@@ -50,7 +51,7 @@ struct RecordPurchaseFormValidityTests {
     }
 
     @Test("An invalid cost flags totalCostInvalid, makes the form invalid and gives no draft",
-          arguments: ["", "   ", "0", "0.00", "-5", "-0.01", "1000000.00", "1000000", "12.345", "999999.995", "abc", "1,234.50"])
+          arguments: ["", "   ", "0", "0.00", "-5", "-0.01", "1000000.00", "1000000", "12.345", "999999.995", "abc"])
     func invalidCosts(text: String) {
         let sut = makeSUT(totalCost: text)
         #expect(sut.totalCostInvalid, "\(text)")

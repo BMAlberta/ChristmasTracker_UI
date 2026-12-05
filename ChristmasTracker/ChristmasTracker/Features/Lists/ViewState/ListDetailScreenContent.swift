@@ -74,7 +74,6 @@ nonisolated struct ListDetailMetaLine: Equatable, Sendable {
 
     static func make(list: GiftList, viewKind: ListDetailViewKind, currentUserID: String?) -> ListDetailMetaLine {
         let nb = NonBreakingText.space
-        let separator = " · "
         let name = list.recipient.displayName
 
         if viewKind == .recipient {
@@ -89,11 +88,13 @@ nonisolated struct ListDetailMetaLine: Equatable, Sendable {
             parts.append(visibilityWord(list.visibility))
             parts.append("\(list.memberCount)\(nb)\(unit)")
         }
-        return line(parts, separator: separator)
+        return line(parts)
     }
 
-    private static func line(_ parts: [String], separator: String = " · ") -> ListDetailMetaLine {
-        let display = parts.joined(separator: separator)
+    /// The separator keeps with the part before it (non-breaking space before the dot), so a wrapped line never
+    /// starts with "·"; `plain` turns the non-breaking spaces back.
+    private static func line(_ parts: [String]) -> ListDetailMetaLine {
+        let display = NonBreakingText.joinedWithDots(parts)
         return ListDetailMetaLine(plain: NonBreakingText.spoken(display), display: display)
     }
 

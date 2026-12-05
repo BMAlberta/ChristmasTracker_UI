@@ -64,6 +64,20 @@ nonisolated enum TagTone: String, CaseIterable, Sendable {
         }
     }
 
+    /// The 1pt line-colour border of the neutral tag (Archived), so it does not wash out in light mode (design
+    /// language 5.5). The quiet and tinted tones have none.
+    var borderPair: ThemeColorPair? {
+        switch self {
+        case .neutral: return ThemeColorPair(token: .border)
+        case .quiet, .calm, .warn, .alert: return nil
+        }
+    }
+
+    var borderColor: Color? { borderPair?.color }
+
+    /// Width of that border: the card hairline (`AppCardStyle.borderWidth`, pinned equal by a test).
+    static let borderWidth: CGFloat = 1
+
     /// Words on a tag are always the text color.
     var labelPair: ThemeColorPair { ThemeColorPair(token: .textPrimary) }
 

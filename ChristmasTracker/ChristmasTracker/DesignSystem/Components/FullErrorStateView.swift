@@ -17,6 +17,8 @@ struct FullErrorStateView: View {
     /// Optional identifier hooks for UI tests: the message element and the Retry button.
     var messageIdentifier: String?
     var retryIdentifier: String?
+    /// Height of the scroll view, so the content can fill it and the card can sit at the optical centre.
+    @State private var viewportHeight: CGFloat = 0
 
     init(
         state: FullErrorState,
@@ -31,6 +33,25 @@ struct FullErrorStateView: View {
     }
 
     var body: some View {
+        // Always a scroll view, so Retry stays reachable at the largest text size. The content is at
+        // least as tall as the scroll view, so a card that fits sits at the optical centre; a taller
+        // one scrolls. The bottom inset is inside that minimum height (no growth when a host that
+        // scrolls already gives this view its own content height), and keeps Retry clear of the
+        // tab bar.
+        ScrollView {
+            FullErrorStateOpticalLayout(centerRatio: AppSize.fullErrorOpticalCenter) { card }
+                .padding(.bottom, AppSize.fullErrorBottomInset)
+                .frame(minHeight: viewportHeight)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            viewportHeight = height
+        }
+    }
+
+    private var card: some View {
         VStack(spacing: AppSpacing.xl) {
             VStack(spacing: AppSpacing.md) {
                 iconTile
@@ -52,13 +73,14 @@ struct FullErrorStateView: View {
 
             Button(action: onRetry) {
                 Text(state.actionTitle)
-                    .frame(minHeight: AppSize.minTarget)
+                    .padding(.horizontal, FullErrorStateMetrics.retryExtraHorizontalPadding)
+                    .frame(minHeight: AppSize.fullErrorRetryHeight)
             }
             .buttonStyle(PrimaryButtonStyle())
             .optionalIdentifier(retryIdentifier)
         }
         .padding(AppSpacing.xl)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
         .onAppear {
             AccessibilityNotification.Announcement(state.announcement).post()
         }

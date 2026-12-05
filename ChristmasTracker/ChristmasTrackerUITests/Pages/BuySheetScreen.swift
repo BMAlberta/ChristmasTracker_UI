@@ -23,6 +23,8 @@ struct BuySheetScreen {
     var quantityDecrement: XCUIElement { app.buttons[UITestIdentifiers.Buy.quantity + "-Decrement"] }
     var quantityValue: String? { quantity.value as? String }
     var cost: XCUIElement { app.textFields[UITestIdentifiers.Buy.cost] }
+    /// POLISH1-5 (B3): the inline cost error; its label is the error text.
+    var costError: XCUIElement { element(UITestIdentifiers.Buy.costError) }
     var more: XCUIElement { element(UITestIdentifiers.Buy.more) }
     var submit: XCUIElement { app.buttons[UITestIdentifiers.Buy.submit] }
     var cancel: XCUIElement { app.buttons[UITestIdentifiers.Buy.cancel] }
@@ -71,6 +73,17 @@ struct BuySheetScreen {
             cost.frame.maxY, submit.frame.minY, "buy.cost is still under the bottom bar after \(swipes) swipes"
         )
         cost.tap()
+        cost.typeText(text)
+    }
+
+    /// POLISH1-5: replaces what is in the cost field with `text` (deletes the current value first).
+    func replaceCost(_ text: String) {
+        // A tap on the field's centre can put the caret before the text, where delete removes nothing (seen in the
+        // LST-25 run: "abc1,234.50"). A tap near the trailing edge puts the caret at the end.
+        cost.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let current = (cost.value as? String) ?? ""
+        let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(current.count, 1) + 2)
+        cost.typeText(deletes)
         cost.typeText(text)
     }
 

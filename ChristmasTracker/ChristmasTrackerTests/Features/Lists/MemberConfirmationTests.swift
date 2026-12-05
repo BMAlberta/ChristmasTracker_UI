@@ -66,7 +66,7 @@ struct MemberConfirmationTests {
     // assertion is the same, on the new type (the archive title now names the list).
     @Test("The leave and archive confirmations are different")
     func leaveIsNotArchive() {
-        let archive = ListDestructiveCopy.archive(listName: "Fake List")
+        let archive = ListDestructiveCopy.archive(listName: "Fake List", recipientName: "Ann")
         #expect(LeaveListConfirmation.confirmButtonTitle != archive.confirmTitle)
         #expect(LeaveListConfirmation.title != archive.title)
     }

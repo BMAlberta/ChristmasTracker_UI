@@ -33,8 +33,9 @@ struct RecordPurchaseTotalCostParsingTests {
         #expect(parse(text, enUS) == PurchaseFixtures.decimal(expected), "\(text)")
     }
 
-    @Test("en_US rejects the comma decimal, grouping, signs, exponents, symbols and junk",
-          arguments: ["12,50", "1,234.50", "-5", "-5.00", "+5", "1e2", "$12.50", "12.50 USD", "12.5.0", "abc", "", "  ", "."])
+    // POLISH1-5 (B3): "1,234.50" is valid now (see RecordPurchaseGroupingParsingTests), so it left this list.
+    @Test("en_US rejects the comma decimal, signs, exponents, symbols and junk",
+          arguments: ["12,50", "-5", "-5.00", "+5", "1e2", "$12.50", "12.50 USD", "12.5.0", "abc", "", "  ", "."])
     func enUSRejectsFormats(text: String) {
         #expect(parse(text, enUS) == nil, "\(text)")
     }
@@ -53,8 +54,9 @@ struct RecordPurchaseTotalCostParsingTests {
         #expect(parse(text, deDE) == PurchaseFixtures.decimal(expected), "\(text)")
     }
 
-    @Test("de_DE rejects the dot decimal, grouping, signs and three decimals",
-          arguments: ["12.50", "1.234,50", "-5,00", "12,345", "0,00", "1000000,00", "999999,995", "$12,50"])
+    // POLISH1-5 (B3): "1.234,50" is valid now (grouping), so it left this list.
+    @Test("de_DE rejects the dot decimal, signs and three decimals",
+          arguments: ["12.50", "-5,00", "12,345", "0,00", "1000000,00", "999999,995", "$12,50"])
     func deDERejects(text: String) {
         #expect(parse(text, deDE) == nil, "\(text)")
     }
@@ -110,7 +112,7 @@ struct RecordPurchaseTotalCostParsingTests {
     }
 
     @Test("Multiple separators are rejected in de_DE as well",
-          arguments: ["1,2,3", "1,2,", ",,5", "5,,", ",5,", "1.2.3", "1.2,3", "1,2.3"])
+          arguments: ["1,2,3", "1,2,", ",,5", "5,,", ",5,", "1.2,3", "1,2.3"])
     func multipleSeparatorsAreRejectedDeDE(text: String) {
         #expect(parse(text, deDE) == nil, "\(text)")
     }
@@ -139,14 +141,15 @@ struct RecordPurchaseTotalCostParsingTests {
         #expect(parse(text, enUS) == nil, "\(text)")
     }
 
-    @Test("Grouping separators are still rejected next to a leading or trailing separator",
-          arguments: ["1,234.", ",234.50", "1,234.50", "1 234.50", "1_234."])
+    // POLISH1-5 (B3): "1,234.50" and "1.234,50" are valid now; a misplaced grouping and other separators stay rejected.
+    @Test("A leading grouping separator, spaces and underscores are still rejected in en_US",
+          arguments: [",234.50", "1 234.50", "1_234."])
     func groupingStillRejectedEnUS(text: String) {
         #expect(parse(text, enUS) == nil, "\(text)")
     }
 
-    @Test("Grouping separators are still rejected in de_DE",
-          arguments: ["1.234,", ".234,50", "1.234,50", "1 234,50", "1_234,"])
+    @Test("A leading grouping separator, spaces and underscores are still rejected in de_DE",
+          arguments: [".234,50", "1 234,50", "1_234,"])
     func groupingStillRejectedDeDE(text: String) {
         #expect(parse(text, deDE) == nil, "\(text)")
     }

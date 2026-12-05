@@ -84,11 +84,11 @@ struct RecordPurchaseQuickSheetScanTests {
 
     // MARK: Identifiers and behaviour
 
-    @Test("The sheet declares the nine identifiers")
+    @Test("The sheet declares the nine identifiers and the cost error (POLISH1-5)")
     func identifiers() throws {
         let combined = try sources(Self.viewPaths).map(\.code).joined(separator: "\n")
         for id in ["buy.sheet", "buy.quantity", "buy.cost", "buy.more", "buy.submit", "buy.cancel",
-                   "buy.warn.confirm", "buy.warn.change", "buy.banner"] {
+                   "buy.warn.confirm", "buy.warn.change", "buy.banner", "buy.cost.error"] {
             #expect(combined.contains("\"\(id)\""), "\(id) is missing")
         }
     }
@@ -163,12 +163,15 @@ struct RecordPurchaseQuickSheetScanTests {
 
     // MARK: The cranberry fill
 
-    @Test("The cranberry fill is referenced in the quick sheet file only, on the Record anyway button")
-    func fillOnlyInTheSheetFile() throws {
+    // POLISH1-5 (B2): the one-file cranberry exemption is gone. Record anyway uses a named variant of the shared
+    // button style from the design system and is a plain Button (nothing is deleted). The detail pins of that
+    // button live in QuickSheetRecordAnywayScanTests.
+    @Test("No file under Features or App paints the cranberry fill, and the quick sheet no longer references the destructive fill")
+    func noFillInTheSheetFile() throws {
         let tree = try tree()
         let sheet = try source(Self.sheetPath)
-        #expect(sheet.bare.contains("DestructiveFillButtonStyle()"))
-        #expect(sheet.bare.contains("role: .destructive"))
+        #expect(!sheet.bare.contains("DestructiveFillButtonStyle"), "the sheet still uses the destructive fill style")
+        #expect(!sheet.bare.contains("role: .destructive"), "Record anyway must not carry the destructive role")
         for path in [Self.formPath, Self.blockPath] {
             let file = try source(path)
             #expect(!ListDetailSheetsScanTests.fillsWithCranberry(file.code), "\(path) fills with cranberry")
@@ -180,8 +183,12 @@ struct RecordPurchaseQuickSheetScanTests {
             let text = ItemSourceScan.codeOnly(try String(contentsOf: url, encoding: .utf8))
             if ListDetailSheetsScanTests.fillsWithCranberry(text) { fills.append(path) }
         }
-        #expect(fills.contains(Self.sheetPath))
-        #expect(Set(fills) == [Self.sheetPath, "DesignSystem/Components/DestructiveConfirmationSheet.swift"], "\(fills)")
+        #expect(!fills.contains(Self.sheetPath), "\(fills)")
+        #expect(fills.contains("DesignSystem/Components/DestructiveConfirmationSheet.swift"), "\(fills)")
+        let outside = fills.filter {
+            $0 != "DesignSystem/Components/DestructiveConfirmationSheet.swift" && !$0.hasPrefix("DesignSystem/Components/")
+        }
+        #expect(outside.isEmpty, "\(outside)")
     }
 
     // MARK: Size limits

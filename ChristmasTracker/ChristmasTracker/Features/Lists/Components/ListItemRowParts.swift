@@ -34,7 +34,7 @@ struct ListItemMetaLine: View {
 
     @ViewBuilder
     private var detail: some View {
-        if let text = layout.detailText {
+        if let text = layout.displayDetailText {
             Text(text)
                 .appText(.secondary)
                 .foregroundStyle(Color.textMutedColor)

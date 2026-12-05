@@ -24,7 +24,10 @@ extension ListDetailView {
             case .members:
                 membersSheet(detail: detail)
             case .archiveConfirmation:
-                confirmationSheet(ListDestructiveCopy.archive(listName: detail.name), idPrefix: "menu.archive") {
+                confirmationSheet(
+                    ListDestructiveCopy.archive(listName: detail.name, recipientName: detail.recipient.displayName),
+                    idPrefix: "menu.archive"
+                ) {
                     sheet = nil
                     Task { await archiveList() }
                 }
