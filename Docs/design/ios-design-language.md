@@ -112,7 +112,7 @@ Contrast, checked 2026-11-29 and corrected 2026-11-30: every hue as the initial 
 ## 4. Spacing, radii, elevation
 
 - Page gutter 16pt. Card inner padding 12 to 16pt. Section label top padding 20pt.
-- Radii: header bottom corners 32, sheet top corners 28, cards 20, buttons 18 (compact 16), tinted stat cells 14, icon tiles 13, avatars 13 to 14, pills 8 (tags 10), chips fully round.
+- Radii: header bottom corners 32, sheet top corners 28, cards 20, buttons 18 (compact 16), tinted stat cells 14, icon tiles 13 (the small 24pt group tile: 8), avatars 13 to 14, pills 8 (tags 10), chips fully round.
 - Cards are flat: surface fill and a 1pt line border. No shadows on cards. Elevation appears only on sheets (scrim behind), the floating toggle pill and the selected segment.
 - Header: brand-green gradient, rounded bottom, a faint seasonal motif at 16% opacity. In dark mode the header is a tinted dark green, with `text` on top.
 - Safe areas respected. The tab bar is 78pt including home-indicator inset.
@@ -121,7 +121,7 @@ Contrast, checked 2026-11-29 and corrected 2026-11-30: every hue as the initial 
 
 ### 5.1 Header (dashboard, stats, profile)
 
-Title and a one-sentence personal state ("Grandma is $1.00 over"). Optional row of three tinted stat cells beneath on the dashboard (Bought, Spent, Budget left). The sentence carries the state in words with an icon. Cards that follow are not part of the header.
+Title and a one-sentence personal state ("Grandma is $1.00 over"). Optional row of three tinted stat cells beneath on the dashboard (Bought, Spent, Budget left). The sentence carries the state in words with an icon: check for the calm tone, exclamation circle for alert, triangle for warn, and the gift icon when there is no tone. A check never appears on a sentence that is not good news ("You haven't bought anything yet"). Cards that follow are not part of the header.
 
 ### 5.2 Stat cell
 
@@ -137,7 +137,7 @@ Rounded square, the hue at 16% over the surface, icon in the full hue. Used for 
 
 ### 5.5 Pills and tags
 
-Pill: icon plus word, 24pt tall, 8pt radius, tinted background, text always `text`. Variants: mine/bought (green tint), route/shipped, wrapped (cocoa tint), surprise (dashed outline, violet tint), line (outline only, for "Not shipped yet"). Over-budget tag is cranberry tint, icon plus "Over by $X".
+Pill: icon plus word, 24pt tall, 8pt radius, tinted background, text always `text`. Variants: mine/bought (green tint), route/shipped, wrapped (cocoa tint), surprise (dashed outline, violet tint), line (outline only, for "Not shipped yet"). Over-budget tag is cranberry tint, icon plus "Over by $X". Neutral and Archived chips: secondary background, 1pt line border, text `text`, so they do not wash out in light mode.
 
 Priority is shown as bars plus the word (see the item spec). The priority-to-words map is provisional.
 
@@ -145,7 +145,7 @@ Priority is shown as bars plus the word (see the item spec). The priority-to-wor
 
 - **Primary:** green fill, 54pt tall (48 compact), radius 18. One per screen.
 - **Secondary:** surface fill, 1.5pt line border, same size.
-- **Destructive:** cranberry fill only inside the destructive sheet. Otherwise destructive actions are plain text rows in cranberry.
+- **Destructive:** cranberry fill only inside the destructive sheet. Otherwise destructive actions are plain text rows in cranberry. One non-destructive exception, a named variant of the shared button: "Record anyway" in the budget check step, because it confirms going over budget, which cranberry means. It has no destructive VoiceOver role.
 - **Circular nav buttons:** 44pt, on the header.
 - Disabled primary shows what is missing in its label ("Add an amount"), not a greyed-out "Save".
 - A primary button docks above the tab bar or the keyboard in an action bar with a fade, so it never hides content. Compare the bar's content before rebuilding on blur or the first tap is lost (implementation note).
