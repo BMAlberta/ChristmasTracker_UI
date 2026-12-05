@@ -20,12 +20,16 @@ class ListDetailBodyScreenshotPackCase: XCTestCase {
         let dynamicType: String?
     }
 
-    static let modes = [
-        Mode(name: "light", appearance: "light", dynamicType: nil),
-        Mode(name: "dark", appearance: "dark", dynamicType: nil),
-        Mode(name: "accessibility5", appearance: "light", dynamicType: "accessibility5"),
-        Mode(name: "accessibility5-dark", appearance: "dark", dynamicType: "accessibility5")
-    ]
+    /// Light only, or all four with `CT_SCREENSHOT_MATRIX=full` (ui-test-speed-b S2c, see `ScreenshotMatrix`).
+    static let modes: [Mode] = {
+        let all = [
+            Mode(name: "light", appearance: "light", dynamicType: nil),
+            Mode(name: "dark", appearance: "dark", dynamicType: nil),
+            Mode(name: "accessibility5", appearance: "light", dynamicType: "accessibility5"),
+            Mode(name: "accessibility5-dark", appearance: "dark", dynamicType: "accessibility5")
+        ]
+        return ScreenshotMatrix.isFull ? all : Array(all.prefix(1))
+    }()
 
     static let maxSwipes = 14
 

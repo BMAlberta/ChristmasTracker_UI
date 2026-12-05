@@ -54,6 +54,15 @@ expect_usage_error "--only with an empty value exits 2" Smoke --only ""
 expect_usage_error "unknown flag exits 2" Smoke --nope
 expect_usage_error "missing plan exits 2" --only ClassA
 
+# --- S2c: the screenshot matrix variable ---
+test_start "CT_SCREENSHOT_MATRIX=full is forwarded as TEST_RUNNER_CT_SCREENSHOT_MATRIX"
+OUT="$(CT_SCREENSHOT_MATRIX=full "$UI" Screenshots 2>&1)"; RC=$?
+if [ "$RC" -eq 0 ] && echo "$OUT" | grep -q "screenshot matrix: full, runner variable: full"; then test_pass; else test_fail "rc=$RC out=$OUT"; fi
+
+test_start "without CT_SCREENSHOT_MATRIX the matrix is light only and a stale runner variable is dropped"
+OUT="$(env -u CT_SCREENSHOT_MATRIX TEST_RUNNER_CT_SCREENSHOT_MATRIX=full "$UI" Screenshots 2>&1)"; RC=$?
+if [ "$RC" -eq 0 ] && echo "$OUT" | grep -q "screenshot matrix: (default: light only), runner variable: (unset)"; then test_pass; else test_fail "rc=$RC out=$OUT"; fi
+
 # --- S3: --workers ---
 test_start "default worker count is DEFAULT_WORKERS from the script"
 run_ui Dashboard

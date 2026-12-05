@@ -21,17 +21,16 @@ class DashboardScreenshotPackCase: DashboardUITestCase {
         var appearanceName: String { dynamicType ?? appearance }
     }
 
-    static let variants: [Variant] = [
-        Variant(appearance: "light", dynamicType: nil, density: .detailed),
-        Variant(appearance: "light", dynamicType: nil, density: .compact),
-        Variant(appearance: "light", dynamicType: nil, density: .rows),
-        Variant(appearance: "dark", dynamicType: nil, density: .detailed),
-        Variant(appearance: "dark", dynamicType: nil, density: .compact),
-        Variant(appearance: "dark", dynamicType: nil, density: .rows),
-        Variant(appearance: "light", dynamicType: "accessibility5", density: .detailed),
-        Variant(appearance: "light", dynamicType: "accessibility5", density: .compact),
-        Variant(appearance: "light", dynamicType: "accessibility5", density: .rows)
-    ]
+    /// The light variants (Detailed, Compact, Rows) always; dark and accessibility5 only with
+    /// `CT_SCREENSHOT_MATRIX=full` (ui-test-speed-b S2c, see `ScreenshotMatrix`).
+    static let variants: [Variant] = {
+        let densities: [DashboardHomeScreen.Density] = [.detailed, .compact, .rows]
+        let light = densities.map { Variant(appearance: "light", dynamicType: nil, density: $0) }
+        guard ScreenshotMatrix.isFull else { return light }
+        return light
+            + densities.map { Variant(appearance: "dark", dynamicType: nil, density: $0) }
+            + densities.map { Variant(appearance: "light", dynamicType: "accessibility5", density: $0) }
+    }()
 
     /// Launches `fixture` with the density as the saved view mode (`-uiTestDashboardDensity`, ui-test-speed-b S2b),
     /// so no tap on the view switch is needed and a fixture without a shopping section (`dashAllBought`) works too.

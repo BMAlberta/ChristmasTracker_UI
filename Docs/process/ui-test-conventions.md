@@ -264,6 +264,13 @@ scripts/ui-test.sh Dashboard
 scripts/ui-test.sh Screenshots
 ```
 
+Screenshot matrix (ui-test-speed-b S2c): every pack runs light only by default (the dashboard pack: Detailed, Compact,
+Rows in light; the list detail packs and the full-error pack: light). `CT_SCREENSHOT_MATRIX=full` adds dark, accessibility5
+and accessibility5-dark (the dashboard pack: dark and accessibility5 in all three densities); in the component gallery
+pack the three non-light tests skip without it. `scripts/ui-test.sh` forwards the variable to the test runner as
+`TEST_RUNNER_CT_SCREENSHOT_MATRIX` (xcodebuild only passes `TEST_RUNNER_`-prefixed variables, with the prefix stripped);
+the tests read `ScreenshotMatrix.isFull` (`UITestLaunch.swift`). The counts and mode lists below describe the full matrix.
+
 `Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
 stat cells, archived, E2E personas). `Screenshots.xctestplan` runs seven classes, `DashboardScreenshotPackUITests`,
 `FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests`, `ListDetailBodyScreenshotPackUITests` and

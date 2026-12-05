@@ -7,6 +7,13 @@
 
 import XCTest
 
+/// ui-test-speed-b S2c: which modes the screenshot packs run. Light only by default; `CT_SCREENSHOT_MATRIX=full` adds
+/// dark, accessibility5 and accessibility5-dark (a category design review sets it). `scripts/ui-test.sh` forwards the
+/// variable to the test runner as `TEST_RUNNER_CT_SCREENSHOT_MATRIX`, which the runner sees as `CT_SCREENSHOT_MATRIX`.
+enum ScreenshotMatrix {
+    static let isFull: Bool = ProcessInfo.processInfo.environment["CT_SCREENSHOT_MATRIX"] == "full"
+}
+
 enum UITestLaunch {
 
     /// The base arguments every UI test uses: mock API mode, animations off, a clean launch state.
