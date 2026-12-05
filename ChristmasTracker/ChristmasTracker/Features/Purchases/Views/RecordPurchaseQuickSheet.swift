@@ -46,6 +46,8 @@ struct RecordPurchaseQuickContent: View {
     let onFinish: (RecordPurchaseFinish) -> Void
 
     @State private var model: RecordPurchaseModel
+    @State private var costIsFocused = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         model: RecordPurchaseModel,
@@ -61,25 +63,29 @@ struct RecordPurchaseQuickContent: View {
         _model = State(initialValue: model)
     }
 
+    /// POLISH2-1: pinned at normal sizes, last in the scroll content at accessibility sizes (form step only).
+    private var placement: RecordSheetButtonPlacement {
+        RecordSheetButtonPlacement(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
+
+    private var buttonsAreInScroll: Bool {
+        placement == .inScroll && model.isAllowed && !model.showsBudgetStep && !model.showsExpired
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                if !model.isAllowed {
-                    notAllowed
-                } else if model.showsBudgetStep {
-                    budgetStep(model.panel)
-                } else if model.showsExpired {
-                    expired
-                } else {
-                    formStep
+        ScrollViewReader { proxy in
+            scrollContent
+                .onChange(of: costIsFocused) { _, focused in
+                    if focused { revealCost(proxy) }
                 }
-            }
-            .padding(.horizontal, AppSpacing.lg)
-            .padding(.top, AppSpacing.xl)
-            .padding(.bottom, AppSpacing.lg)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("buy.sheet")
+                .onChange(of: model.revealedCostIssue != nil) { _, shown in
+                    if shown { revealCost(proxy) }
+                }
+                .task {
+                    // The keyboard's inset arrives after the focus change: scroll again once it is up.
+                    let shown = NotificationCenter.default.notifications(named: UIResponder.keyboardDidShowNotification)
+                    for await _ in shown where costIsFocused { revealCost(proxy) }
+                }
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: .zero) { bottomBar }
@@ -95,6 +101,34 @@ struct RecordPurchaseQuickContent: View {
         .task(id: model.expiryDelay == nil ? -1 : model.awaitingEpoch) {
             await waitForExpiry()
         }
+    }
+
+    private var scrollContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                if !model.isAllowed {
+                    notAllowed
+                } else if model.showsBudgetStep {
+                    budgetStep(model.panel)
+                } else if model.showsExpired {
+                    expired
+                } else {
+                    formStep
+                }
+                if buttonsAreInScroll { formButtons }
+            }
+            .padding(.horizontal, AppSpacing.lg)
+            .padding(.top, AppSpacing.xl)
+            .padding(.bottom, AppSpacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("buy.sheet")
+        }
+    }
+
+    /// Scrolls the cost row and its error to the bottom of the visible area (above the keyboard); no offsets.
+    private func revealCost(_ proxy: ScrollViewProxy) {
+        withAnimation { proxy.scrollTo(RecordSheetScrollAnchor.cost, anchor: .bottom) }
     }
 
     // MARK: - Form step
@@ -122,6 +156,7 @@ struct RecordPurchaseQuickContent: View {
                 isReadOnly: model.fieldsAreReadOnly,
                 costIssue: model.revealedCostIssue,
                 onCostFocusLost: { model.costFieldDidLoseFocus() },
+                onCostFocusChange: { costIsFocused = $0 },
                 input: $model.input
             )
         }
@@ -213,8 +248,8 @@ struct RecordPurchaseQuickContent: View {
     private var bottomBar: some View {
         if model.showsBudgetStep {
             budgetButtons
-        } else {
-            formButtons
+        } else if !buttonsAreInScroll {
+            formButtons.barBackground()
         }
     }
 
@@ -241,7 +276,6 @@ struct RecordPurchaseQuickContent: View {
             }
             cancelButton
         }
-        .barBackground()
     }
 
     private var budgetButtons: some View {
