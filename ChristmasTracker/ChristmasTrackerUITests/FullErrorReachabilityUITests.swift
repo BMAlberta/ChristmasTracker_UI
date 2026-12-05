@@ -35,6 +35,19 @@ final class FullErrorReachabilityUITests: DashboardUITestCase {
         return element.exists && element.isHittable
     }
 
+    /// POLISH1-1: Retry is 48 points tall (the design says 48, the old state pinned 44) and, once scrolled
+    /// into view, sits fully above the tab bar (the bottom inset keeps it clear).
+    @MainActor
+    private func assertRetryMetrics(_ retry: XCUIElement, in app: XCUIApplication) {
+        XCTAssertGreaterThanOrEqual(retry.frame.height, 48, "Retry is shorter than 48 points")
+        // Scroll to the end (the swipe that made Retry hittable may stop just short of it).
+        for _ in 0..<2 { app.swipeUp() }
+        let tabBar = app.tabBars.firstMatch
+        if tabBar.exists {
+            XCTAssertLessThanOrEqual(retry.frame.maxY, tabBar.frame.minY, "Retry overlaps the tab bar")
+        }
+    }
+
     @MainActor
     func testRetryReachableAtAccessibility5_dashboard() throws {
         let app = UITestLaunch.launchApp(
@@ -51,6 +64,8 @@ final class FullErrorReachabilityUITests: DashboardUITestCase {
             scrollToHittable(retry, in: app),
             "Retry is not hittable after \(Self.maxSwipes) swipes up at accessibility5 (Dashboard)"
         )
+
+        assertRetryMetrics(retry, in: app)
 
         retry.tap()
         XCTAssertTrue(home.card(id: child).waitForExistence(timeout: 20), "Retry did not load the lists")
@@ -80,6 +95,8 @@ final class FullErrorReachabilityUITests: DashboardUITestCase {
             scrollToHittable(retry, in: app),
             "Retry is not hittable after \(Self.maxSwipes) swipes up at accessibility5 (Children)"
         )
+
+        assertRetryMetrics(retry, in: app)
 
         retry.tap()
         XCTAssertTrue(home.waitUntilGone(error, timeout: 20), "the Children full-error state is still shown after Retry")

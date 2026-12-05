@@ -35,9 +35,9 @@ struct FullErrorStateViewRenderTests {
         #expect(size.height > 0)
     }
 
-    @Test("The retry area is at least 44 points tall, so the whole view is taller than that")
+    @Test("The retry area is 48 points tall, so the whole view is taller than that")
     func tallerThanOneButton() {
-        #expect(FontMeasure.size(of: makeSUT(), at: .large).height > AppSize.minTarget)
+        #expect(FontMeasure.size(of: makeSUT(), at: .large).height > AppSize.fullErrorRetryHeight)
     }
 
     @Test("At accessibility5 the view grows taller: the text wraps, nothing is clipped")

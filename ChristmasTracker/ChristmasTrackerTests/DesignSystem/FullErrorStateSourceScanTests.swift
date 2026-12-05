@@ -100,11 +100,20 @@ struct FullErrorStateSourceScanTests {
         #expect(!code.contains(".buttonStyle(.bordered"))
     }
 
-    @Test func retryButtonHasTheMinimumHeightToken() throws {
+    @Test func retryButtonHasTheRetryHeightToken() throws {
         let code = try combined()
         #expect(code.contains("minHeight"))
-        #expect(code.contains("AppSize.minTarget") || code.contains("InlineErrorBannerState.minimumButtonHeight"))
-        #expect(AppSize.minTarget == 44)
+        #expect(code.contains("AppSize.fullErrorRetryHeight"))
+        #expect(!code.contains("AppSize.minTarget"), "Retry is 48 points (POLISH1-1), not the 44 point minimum")
+        #expect(AppSize.fullErrorRetryHeight == 48)
+        #expect(AppSize.fullErrorRetryHeight >= AppSize.minTarget)
+    }
+
+    @Test func scrollsAndKeepsTheTabBarInset() throws {
+        let code = try combined()
+        #expect(code.contains("ScrollView"))
+        #expect(code.contains("AppSize.fullErrorBottomInset"))
+        #expect(code.contains("FullErrorStateMetrics.topOffset"))
     }
 
     @Test func destructiveTintAndTextColorsOnly() throws {

@@ -86,11 +86,18 @@ private struct DashboardScreenView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                stateContent
+        Group {
+            if case .error(let presentation) = model.state {
+                // The full error scrolls on its own and sits at the optical centre; no nested scroll.
+                errorBody(presentation)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        stateContent
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("dashboard.root")

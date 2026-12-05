@@ -36,6 +36,14 @@ enum AppRadius {
 enum AppSize {
     /// Minimum tap target.
     static let minTarget: CGFloat = 44
+    /// Retry button of the full-error state: 48 points tall (POLISH1-1, design language 5.12).
+    static let fullErrorRetryHeight: CGFloat = 48
+    /// Space between the Retry label and the button's edge, each side (the button hugs its label).
+    static let fullErrorRetrySidePadding: CGFloat = 24
+    /// Where the full-error card's centre sits, as a share of the content height from the top.
+    static let fullErrorOpticalCenter: CGFloat = 0.4
+    /// Room under the full-error card in its scrolling fallback, so Retry clears the tab bar.
+    static let fullErrorBottomInset: CGFloat = 96
     /// Minimum row height.
     static let minRowHeight: CGFloat = 64
     /// Default avatar tile.
