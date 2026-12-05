@@ -33,6 +33,12 @@ struct Tag: View {
             state.tone.fillColor,
             in: RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
         )
+        .overlay {
+            if let border = state.tone.borderColor {
+                RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+                    .strokeBorder(border, lineWidth: TagTone.borderWidth)
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.accessibilityLabel)
     }

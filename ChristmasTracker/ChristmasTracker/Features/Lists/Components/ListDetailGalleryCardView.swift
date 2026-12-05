@@ -34,7 +34,8 @@ struct ListDetailGalleryCardView: View {
                     .accessibilityIdentifier(AccessibilityID.make("list.item", id: row.id, suffix: "buy"))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Fills the row's height (the Gallery draws rows), so the cards of a row share the tallest's height.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .appCard()
     }
 

@@ -14,10 +14,11 @@ struct ListItemBuyButton: View {
     let label: String
     let action: () -> Void
 
-    @ScaledMetric(relativeTo: .body) private var size = AppSize.minTarget
+    @ScaledMetric(relativeTo: .body) private var scaledSize = AppSize.minTarget
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let size = AppSize.roundButtonSize(scaled: scaledSize)
         let iconColor = Color(label: PrimaryButtonLabelTable.label(mode: colorScheme.themeMode))
         Button(action: action) {
             Image(systemName: AppIcons.cart)

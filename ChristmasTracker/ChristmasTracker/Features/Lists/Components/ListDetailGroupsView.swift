@@ -49,13 +49,16 @@ struct ListDetailGroupsView: View {
     @ViewBuilder
     private func items(of group: ListDetailGroup) -> some View {
         if ListDetailGroupsLayout.usesGrid(mode: viewMode) {
-            LazyVGrid(columns: GalleryLayout.columns(dynamicTypeSize: dynamicTypeSize), spacing: AppSpacing.md) {
-                ForEach(group.rows) { row in
-                    if let layout = layout(for: row) {
-                        ListDetailGalleryCardView(
-                            row: row, layout: layout, barStyle: barStyle,
-                            onOpen: { onOpenItem(row.id) }, onBuy: { onBuy(row.id) }
-                        )
+            // Rows, not a LazyVGrid: the cards of a row fill the row height, so they share the tallest's height.
+            LazyVStack(spacing: AppSpacing.md) {
+                ForEach(GalleryLayout.rows(of: group.rows, columnCount: galleryColumnCount)) { galleryRow in
+                    HStack(alignment: .top, spacing: AppSpacing.md) {
+                        ForEach(galleryRow.items) { row in
+                            galleryCard(row)
+                        }
+                        ForEach(0..<galleryRow.emptySlots, id: \.self) { _ in
+                            Color.clear.frame(maxWidth: .infinity)
+                        }
                     }
                 }
             }
@@ -73,6 +76,16 @@ struct ListDetailGroupsView: View {
     }
 
     @ViewBuilder
+    private func galleryCard(_ row: ListDetailItemRow) -> some View {
+        if let layout = layout(for: row) {
+            ListDetailGalleryCardView(
+                row: row, layout: layout, barStyle: barStyle,
+                onOpen: { onOpenItem(row.id) }, onBuy: { onBuy(row.id) }
+            )
+        }
+    }
+
+    @ViewBuilder
     private func rowView(_ row: ListDetailItemRow) -> some View {
         if let layout = layout(for: row) {
             ListDetailItemRowView(
@@ -80,6 +93,10 @@ struct ListDetailGroupsView: View {
                 onOpen: { onOpenItem(row.id) }, onBuy: { onBuy(row.id) }
             )
         }
+    }
+
+    private var galleryColumnCount: Int {
+        GalleryLayout.columnCount(dynamicTypeSize: dynamicTypeSize)
     }
 
     private var barStyle: AvatarTileStyle {

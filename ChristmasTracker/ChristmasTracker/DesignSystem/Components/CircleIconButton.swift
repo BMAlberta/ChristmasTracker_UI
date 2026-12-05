@@ -13,10 +13,11 @@ struct CircleIconButton: View {
     let label: String
     let action: () -> Void
 
-    @ScaledMetric(relativeTo: .body) private var size = AppSize.minTarget
+    @ScaledMetric(relativeTo: .body) private var scaledSize = AppSize.minTarget
 
     var body: some View {
-        Button(action: action) {
+        let size = AppSize.roundButtonSize(scaled: scaledSize)
+        return Button(action: action) {
             Image(systemName: iconName)
                 .appText(.button)
                 .foregroundStyle(Color.primaryColor)

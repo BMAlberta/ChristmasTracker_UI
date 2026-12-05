@@ -36,6 +36,12 @@ enum AppRadius {
 enum AppSize {
     /// Minimum tap target.
     static let minTarget: CGFloat = 44
+    /// Largest a round button (nav circle, Buy) grows to with Dynamic Type (POLISH1-4, spec 02 section 15).
+    static let roundButtonMax: CGFloat = 56
+    /// The Dynamic Type scaled size of a round button, held at `roundButtonMax`.
+    static func roundButtonSize(scaled: CGFloat) -> CGFloat {
+        min(scaled, roundButtonMax)
+    }
     /// Retry button of the full-error state: 48 points tall (POLISH1-1, design language 5.12).
     static let fullErrorRetryHeight: CGFloat = 48
     /// Space between the Retry label and the button's edge, each side (the button hugs its label).

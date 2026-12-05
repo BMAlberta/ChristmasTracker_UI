@@ -18,6 +18,12 @@ nonisolated enum NonBreakingText {
         parts.joined(separator: space)
     }
 
+    /// Meta parts joined by "·" with a non-breaking space BEFORE each dot and an ordinary space after it, so a
+    /// wrapped line never begins with the dot (POLISH1-4, B7). `spoken` turns it back into " · ".
+    static func joinedWithDots(_ parts: [String]) -> String {
+        parts.joined(separator: "\(space)· ")
+    }
+
     /// The same words with ordinary spaces (U+00A0 and U+202F become " "), for VoiceOver and plain text.
     static func spoken(_ text: String) -> String {
         text.replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
