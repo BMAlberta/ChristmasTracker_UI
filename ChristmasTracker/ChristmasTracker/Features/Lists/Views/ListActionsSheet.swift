@@ -35,7 +35,7 @@ struct ListActionsSheet: View {
             .padding(.bottom, AppSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .appSheetChrome()
+        .appFitContentSheet()
     }
 
     @ViewBuilder

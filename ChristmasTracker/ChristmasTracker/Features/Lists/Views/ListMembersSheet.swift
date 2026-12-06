@@ -54,7 +54,7 @@ struct ListMembersSheet: View {
             .padding(.bottom, AppSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .appSheetChrome(detents: [.large])
+        .appFitContentSheet()
     }
 
     private var titleBlock: some View {
@@ -126,9 +126,38 @@ private struct MemberSheetRow: View {
     let onCancel: () -> Void
     let onConfirm: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var layout: MembersRowLayout {
+        MembersRowLayout(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
+
     var body: some View {
+        Group {
+            if layout.isStacked {
+                // F1: the person on top at full width, Remove as a full-width text button below.
+                VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                    person
+                    if let remove = row.remove { removeButton(remove) }
+                }
+            } else {
+                HStack(spacing: AppSpacing.md) {
+                    person
+                    if let remove = row.remove { removeButton(remove) }
+                }
+            }
+        }
+        .frame(minHeight: AppSize.minTarget)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityID.make("members.row", id: row.id))
+    }
+
+    /// The avatar, the name and the role. Names and roles wrap between words only.
+    private var person: some View {
         HStack(spacing: AppSpacing.md) {
             AvatarTile(state: AvatarTileState(name: row.name, style: .person(hue)), size: AppSize.avatarSmall)
+                // The tile stops growing at the largest regular size so the name keeps the width.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 Text(row.name)
@@ -138,27 +167,40 @@ private struct MemberSheetRow: View {
                     .appText(.secondary)
                     .foregroundStyle(Color.textMutedColor)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // The element spans the column it is laid out in, not only the width of its words.
+            .contentShape(.accessibility, Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(row.name), \(row.roleLabel)")
-            if let remove = row.remove {
-                removeButton(remove)
-            }
+            .accessibilityIdentifier("members.name")
         }
-        .frame(minHeight: AppSize.minTarget)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.make("members.row", id: row.id))
     }
 
-    private func removeButton(_ remove: ListMembersSheetContent.Remove) -> some View {
-        let confirmation = confirmationTexts(remove)
-        return Button(role: .destructive, action: onRequest) {
+    @ViewBuilder
+    private func removeLabel(_ remove: ListMembersSheetContent.Remove) -> some View {
+        if layout.removeShowsTitle {
+            Text(remove.accessibilityLabel)
+                .appText(.button)
+                .foregroundStyle(Color.destructiveColor)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: AppSize.minTarget)
+        } else {
             Label("Remove", systemImage: AppIcons.removePerson)
                 .labelStyle(.iconOnly)
                 .foregroundStyle(Color.destructiveColor)
                 .frame(minWidth: AppSize.minTarget, minHeight: AppSize.minTarget)
         }
+    }
+
+    private func removeButton(_ remove: ListMembersSheetContent.Remove) -> some View {
+        let confirmation = confirmationTexts(remove)
+        return Button(role: .destructive, action: onRequest) {
+            removeLabel(remove)
+        }
         .buttonStyle(.plain)
+        .destructiveTint()
         .disabled(controlsDisabled)
         .accessibilityLabel(remove.accessibilityLabel)
         .accessibilityHint("Asks you to confirm before removing this person")

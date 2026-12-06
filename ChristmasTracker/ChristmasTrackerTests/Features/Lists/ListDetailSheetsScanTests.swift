@@ -64,9 +64,12 @@ struct ListDetailSheetsScanTests {
         #expect(source.contains("presentationCornerRadius(AppRadius.sheet)"))
         #expect(source.contains("presentationDragIndicator(.visible)"))
         #expect(source.contains("Color.backgroundPrimaryColor"))
-        for path in [actionsSheet, membersSheet, confirmSheet] {
-            #expect(try code(path).contains(".appSheetChrome("), "\(path) does not use the sheet chrome")
+        #expect(try code(confirmSheet).contains(".appSheetChrome("), "\(confirmSheet) does not use the sheet chrome")
+        // POLISH5-1 (F4): the actions and members sheets get the chrome through the fit-content modifier.
+        for path in [actionsSheet, membersSheet] {
+            #expect(try code(path).contains(".appFitContentSheet("), "\(path) does not use the sheet chrome")
         }
+        #expect(try code("DesignSystem/Components/FitContentSheet.swift").contains(".appSheetChrome("))
         #expect(AppRadius.sheet == 28)
     }
 
