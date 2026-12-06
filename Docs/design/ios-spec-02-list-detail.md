@@ -1,6 +1,6 @@
 # iOS spec 02: List detail
 
-Status: draft v1.1, 2026-12-04, from the design chat (v1.1 resolves the LST1 handoff questions, section 15; v1 was 2026-11-29). Prototype: https://claude.ai/artifact/3696c0af-e130-4050-93ad-464a370f8904 (scenario IDs below match the prototype's scenario switcher). Shared values (type, colour, radii, components) are in `Docs/design/ios-design-language.md` and are not repeated here. The Dashboard spec is `Docs/design/ios-spec-01-dashboard.md`; this screen is where its cards lead. Test approach is `Docs/process/ios-ui-testing-proposal.md` (proposal, not yet approved by the orchestrator).
+Status: draft v1.2, 2026-12-05, from the design chat (v1.2 resolves the POLISH1 handoff and screenshot review, sections 16 and 17; v1.1 resolved the LST1 handoff questions, section 15; v1 was 2026-11-29). Prototype: https://claude.ai/artifact/3696c0af-e130-4050-93ad-464a370f8904 (scenario IDs below match the prototype's scenario switcher). Shared values (type, colour, radii, components) are in `Docs/design/ios-design-language.md` and are not repeated here. The Dashboard spec is `Docs/design/ios-spec-01-dashboard.md`; this screen is where its cards lead. Test approach is `Docs/process/ios-ui-testing-proposal.md` (proposal, not yet approved by the orchestrator).
 
 The iOS orchestrator chat turns this into packages. Nothing here changes the API or the capability model. Where the spec needs data the API may not give, it is listed in section 12.
 
@@ -135,7 +135,7 @@ A sheet, "List actions", rows shown by flag:
 | Edit list | `editList` | Opens the Edit list form (Forms spec) |
 | Members | `members`, or you can see the member count | Opens the Members sheet (section 9) |
 | Purchases on this list | you can buy on this list | **New, not in the prototype.** Opens Purchases filtered to this list (design language, section 6). Needs drawing before build |
-| Archive list | `editList` and the list is not archived | Destructive style. Opens the destructive confirmation sheet (Forms spec) naming the list and saying it cannot be restored: the server has no restore (L16) |
+| Archive list | `editList` and the list is not archived | Destructive style. Opens the destructive confirmation sheet (Forms spec) naming the list, saying it becomes read-only and that recorded purchases still count toward spend and budget (exact copy: section 15 item 1). The server has no restore, so the sheet also says it can't be undone |
 | Leave list | not `editList` and not the recipient | Destructive style. Confirmation sheet |
 
 There is no Restore on an archived list. Archiving, previously a swipe on the Dashboard, is done only here.
@@ -209,7 +209,7 @@ Lanes as in the Dashboard spec: **Mock** (existing mock mode, no server), **Fixt
 | LST-17 | buy over budget | Cost would exceed the limit | Second step "Check your budget" with "Record anyway" and "Change the amount"; "Change the amount" returns to the form with values kept | Fixture |
 | LST-18 | buy partial | Quantity 2 of 3 | Pill "2 of 3 bought", Buy button remains, item stays in STILL TO BUY | Mock |
 | LST-19 | menu by flag | Each of shopper, member, co-owner, viewer | Menu rows match section 6 | Fixture |
-| LST-20 | archive | Owner opens Archive list | Destructive sheet names the list and says it cannot be restored; cancel changes nothing | Fixture |
+| LST-20 | archive | Owner opens Archive list | Destructive sheet names the list and uses the section 15 item 1 copy (read-only, purchases still count, can't be undone); cancel changes nothing | Fixture |
 | LST-21 | privacy | Recipient and viewer lists | No purchase state, spend, who bought or surprise text anywhere in the accessibility tree; no empty slot hints | Mock or E2E |
 | LST-22 | priority | Items with priorities 1, 4, 8 | High, Medium, Low words and matching bars; sort order High first | Mock |
 | LST-23 | large text | Largest Dynamic Type, light and dark | Cells reflow; gallery one column; no truncation; accessibility audit passes | Fixture |
@@ -263,3 +263,29 @@ From `Docs/handoffs/2026-12-04-ios-to-brian-lst1.md`, "Decisions for the design 
    - Neutral and Archived chips: secondary background plus a 1pt line border, text `text`.
    - The budget step's spinner state while "Record anyway" is in flight is reviewed from the Screenshots plan.
 6. **Blind co-owner and rule 8.** Rule 8 singular copy is fixed in the table. Rule 0 (blind co-owner, section 4.3) is already in this spec, approved by Brian on 2026-12-01 (D3). Keep "Add items to NAME's list" / "Manage this list." until Brian revisits it (backlog B-3). Any wording must not hint at hidden purchase activity.
+
+## 16. Decisions from the POLISH1 handoff (2026-12-05)
+
+From `Docs/handoffs/2026-12-05-ios-to-brian-polish1.md`. Numbers match its "Deviations and decisions" list unless noted.
+
+1. **Accepted as built:** deviation 3 (Archive copy takes the recipient name), deviation 4 (only the neutral tone has the chip border; the quiet tone has none, as design language 5.5 says), deviation 5 (a revealed cost error stays armed, so typing "1000000" digit by digit does not flicker; a valid value hides it, an invalid one shows it again at once), deviation 7.
+2. **Submit button (deviation 6):** dimmed but tappable is accepted. The label "Enter the total cost" plus the inline error carry the meaning for VoiceOver. Backlog follow-up: announce the error on every tap on the button and whenever the message changes, not only when it first appears.
+3. **Currency in the too-large message:** the app is US dollars only for version 1, so the fixed text "$1,000,000" stays.
+4. **Locales:** closed by Brian 2026-12-05: US only for launch. fr_FR and en_IN cost parsing is backlog for any later international release.
+5. **Full-error centring (deviation 2):** about 39% from the top on screen; accepted.
+6. **Quantity-only invalid tap:** closed by Brian 2026-12-05. Quantity is set only with the stepper (minimum 1, over-purchase allowed, section 8), so only the typed cost can be invalid. Non-issue.
+7. **Spec contradiction:** fixed in v1.2 (section 6 Archive row and LST-20 now point at section 15 item 1).
+8. **Gallery height (deviation 8):** real gallery views checked 2026-12-05, equal heights, fine. The preview and component gallery are not yet opened.
+
+## 17. Decisions from the POLISH1 screenshot review (2026-12-05)
+
+From `Docs/design/review-polish1-2026-12-05.md` and its POLISH2 addendum.
+
+1. **Record purchase at accessibility sizes (R2).** The Record purchase and Cancel buttons stop being pinned and move to the end of the scroll content. The focused field and its inline error scroll fully into view above the keyboard. Cancel is also reachable by dismissing the sheet. Normal sizes keep the pinned buttons. Built and confirmed on screen.
+2. **Pack (R1, R6).** typedCost shows the "abc" and "1000000" errors; the Dashboard accessibility 5 pack has scrolled frames. Done.
+3. **Archive sheet (R4).** The detent fits the content at normal sizes. Done.
+4. **Dark progress (R5).** Open segments and the legend's open swatch go lighter in dark mode. The step taken was too small (still about 1.3:1); take a larger step. The count text beside them stays the real carrier.
+5. **Cost field at accessibility sizes (R8).** The "Total cost" label sits above the field and the field takes the full width, so seven digits never clip.
+6. **Disabled submit text (R9).** The dimmed "Enter the total cost" label keeps at least 4.5:1 text contrast; only the fill is dimmed.
+7. **Dashboard card chips at accessibility sizes (R7).** In the detailed card the chip stacks below the name and list title, which take the full width. Applies to every card chip.
+8. **Tab bar (R3).** The collapse to a single circle when scrolled is system minimise-on-scroll behaviour; no change.
