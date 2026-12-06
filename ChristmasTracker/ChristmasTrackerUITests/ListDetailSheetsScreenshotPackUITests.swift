@@ -60,6 +60,32 @@ final class ListDetailSheetsScreenshotPackUITests: ListDetailScreenshotPackCase 
         }
     }
 
+    /// POLISH5-4 (F1, task 2): the Members sheet of the owner list at accessibility5 only (light and dark with the full
+    /// matrix, light otherwise), with the rows of Casey and Jordan. Names: `listDetailSheets-membersLarge-<mode>-<nn>`.
+    @MainActor
+    func testScreenshotPack_membersLarge() {
+        let large = Self.modes.filter { $0.dynamicType == "accessibility5" }
+        let modes = large.isEmpty
+            ? [Mode(name: "accessibility5", appearance: "light", dynamicType: "accessibility5")] : large
+        for mode in modes {
+            let detail = open("mock-list-shared", fixture: "listMembers", mode: mode)
+            openMembers(detail)
+            XCTAssertTrue(detail.app.buttons[UITestIdentifiers.Sheets.membersRemove].firstMatch.waitForExistence(timeout: 10))
+            var previous = detail.app.screenshot()
+            var shot = 1
+            attach(previous, name: "\(pack)-membersLarge-\(mode.name)-01")
+            for _ in 0..<Self.maxSwipes {
+                detail.app.swipeUp()
+                let next = detail.app.screenshot()
+                if next.pngRepresentation == previous.pngRepresentation { break }
+                shot += 1
+                attach(next, name: "\(pack)-membersLarge-\(mode.name)-\(String(format: "%02d", shot))")
+                previous = next
+            }
+            detail.app.terminate()
+        }
+    }
+
     @MainActor
     func testScreenshotPack_membersCoOwner() {
         capture(pack: pack, scenario: "membersCoOwner") { mode in

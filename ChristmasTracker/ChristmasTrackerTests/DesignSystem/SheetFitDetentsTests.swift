@@ -40,4 +40,15 @@ struct SheetFitDetentsTests {
                 == [.medium, .large]
         )
     }
+
+    /// POLISH5-4 follow-up: the Edit list sheet measured about 70pt from the sheet top (grabber and inline navigation
+    /// bar) to the first form row on a simulator frame; 56 left the form scrolling by about 13pt at normal size.
+    @Test("The navigation bar allowance covers the measured bar (about 70pt)")
+    func navigationBarAllowanceCoversTheMeasuredBar() {
+        #expect(AppSize.sheetNavigationBar >= 70)
+        #expect(
+            SheetFitDetents.detents(measuredHeight: 500, isAccessibilitySize: false, chromeAllowance: AppSize.sheetNavigationBar)
+                == [.height(500 + AppSize.sheetNavigationBar)]
+        )
+    }
 }
