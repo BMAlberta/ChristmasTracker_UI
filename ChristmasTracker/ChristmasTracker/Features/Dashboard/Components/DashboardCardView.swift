@@ -54,13 +54,30 @@ struct DashboardCardView: View {
                     .accessibilityIdentifier(AccessibilityID.make("dashboard.card", id: entry.id))
                 }
 
-            if let tag = entry.tag {
+            if let tag = entry.tag, chipPlacement == .trailing {
                 Tag(state: tag)
                     .padding(AppCardStyle.padding)
                     .allowsHitTesting(false)
                     .accessibilityIdentifier(AccessibilityID.make("dashboard.tag", id: entry.id))
             }
         }
+        // Stacked: the real chip is drawn over the invisible slot below the name and title, as its own element.
+        .overlayPreferenceValue(DashboardChipSlotKey.self) { anchor in
+            GeometryReader { proxy in
+                if chipPlacement == .stacked, let tag = entry.tag, let anchor {
+                    let rect = proxy[anchor]
+                    Tag(state: tag)
+                        .frame(width: rect.width, height: rect.height, alignment: .leading)
+                        .offset(x: rect.minX, y: rect.minY)
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier(AccessibilityID.make("dashboard.tag", id: entry.id))
+                }
+            }
+        }
+    }
+
+    private var chipPlacement: DashboardCardChipPlacement {
+        DashboardCardChipPlacement(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
     }
 
     // MARK: - Card
@@ -96,20 +113,29 @@ struct DashboardCardView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: AppSpacing.md) {
-            AvatarTile(state: AvatarTileState(name: entry.initial, style: hue.map { AvatarTileStyle.person($0) } ?? AvatarTileStyle.own))
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                Text(entry.displayName)
-                    .appText(.rowTitle)
-                    .foregroundStyle(Color.textPrimaryColor)
-                Text(entry.listTitle)
-                    .appText(.secondary)
-                    .foregroundStyle(Color.textMutedColor)
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            HStack(alignment: .top, spacing: AppSpacing.md) {
+                AvatarTile(state: AvatarTileState(name: entry.initial, style: hue.map { AvatarTileStyle.person($0) } ?? AvatarTileStyle.own))
+                VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                    Text(entry.displayName)
+                        .appText(.rowTitle)
+                        .foregroundStyle(Color.textPrimaryColor)
+                    Text(entry.listTitle)
+                        .appText(.secondary)
+                        .foregroundStyle(Color.textMutedColor)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Trailing: the real tag is drawn over the card; this invisible copy keeps the words clear of it.
+                if let tag = entry.tag, chipPlacement == .trailing {
+                    Tag(state: tag).hidden()
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // The real tag is drawn over the card; this invisible copy keeps the words clear of it.
-            if let tag = entry.tag {
-                Tag(state: tag).hidden()
+            // Stacked: an invisible copy below the name and title holds the place of the real chip.
+            if let tag = entry.tag, chipPlacement == .stacked {
+                Tag(state: tag)
+                    .hidden()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .anchorPreference(key: DashboardChipSlotKey.self, value: .bounds) { $0 }
             }
         }
     }
@@ -237,6 +263,14 @@ nonisolated enum DashboardEntryAccessibility {
 }
 
 // MARK: - Parts
+
+/// The bounds of the invisible slot the stacked chip is drawn over.
+private struct DashboardChipSlotKey: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
+    }
+}
 
 private struct CardFigure: View {
     let label: String

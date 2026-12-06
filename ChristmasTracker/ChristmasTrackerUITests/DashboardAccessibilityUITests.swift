@@ -113,4 +113,71 @@ final class DashboardAccessibilityUITests: DashboardUITestCase {
     func testDSH14_largeText_accessibility5DarkLayoutHoldsInEveryDensity() throws {
         try assertLayoutAtLargestText(appearance: "dark")
     }
+
+    // MARK: POLISH3-1 (R7): the tag chip of the Detailed card is below the name and title at accessibility sizes
+    //
+    // What the harness can see: the card is ONE accessibility element (`dashboard.card.<id>`) and its drawn name and
+    // title are hidden from accessibility, so the name and title frames are NOT queryable. The assertions are the
+    // closest ones:
+    //  - the chip (`dashboard.tag.<id>`) top is at least one chip height below the card top. In the trailing layout the
+    //    chip top is only the card padding from the card top; stacked under a name and a title (each at least a line
+    //    of accessibility text) it is padding + two lines, which is more than one chip height;
+    //  - the chip is not beside the text: it starts in the left half of the card and fits inside the card;
+    //  - the card spans at least half the screen, so the full width the name gets is the card's (the name width itself
+    //    cannot be read).
+
+    private static let nearListId = "mock-list-child"
+
+    @MainActor
+    private func assertChipIsStacked(fixture: String, listId: String, expectedWords: String, appearance: String) {
+        let home = launchDashboard(
+            fixture: fixture, dynamicType: "accessibility5", appearance: appearance, dashboardDensity: "detailed"
+        )
+        let card = home.card(id: listId)
+        let tag = home.tag(id: listId)
+        XCTAssertTrue(home.reveal(card), "\(fixture): the card is missing")
+        XCTAssertTrue(home.reveal(tag), "\(fixture): the chip is missing")
+        XCTAssertTrue(tag.label.contains(expectedWords), "\(fixture): the chip words are '\(tag.label)', not '\(expectedWords)'")
+
+        let cardFrame = card.frame
+        let tagFrame = tag.frame
+        XCTAssertGreaterThanOrEqual(
+            tagFrame.minY - cardFrame.minY, tagFrame.height,
+            "\(fixture): the chip is at the top of the card (beside the name), not below the name and title"
+        )
+        XCTAssertLessThan(
+            tagFrame.minX, cardFrame.midX, "\(fixture): the chip sits in the right half of the card (the trailing layout)"
+        )
+        XCTAssertLessThanOrEqual(tagFrame.maxX, cardFrame.maxX + 1, "\(fixture): the chip runs past the card")
+        XCTAssertGreaterThanOrEqual(tagFrame.minX, cardFrame.minX - 1, "\(fixture): the chip starts left of the card")
+        XCTAssertGreaterThanOrEqual(
+            cardFrame.width, home.screenFrame.width / 2, "\(fixture): the card is narrower than half the screen"
+        )
+    }
+
+    @MainActor
+    func testPOLISH3_1_nearLimitChipIsBelowTheNameAtAccessibility5Light() throws {
+        assertChipIsStacked(fixture: "dashNear", listId: Self.nearListId, expectedWords: "Near limit", appearance: "light")
+    }
+
+    @MainActor
+    func testPOLISH3_1_nearLimitChipIsBelowTheNameAtAccessibility5Dark() throws {
+        assertChipIsStacked(fixture: "dashNear", listId: Self.nearListId, expectedWords: "Near limit", appearance: "dark")
+    }
+
+    @MainActor
+    func testPOLISH3_1_overChipIsBelowTheNameAtAccessibility5() throws {
+        assertChipIsStacked(fixture: "dashOver", listId: "mock-list-member", expectedWords: "Over by", appearance: "light")
+    }
+
+    @MainActor
+    func testPOLISH3_1_normalSizeChipStaysTopRight() throws {
+        let home = launchDashboard(fixture: "dashNear", appearance: "light", dashboardDensity: "detailed")
+        let card = home.card(id: Self.nearListId)
+        let tag = home.tag(id: Self.nearListId)
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the card is missing")
+        XCTAssertTrue(tag.waitForExistence(timeout: 10), "the chip is missing")
+        XCTAssertGreaterThanOrEqual(tag.frame.minX, card.frame.midX, "the chip is not in the right half at the normal size")
+        XCTAssertLessThan(tag.frame.minY - card.frame.minY, tag.frame.height * 2, "the chip is not at the top at the normal size")
+    }
 }

@@ -58,9 +58,13 @@ final class ListDetailPurchaseLargeTextUITests: ListDetailUITestCase {
         }
 
         // Reveal the inline error the way LST-25 does: tap the (still tappable) invalid submit button.
-        if !sheet.submit.isHittable {
-            XCTAssertTrue(scrollUntilHittable(sheet.submit, in: app, maxSwipes: 4), "buy.submit is not reachable by scrolling")
+        // POLISH4-1: swipe from the field itself (the keyboard toolbar now sits where an app-level swipe starts).
+        var swipes = 0
+        while !sheet.submit.isHittable, swipes < 4 {
+            sheet.cost.swipeUp()
+            swipes += 1
         }
+        XCTAssertTrue(sheet.submit.isHittable, "buy.submit is not reachable by scrolling")
         sheet.submit.tap()
         XCTAssertTrue(sheet.costError.waitForExistence(timeout: 10), "buy.cost.error did not appear after the tap\(note)")
 
@@ -80,6 +84,163 @@ final class ListDetailPurchaseLargeTextUITests: ListDetailUITestCase {
             XCTAssertLessThanOrEqual(sheet.cost.frame.maxY, keyboard.minY, "buy.cost is under the keyboard")
             XCTAssertLessThanOrEqual(sheet.costError.frame.maxY, keyboard.minY, "buy.cost.error is under the keyboard")
         }
+    }
+
+    // MARK: - POLISH3-2 (R8): the cost row stacks at accessibility sizes
+
+    @MainActor
+    func testPOLISH3_2_accessibility5_sevenDigitCostIsFullyVisibleInAFullWidthField() throws {
+        let (sheet, app) = openSheet(dynamicType: "accessibility5")
+
+        XCTAssertTrue(sheet.cost.isHittable, "buy.cost is not reachable at accessibility 5")
+        sheet.cost.tap()
+        if app.keyboards.count == 0 { sheet.cost.tap() }
+        sheet.cost.typeText("1000000")
+        let note = keyboardFallbackNote(app)
+
+        // The full text reads back (not truncated), then the largest two-decimal amount as well.
+        XCTAssertEqual(sheet.cost.value as? String, "1000000", "buy.cost does not read back the full amount\(note)")
+
+        // Harness limit: the sheet content width is taken from the buy.sheet element's frame (the content has
+        // horizontal padding, so 60 percent of the sheet width is a conservative floor for a full-width field).
+        let sheetWidth = sheet.sheet.frame.width
+        XCTAssertGreaterThan(sheetWidth, 0, "buy.sheet has no frame")
+        XCTAssertGreaterThanOrEqual(
+            sheet.cost.frame.width, sheetWidth * 0.6,
+            "buy.cost width \(sheet.cost.frame.width) is under 60% of the sheet width \(sheetWidth)\(note)"
+        )
+        XCTAssertTrue(sheet.cost.isHittable, "buy.cost is not hittable with the keyboard up\(note)")
+
+        sheet.cost.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+        sheet.cost.typeText("999999.99")
+        XCTAssertEqual(sheet.cost.value as? String, "999999.99", "buy.cost does not read back 999999.99\(note)")
+        XCTAssertGreaterThanOrEqual(sheet.cost.frame.width, sheetWidth * 0.6, "buy.cost narrowed after retyping\(note)")
+    }
+
+    @MainActor
+    func testPOLISH3_2_accessibility5_labelIsAboveTheField() throws {
+        let (sheet, _) = openSheet(dynamicType: "accessibility5")
+        // The "Total cost" label is found as a static text (measured), so its frame is compared to the field's.
+        let sheetWidth = sheet.sheet.frame.width
+        XCTAssertGreaterThanOrEqual(sheet.cost.frame.width, sheetWidth * 0.6, "buy.cost is not full width")
+        let label = sheet.app.staticTexts["Total cost"].firstMatch
+        XCTAssertTrue(label.exists, "the Total cost label is not in the accessibility tree")
+        XCTAssertLessThanOrEqual(label.frame.maxY, sheet.cost.frame.minY, "the label is not above the field")
+        // POLISH4-1: the field top is below the label bottom (stated as the field's minY against the label's maxY).
+        XCTAssertGreaterThanOrEqual(sheet.cost.frame.minY, label.frame.maxY, "the field top is above the label bottom")
+    }
+
+    // MARK: - POLISH4-1 (R10): the keyboard Done button
+
+    /// Types `text`, then taps Done and checks the keyboard is gone and the text is unchanged. Returns false when the
+    /// simulator shows no software keyboard (recorded by the caller; the keyboard-dependent assertions cannot run).
+    @MainActor
+    private func assertDoneDismisses(_ text: String, dynamicType: String?) throws {
+        let (sheet, app) = openSheet(dynamicType: dynamicType)
+        XCTAssertTrue(sheet.cost.isHittable, "buy.cost is not reachable")
+        sheet.cost.tap()
+        if app.keyboards.count == 0 { sheet.cost.tap() }
+        sheet.cost.typeText(text)
+        let summary = "POLISH4-1 keyboards.count=\(app.keyboards.count) text=\(text) dynamicType=\(dynamicType ?? "default")"
+        NSLog("%@", summary)
+        XCTContext.runActivity(named: summary) { activity in
+            let attachment = XCTAttachment(string: summary)
+            attachment.lifetime = .keepAlways
+            activity.add(attachment)
+        }
+        guard app.keyboards.count > 0 else {
+            throw XCTSkip("\(summary): no software keyboard in the simulator, the Done assertions cannot run")
+        }
+        XCTAssertTrue(sheet.keyboardDone.waitForExistence(timeout: 5), "buy.keyboardDone is not above the keyboard")
+        XCTAssertTrue(sheet.keyboardDone.isHittable, "buy.keyboardDone is not hittable")
+        XCTAssertEqual(sheet.keyboardDone.label, "Done")
+        sheet.keyboardDone.tap()
+        XCTAssertTrue(sheet.waitUntilGone(app.keyboards.firstMatch, timeout: 10), "the keyboard is still up after Done")
+        XCTAssertEqual(sheet.cost.value as? String, text, "Done changed the typed text")
+        XCTAssertTrue(sheet.sheet.exists, "Done closed the sheet")
+    }
+
+    @MainActor
+    func testPOLISH4_1_defaultSize_doneDismissesKeyboard_invalidValue() throws {
+        try assertDoneDismisses("abc", dynamicType: nil)
+    }
+
+    @MainActor
+    func testPOLISH4_1_defaultSize_doneDismissesKeyboard_validValue() throws {
+        try assertDoneDismisses("20", dynamicType: nil)
+    }
+
+    @MainActor
+    func testPOLISH4_1_accessibility5_doneDismissesKeyboard_invalidValue() throws {
+        try assertDoneDismisses("abc", dynamicType: "accessibility5")
+    }
+
+    @MainActor
+    func testPOLISH4_1_accessibility5_doneDismissesKeyboard_validValue() throws {
+        try assertDoneDismisses("20", dynamicType: "accessibility5")
+    }
+
+    /// The Done button dismisses whichever field has focus, not only the cost field (here Notes, behind "more").
+    @MainActor
+    func testPOLISH4_1_defaultSize_doneDismissesKeyboardFromNotes() throws {
+        let (sheet, app) = openSheet(dynamicType: nil)
+        sheet.more.tap()
+        let notes = app.descendants(matching: .any)["buy.notes"]
+        XCTAssertTrue(notes.waitForExistence(timeout: 10), "buy.notes did not appear after more")
+        notes.tap()
+        if app.keyboards.count == 0 { notes.tap() }
+        guard app.keyboards.count > 0 else {
+            throw XCTSkip("POLISH4-1 keyboards.count=0: no software keyboard in the simulator, Done cannot be tapped")
+        }
+        notes.typeText("hello")
+        XCTAssertTrue(sheet.keyboardDone.waitForExistence(timeout: 5), "buy.keyboardDone is not above the keyboard")
+        sheet.keyboardDone.tap()
+        XCTAssertTrue(sheet.waitUntilGone(app.keyboards.firstMatch, timeout: 10), "the keyboard is still up after Done on Notes")
+        XCTAssertTrue(sheet.sheet.exists, "Done closed the sheet")
+    }
+
+    @MainActor
+    func testPOLISH4_1_accessibility5_doneThenSubmitShowsTheErrorAndSendsNothing() throws {
+        let (sheet, app) = openSheet(dynamicType: "accessibility5")
+        sheet.cost.tap()
+        if app.keyboards.count == 0 { sheet.cost.tap() }
+        sheet.cost.typeText("abc")
+        guard app.keyboards.count > 0 else {
+            throw XCTSkip("POLISH4-1 keyboards.count=0: no software keyboard in the simulator, Done cannot be tapped")
+        }
+        XCTAssertTrue(sheet.keyboardDone.waitForExistence(timeout: 5), "buy.keyboardDone is not above the keyboard")
+        sheet.keyboardDone.tap()
+        XCTAssertTrue(sheet.waitUntilGone(app.keyboards.firstMatch, timeout: 10), "the keyboard is still up after Done")
+
+        // Done only drops focus (which may already reveal the error); the buttons are reachable by scrolling.
+        if !sheet.submit.isHittable {
+            XCTAssertTrue(scrollUntilHittable(sheet.submit, in: app, maxSwipes: 4), "buy.submit is not reachable after Done")
+        }
+        XCTAssertTrue(sheet.submit.isHittable, "buy.submit is not hittable after Done")
+        sheet.submit.tap()
+        XCTAssertTrue(sheet.costError.waitForExistence(timeout: 10), "buy.cost.error did not appear")
+        XCTAssertEqual(sheet.costError.label, "Enter an amount like 24.99")
+        XCTAssertTrue(sheet.sheet.exists, "the sheet closed: something was sent")
+        XCTAssertTrue(sheet.submit.exists, "buy.submit is gone: something was sent")
+    }
+
+    @MainActor
+    func testPOLISH3_2_defaultSize_labelAndFieldShareOneLine() throws {
+        let (sheet, _) = openSheet(dynamicType: nil)
+        // The label is queried as a static text; the field's height and leading edge back it up as "one line".
+        let label = sheet.app.staticTexts["Total cost"].firstMatch
+        XCTAssertTrue(label.exists, "the Total cost label is not in the accessibility tree")
+        // The field is centred in the row, so its minY can sit a couple of points above the label's minY;
+        // "one line" is asserted as the label's vertical centre lying inside the field's vertical extent.
+        XCTAssertTrue(
+            (sheet.cost.frame.minY...sheet.cost.frame.maxY).contains(label.frame.midY),
+            "the label \(label.frame) is not on the field's line \(sheet.cost.frame)"
+        )
+        XCTAssertLessThanOrEqual(sheet.cost.frame.height, 60, "the cost row is more than one line at the default size")
+        XCTAssertGreaterThan(
+            sheet.cost.frame.minX, sheet.sheet.frame.minX + sheet.sheet.frame.width * 0.2,
+            "the field starts at the leading edge: the label is not on its line"
+        )
     }
 
     @MainActor

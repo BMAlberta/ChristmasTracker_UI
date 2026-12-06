@@ -139,6 +139,8 @@ enum UITestIdentifiers {
         static let sheet = "buy.sheet"
         static let quantity = "buy.quantity"
         static let cost = "buy.cost"
+        /// POLISH4-1 (R10): the Done button of the keyboard toolbar on the cost field.
+        static let keyboardDone = "buy.keyboardDone"
         /// POLISH1-5 (B3): the inline cost error under the field; exists only while an issue is revealed.
         static let costError = "buy.cost.error"
         static let more = "buy.more"

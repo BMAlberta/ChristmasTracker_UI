@@ -46,7 +46,7 @@ extension Color {
     /// Light: #E2E2E2, Dark: #2C3F3A
     static let borderColor = Color("borderColor")
     /// Open (unbought) progress segments and the legend Open swatch (POLISH2-3, R5)
-    /// Light: #E2E2E2, Dark: #3D5750
+    /// Light: #E2E2E2, Dark: #567B71
     static let openSegmentColor = Color("openSegmentColor")
     // MARK: - Status Colors
     /// Item status: available
