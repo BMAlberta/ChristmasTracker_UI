@@ -25,7 +25,9 @@ struct RecordPurchaseQuickForm: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showsMore = false
-    @FocusState private var costIsFocused: Bool
+    /// POLISH4-1: one focus state for every text field of the form, so Done dismisses whichever has focus.
+    private enum FocusedField: Hashable { case cost, store, confirmation, tracking, notes }
+    @FocusState private var focusedField: FocusedField?
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.lg) {
@@ -51,6 +53,15 @@ struct RecordPurchaseQuickForm: View {
                     .foregroundStyle(Color.textMutedColor)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("buy.note")
+            }
+        }
+        .toolbar {
+            // POLISH4-1 (R10): the decimal pad has no return key; Done only drops focus (no submit, no new validation).
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { focusedField = nil }
+                    .accessibilityLabel("Done")
+                    .accessibilityIdentifier("buy.keyboardDone")
             }
         }
     }
@@ -137,10 +148,12 @@ struct RecordPurchaseQuickForm: View {
             .appText(.amount)
             .foregroundStyle(Color.textPrimaryColor)
             .frame(maxWidth: .infinity, alignment: alignment)
-            .focused($costIsFocused)
-            .onChange(of: costIsFocused) { wasFocused, isFocused in
+            .focused($focusedField, equals: .cost)
+            .onChange(of: focusedField) { old, new in
+                let wasFocused = old == .cost
+                let isFocused = new == .cost
                 if wasFocused, !isFocused { onCostFocusLost() }
-                onCostFocusChange(isFocused)
+                if wasFocused != isFocused { onCostFocusChange(isFocused) }
             }
             .accessibilityLabel("Total cost")
             .accessibilityIdentifier("buy.cost")
@@ -193,17 +206,20 @@ struct RecordPurchaseQuickForm: View {
 
     private var moreFields: some View {
         VStack(spacing: AppSpacing.sm) {
-            field("Store name", text: $input.storeName, id: "buy.store", limit: RecordPurchaseFormState.storeNameMaximum)
             field(
-                "Confirmation number", text: $input.confirmationNumber, id: "buy.confirmation",
+                "Store name", text: $input.storeName, id: "buy.store", focus: .store,
+                limit: RecordPurchaseFormState.storeNameMaximum
+            )
+            field(
+                "Confirmation number", text: $input.confirmationNumber, id: "buy.confirmation", focus: .confirmation,
                 limit: RecordPurchaseFormState.confirmationNumberMaximum
             )
             field(
-                "Tracking number", text: $input.trackingNumber, id: "buy.tracking",
+                "Tracking number", text: $input.trackingNumber, id: "buy.tracking", focus: .tracking,
                 limit: RecordPurchaseFormState.trackingNumberMaximum
             )
             field(
-                "Notes", text: $input.notes, id: "buy.notes",
+                "Notes", text: $input.notes, id: "buy.notes", focus: .notes,
                 limit: RecordPurchaseFormState.notesMaximum, axis: .vertical
             )
         }
@@ -211,13 +227,14 @@ struct RecordPurchaseQuickForm: View {
 
     /// A field that cannot hold more than `limit` characters: typed or pasted text is cut to it.
     private func field(
-        _ title: String, text: Binding<String>, id: String, limit: Int, axis: Axis = .horizontal
+        _ title: String, text: Binding<String>, id: String, focus: FocusedField, limit: Int, axis: Axis = .horizontal
     ) -> some View {
         let capped = Binding(
             get: { text.wrappedValue },
             set: { text.wrappedValue = RecordPurchaseFormState.capped($0, to: limit) }
         )
         return TextField(title, text: capped, axis: axis)
+            .focused($focusedField, equals: focus)
             .appText(.body)
             .foregroundStyle(Color.textPrimaryColor)
             .padding(.horizontal, AppSpacing.md)

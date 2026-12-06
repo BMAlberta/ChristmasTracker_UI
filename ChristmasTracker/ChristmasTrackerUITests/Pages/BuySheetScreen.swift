@@ -23,6 +23,8 @@ struct BuySheetScreen {
     var quantityDecrement: XCUIElement { app.buttons[UITestIdentifiers.Buy.quantity + "-Decrement"] }
     var quantityValue: String? { quantity.value as? String }
     var cost: XCUIElement { app.textFields[UITestIdentifiers.Buy.cost] }
+    /// POLISH4-1: the Done button above the keyboard (exists only while the keyboard toolbar is up).
+    var keyboardDone: XCUIElement { app.buttons[UITestIdentifiers.Buy.keyboardDone] }
     /// POLISH1-5 (B3): the inline cost error; its label is the error text.
     var costError: XCUIElement { element(UITestIdentifiers.Buy.costError) }
     var more: XCUIElement { element(UITestIdentifiers.Buy.more) }
