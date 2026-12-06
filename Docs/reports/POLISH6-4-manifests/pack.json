@@ -1,0 +1,27 @@
+{
+  "bundle": "/tmp/ct-ui-results-Screenshots-1796596673-1.xcresult",
+  "exportFolder": "/tmp/p64-export",
+  "frames": {
+    "f9-no-cache-banner-light.png": {"attachment": "listDetailStates-itemsUnavailable-light-01", "uuid": "D89036A6-235A-4154-9CD4-739AE19AFB41"},
+    "f9-no-cache-banner-accessibility5.png": {"attachment": "listDetailStates-itemsUnavailable-accessibility5-02", "uuid": "0230D647-903F-4BEF-A832-FBA32A0D2A26"},
+    "f10-group-header-bought-accessibility5.png": {"attachment": "listDetailBody-groupHeaders-accessibility5-bought", "uuid": "04105CBC-57C0-48C1-9033-AAF8DD52894E"},
+    "f10-group-header-surprises-accessibility5.png": {"attachment": "listDetailBody-groupHeaders-accessibility5-surprises", "uuid": "73F0A9B8-4B03-4E8F-8D91-B0BE64DC3C4A"},
+    "f10-group-header-bought-accessibility5-dark.png": {"attachment": "listDetailBody-groupHeaders-accessibility5-dark-bought", "uuid": "C5F0E90B-3749-49AB-A4C1-31EB3CFBB89E"},
+    "f10-group-header-surprises-accessibility5-dark.png": {"attachment": "listDetailBody-groupHeaders-accessibility5-dark-surprises", "uuid": "89EF2B59-59D7-457C-855D-82230A66CA53"},
+    "f11-members-accessibility5-01.png": {"attachment": "listDetailSheets-membersLarge-accessibility5-01", "uuid": "E8F9B5B7-D16A-47A0-8DDC-62860084DA0D"},
+    "f11-members-accessibility5-02.png": {"attachment": "listDetailSheets-membersLarge-accessibility5-02", "uuid": "1CEA6D99-881C-40B8-858E-37AA918565E8"},
+    "f12-record-purchase-empty-accessibility5-top.png": {"attachment": "listDetailPurchase-sheetEmpty-accessibility5-01", "uuid": "54F116A6-F7D1-48B8-90FD-23FC460C4E3F"},
+    "f12-record-purchase-empty-accessibility5-scrolled.png": {"attachment": "listDetailPurchase-sheetEmpty-accessibility5-02", "uuid": "653172CD-7A77-40EA-878A-1D73407214CB"},
+    "f12-record-purchase-typed-accessibility5.png": {"attachment": "listDetailPurchase-typedCost-accessibility5-03", "uuid": "0A4E156D-F152-4B4E-B3ED-2BC6287A21DC"},
+    "v1-retry-banner-light.png": {"attachment": "listDetailPurchase-errorBanner-light-01", "uuid": "3ABA07B7-A7D1-428A-989F-0E1CDD6C0C8A"},
+    "v1-retry-banner-accessibility5.png": {"attachment": "listDetailPurchase-errorBanner-accessibility5-01", "uuid": "29C95B62-AD15-42ED-BCE3-B3A506859FD5"},
+    "v2-own-tile-emptyRecipient-accessibility5-dark.png": {"attachment": "listDetailBody-emptyRecipient-accessibility5-dark-01", "uuid": "512C108B-5AE5-417A-BC71-033B8AD40A37"},
+    "v2-own-tile-recipient-accessibility5-dark.png": {"attachment": "listDetailBody-recipient-accessibility5-dark-01", "uuid": "4FD2A346-22C2-44CE-9807-BF08359243C2"},
+    "v3-over-tile-rows-light.png": {"attachment": "dashOver-light-rows", "uuid": "247DF853-1413-4590-B132-28E9CABA4433"},
+    "v3-over-tile-rows-dark.png": {"attachment": "dashOver-dark-rows", "uuid": "348B96ED-388C-45B4-8E4D-8D8BD13C9BB6"},
+    "v3-over-tile-rows-accessibility5.png": {"attachment": "dashOver-accessibility5-rows", "uuid": "492555A0-FD9D-4E2E-9A3A-5A85556A8CBA"},
+    "v3-over-tile-rows-accessibility5-lower.png": {"attachment": "dashOver-accessibility5-rows-lower", "uuid": "918C9AAB-1216-4C59-867F-C8E57EFF6800"},
+    "v3-over-tile-rows-accessibility5-dark.png": {"attachment": "dashOver-accessibility5-dark-rows", "uuid": "B367AD38-F2AE-4FDA-A875-DA25CF406AD7"},
+    "v3-over-tile-rows-accessibility5-dark-lower.png": {"attachment": "dashOver-accessibility5-dark-rows-lower", "uuid": "95AD1796-CE40-433C-A217-8946545D7513"}
+  }
+}
