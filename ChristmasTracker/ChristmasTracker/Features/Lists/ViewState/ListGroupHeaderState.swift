@@ -32,6 +32,12 @@ nonisolated enum ListGroupHeaderLayout {
     static func stacksAccessory(dynamicTypeSize: DynamicTypeSize) -> Bool {
         dynamicTypeSize.isAccessibilitySize
     }
+
+    /// F2: at accessibility sizes the icon tile sits above the label, so a long word (SURPRISES) keeps the full
+    /// width instead of breaking inside the word beside the tile.
+    static func stacksTile(dynamicTypeSize: DynamicTypeSize) -> Bool {
+        dynamicTypeSize.isAccessibilitySize
+    }
 }
 
 nonisolated struct ListGroupHeaderState: Equatable, Sendable {
@@ -76,10 +82,11 @@ nonisolated struct ListGroupHeaderState: Equatable, Sendable {
         }
     }
 
-    /// The label as drawn: "STILL TO BUY · 3".
+    /// The label as drawn: "STILL TO BUY · 3", with a non-breaking space before the dot so "· 3" stays attached
+    /// to the word before it and a wrapped line never starts with the dot (F2).
     var displayText: String {
         guard let count else { return title.uppercased() }
-        return "\(title.uppercased()) · \(count)"
+        return NonBreakingText.joinedWithDots([title.uppercased(), "\(count)"])
     }
 
     /// The label as spoken: "Still to buy, 3", then the note.

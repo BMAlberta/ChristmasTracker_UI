@@ -14,7 +14,14 @@ nonisolated enum ListDetailItemsAvailability: Equatable, Sendable {
     case unavailable
 
     static let title = "Items unavailable"
-    static let message = "Pull down to try again."
+    /// POLISH5 (F3): the banner above the card. The card itself carries no instruction.
+    static let bannerText = LoadFailurePolicy.itemsUnavailableText
+
+    /// With no cached items the stale-data banner ("Couldn't update. Showing saved data.") would contradict the
+    /// card, so it reads the items text; every other banner message is kept.
+    static func bannerMessage(_ message: String, availability: ListDetailItemsAvailability) -> String {
+        availability == .unavailable && message == LoadFailurePolicy.staleDataText ? bannerText : message
+    }
 
     static func make(itemsLoadFailed: Bool, hasItems: Bool) -> ListDetailItemsAvailability {
         itemsLoadFailed && !hasItems ? .unavailable : .available

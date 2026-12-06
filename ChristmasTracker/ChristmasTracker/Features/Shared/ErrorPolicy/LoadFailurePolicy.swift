@@ -28,6 +28,9 @@ nonisolated enum LoadFailurePolicy {
 
     static let staleDataText = "Couldn't update. Showing saved data."
 
+    /// POLISH5 (F3): a list detail whose items failed to load with nothing cached.
+    static let itemsUnavailableText = "Couldn't load the items."
+
     /// Group priority; notFound and sessionEnded are handled before grouping.
     private static let priority: [LoadFailureCategory] = [
         .unreachable, .timeout, .server, .rateLimited, .forbidden, .other

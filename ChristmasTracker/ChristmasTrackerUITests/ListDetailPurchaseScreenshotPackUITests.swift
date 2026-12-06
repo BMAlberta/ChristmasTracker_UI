@@ -136,14 +136,23 @@ final class ListDetailPurchaseScreenshotPackUITests: ListDetailScreenshotPackCas
         }
     }
 
+    /// POLISH5-4 (F8): ONE frame per mode, taken at the toast's settled state. The toast lives about two seconds, so the
+    /// generic loop (a shot, then swipes and more shots) caught it mid-fade in frame 02 and gone in frame 06. Here the
+    /// pack waits for the toast to exist (an expectation, no sleep; animations are off in the UI test launch, so it is
+    /// at rest when it exists) and shoots at once. No swipe follows; the sheet is checked gone after the shot.
     @MainActor
     func testScreenshotPack_toast() {
-        capture(pack: pack, scenario: "toast") { mode in
+        for mode in Self.modes {
             let (detail, sheet) = reachSheet(item: openItem, mode: mode)
             sheet.typeCost("20")
             sheet.submit.tap()
-            XCTAssertTrue(sheet.toast.waitForExistence(timeout: 10))
-            return detail.app
+            XCTAssertTrue(sheet.toast.waitForExistence(timeout: 10), "toast \(mode.name): no toast")
+            // Shoot at once: every element query costs about a second and the toast lasts about two (the first
+            // version of this test queried the sheet and the frame first and lost the toast).
+            let shot = detail.app.screenshot()
+            attach(shot, name: "\(pack)-toast-\(mode.name)-01")
+            XCTAssertFalse(sheet.sheet.exists, "toast \(mode.name): the sheet was still open behind the toast")
+            detail.app.terminate()
         }
     }
 }

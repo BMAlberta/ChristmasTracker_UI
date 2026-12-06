@@ -3,8 +3,8 @@
 //  ChristmasTracker
 //
 //  The inline banner for an error while recording a purchase. The message is the error's plain
-//  message; Try Again only when retrying can help; always dismissible. The ended session has no
-//  banner: the sign-in flow takes over. An unconfirmed failure has no Try Again; it offers the two
+//  message; Retry only when retrying can help; always dismissible. The ended session has no
+//  banner: the sign-in flow takes over. An unconfirmed failure has no Retry; it offers the two
 //  actions Check Item and Record Again instead.
 //
 
@@ -21,7 +21,8 @@ nonisolated enum RecordPurchaseErrorPresentation {
         if error == .unconfirmed {
             return InlineErrorBannerState(message: error.userMessage, actions: [.checkItem, .recordAgain, .dismiss])
         }
-        return InlineErrorBannerState(message: error.userMessage, canRetry: error.isRetryable, isDismissible: true)
+        let actions: [InlineErrorBannerAction] = error.isRetryable ? [.retry, .dismiss] : [.dismiss]
+        return InlineErrorBannerState(message: error.userMessage, actions: actions)
     }
 
     /// Non-nil only for an unconfirmed failure.

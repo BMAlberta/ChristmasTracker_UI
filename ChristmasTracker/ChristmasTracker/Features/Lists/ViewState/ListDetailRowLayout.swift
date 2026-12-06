@@ -65,7 +65,8 @@ nonisolated struct ListDetailRowLayout: Equatable, Sendable {
         case .detailed, .gallery:
             return .belowMeta
         case .compact:
-            return dynamicTypeSize.isAccessibilitySize ? .belowMeta : .onMetaLine
+            // F6: always the meta line; the row's ViewThatFits wraps the pill below only when it does not fit.
+            return .onMetaLine
         }
     }
 

@@ -52,6 +52,9 @@ enum AppSize {
     static let fullErrorBottomInset: CGFloat = 96
     /// Minimum row height.
     static let minRowHeight: CGFloat = 64
+    /// The grabber and inline navigation bar a fit-content sheet's scroll content does not include (Edit list,
+    /// POLISH5-1; 56 was too short by about 13pt, measured from the POLISH5-4 frames).
+    static let sheetNavigationBar: CGFloat = 72
     /// Default avatar tile.
     static let avatar: CGFloat = 40
     /// Smaller avatar tile of the Compact card and the Rows density.

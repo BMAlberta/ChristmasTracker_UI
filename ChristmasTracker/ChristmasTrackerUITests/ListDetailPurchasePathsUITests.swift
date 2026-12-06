@@ -55,10 +55,11 @@ final class ListDetailPurchasePathsUITests: ListDetailUITestCase {
         let sheet = openBuySheet(detail, item: openItem)
         submit(sheet, cost: "20")
         XCTAssertTrue(sheet.banner.waitForExistence(timeout: 15), "no error banner in the sheet")
-        XCTAssertTrue(sheet.tryAgain.exists, "a server error has no Try Again")
+        XCTAssertTrue(sheet.retry.exists, "a server error has no Retry")
+        XCTAssertFalse(sheet.oldTryAgain.exists, "the banner still says Try Again")
         XCTAssertFalse(sheet.toast.exists, "an error is shown as a toast")
 
-        sheet.tryAgain.tap()
+        sheet.retry.tap()
         assertRecorded(detail, sheet, item: openItem)
     }
 
@@ -77,7 +78,8 @@ final class ListDetailPurchasePathsUITests: ListDetailUITestCase {
     func testLostResponse_bannerOffersCheckItemAndRecordAgainNeverTryAgain() throws {
         let (detail, sheet) = loseTheResponse()
         XCTAssertTrue(sheet.recordAgain.exists, "no Record Again after a lost response")
-        XCTAssertFalse(sheet.tryAgain.exists, "a lost response offers Try Again")
+        XCTAssertFalse(sheet.retry.exists, "a lost response offers Retry")
+        XCTAssertFalse(sheet.oldTryAgain.exists, "a lost response offers Try Again")
         XCTAssertTrue(
             detail.element(labelContaining: "confirm whether this purchase was recorded").exists,
             "the unconfirmed message is not shown"
@@ -140,7 +142,7 @@ final class ListDetailPurchasePathsUITests: ListDetailUITestCase {
         XCTAssertFalse(sheet.toast.exists, "a 404 shows the recorded toast")
         XCTAssertFalse(sheet.banner.exists, "a 404 leaves a banner in the sheet")
         XCTAssertFalse(detail.serverErrorMessage.exists, "a 404 shows a server error on the screen")
-        XCTAssertFalse(detail.tryAgain.exists, "a 404 offers Try Again")
+        XCTAssertFalse(detail.actionRetry.exists, "a 404 offers Retry")
         XCTAssertTrue(detail.root.exists, "the screen is gone after a 404")
         XCTAssertFalse(
             detail.element(labelContaining: "forbidden").exists || detail.element(labelContaining: "permission").exists,

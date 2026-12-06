@@ -50,6 +50,11 @@ nonisolated struct InlineErrorBannerState: Equatable, Sendable {
         self.actions = actions
     }
 
+    /// POLISH5 (F5): the same banner with "Retry" in place of "Try Again" (the wording of the list detail path).
+    func usingRetryWording() -> InlineErrorBannerState {
+        InlineErrorBannerState(message: message, actions: actions.map { $0 == .tryAgain ? .retry : $0 })
+    }
+
     var accessibilityLabel: String { "Error. " + message }
 
     /// Posted to VoiceOver when the banner appears.

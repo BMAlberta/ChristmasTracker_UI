@@ -127,6 +127,7 @@ enum UITestIdentifiers {
         static let leaveCancel = "menu.leave.cancel"
         static let membersRowPrefix = "members.row"
         static let membersRemove = "members.remove"
+        static let membersName = "members.name"
         static let membersAdd = "members.add"
         static let membersClose = "members.close"
         static let membersBanner = "members.actionBanner"

@@ -12,6 +12,8 @@ import SwiftUI
 
 struct ListDetailBannersView: View {
     let loadBanners: [LoadBanner]
+    /// F3: with no cached items the stale banner says the items could not load.
+    var itemsAvailability: ListDetailItemsAvailability = .available
     let actionBanner: InlineErrorBannerState?
     let onRetryLoad: ([LoadSource]) -> Void
     let onDismissLoad: ([LoadSource]) -> Void
@@ -20,10 +22,10 @@ struct ListDetailBannersView: View {
 
     var body: some View {
         ForEach(Array(loadBanners.enumerated()), id: \.offset) { _, banner in
-            if banner.message == LoadFailurePolicy.staleDataText {
+            if ListDetailLoadBannerPresentation.isStale(banner) {
                 // LST1-6c: the stale-data banner of spec 02 offers Retry (and Dismiss) with identifiers.
                 InlineErrorBanner(
-                    state: InlineErrorBannerState(message: banner.message, actions: [.retry, .dismiss]),
+                    state: ListDetailLoadBannerPresentation.state(for: banner, availability: itemsAvailability),
                     onDismiss: { onDismissLoad(banner.retryTargets) },
                     onRetry: { onRetryLoad(banner.retryTargets) },
                     messageIdentifier: "list.banner.stale",
@@ -31,17 +33,17 @@ struct ListDetailBannersView: View {
                 )
             } else {
                 InlineErrorBanner(
-                    state: LoadBannerPresentation.state(for: banner),
-                    onTryAgain: { onRetryLoad(banner.retryTargets) },
-                    onDismiss: { onDismissLoad(banner.retryTargets) }
+                    state: ListDetailLoadBannerPresentation.state(for: banner, availability: itemsAvailability),
+                    onDismiss: { onDismissLoad(banner.retryTargets) },
+                    onRetry: { onRetryLoad(banner.retryTargets) }
                 )
             }
         }
         if let actionBanner {
             InlineErrorBanner(
                 state: actionBanner,
-                onTryAgain: onRetryAction,
-                onDismiss: onDismissAction
+                onDismiss: onDismissAction,
+                onRetry: onRetryAction
             )
         }
     }

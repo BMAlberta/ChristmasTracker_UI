@@ -1,0 +1,44 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Configuration 1",
+        "deviceId" : "75A7BAE2-47DA-428F-BE13-B49B9135A6B9",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "E9F970B9-9282-4FB0-956D-A0B102458B37.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "listDetailPurchase-toast-accessibility5-dark-01_0_61D717A3-F64F-4F2C-8514-E9753E75BEAD.png",
+        "timestamp" : 1796587202.298
+      },
+      {
+        "configurationName" : "Configuration 1",
+        "deviceId" : "75A7BAE2-47DA-428F-BE13-B49B9135A6B9",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "A881EBBC-8404-43D4-B7BB-EFC9F0090525.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "listDetailPurchase-toast-accessibility5-01_0_70F5DC34-9367-4027-BF73-9AE44BA4D1CE.png",
+        "timestamp" : 1796587180.814
+      },
+      {
+        "configurationName" : "Configuration 1",
+        "deviceId" : "75A7BAE2-47DA-428F-BE13-B49B9135A6B9",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "B65E8945-EC2B-4E56-8107-00330E9A2957.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "listDetailPurchase-toast-dark-01_0_D8888380-5EB5-4A06-ABB7-AE423762E953.png",
+        "timestamp" : 1796587159.291
+      },
+      {
+        "configurationName" : "Configuration 1",
+        "deviceId" : "75A7BAE2-47DA-428F-BE13-B49B9135A6B9",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "230612CC-D38A-4198-97F6-D481E6FFBC91.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "listDetailPurchase-toast-light-01_0_E4442548-6A80-4A52-9AE9-820FC44EEEC8.png",
+        "timestamp" : 1796587145.337
+      }
+    ],
+    "testIdentifier" : "ListDetailPurchaseScreenshotPackUITests/testScreenshotPack_toast()",
+    "testIdentifierURL" : "test://com.apple.xcode/ChristmasTracker/ChristmasTrackerUITests/ListDetailPurchaseScreenshotPackUITests/testScreenshotPack_toast"
+  }
+]

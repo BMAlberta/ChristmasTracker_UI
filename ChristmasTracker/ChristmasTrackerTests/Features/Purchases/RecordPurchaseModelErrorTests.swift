@@ -128,7 +128,7 @@ struct RecordPurchaseModelErrorTests {
 
         let banner = try #require(sut.model.errorBanner)
         #expect(banner == InlineErrorBannerState(
-            message: PurchaseError.rateLimited(retryAfter: 30).userMessage, canRetry: true, isDismissible: true
+            message: PurchaseError.rateLimited(retryAfter: 30).userMessage, actions: [.retry, .dismiss]
         ))
     }
 

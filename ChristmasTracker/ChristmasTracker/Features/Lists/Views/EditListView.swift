@@ -142,6 +142,7 @@ struct EditListView: View {
             .font(.appBody)
             .scrollContentBackground(.hidden)
             .background(Color.backgroundPrimaryColor)
+            .appFitContentSheet(chromeAllowance: AppSize.sheetNavigationBar)
             .navigationTitle("Edit List")
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: coOwnerState.showsRemove) { _, offered in

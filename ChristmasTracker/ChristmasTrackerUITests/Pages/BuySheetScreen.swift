@@ -41,8 +41,10 @@ struct BuySheetScreen {
     var store: XCUIElement { app.textFields[UITestIdentifiers.Buy.store] }
     var toast: XCUIElement { element(UITestIdentifiers.Buy.toast) }
     /// LST1-9: the actions of the in-sheet banner (the banner's buttons have no identifiers; their words are the
-    /// contract): Try Again after a server error, Check Item and Record Again after a lost response.
-    var tryAgain: XCUIElement { app.buttons["Try Again"].firstMatch }
+    /// contract): Retry after a server error (POLISH5 F5), Check Item and Record Again after a lost response.
+    var retry: XCUIElement { app.buttons["Retry"].firstMatch }
+    /// The old wording; no purchase banner shows it any more.
+    var oldTryAgain: XCUIElement { app.buttons["Try Again"].firstMatch }
     var checkItem: XCUIElement { app.buttons["Check Item"].firstMatch }
     var recordAgain: XCUIElement { app.buttons["Record Again"].firstMatch }
 

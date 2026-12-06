@@ -16,16 +16,21 @@ struct PrimaryButtonStyle: ButtonStyle {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func makeBody(configuration: Configuration) -> some View {
         let labelColor = Color(label: PrimaryButtonLabelTable.label(mode: colorScheme.themeMode))
+        let sizing = PrimaryButtonSizing.rule(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
         configuration.label
             .font(.appHeadline)
             .foregroundStyle(labelColor)
             // A ProgressView inside the label takes the label color, not the app tint.
             .tint(labelColor)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, AppSpacing.lg)
-            .frame(minHeight: PrimaryButtonLabelTable.minimumHeight)
+            // POLISH5 (R11): at accessibility sizes the button grows with its label (padding above and below).
+            .padding(.vertical, sizing.verticalPadding)
+            .frame(minHeight: sizing.minimumHeight)
             // POLISH3-3 (R9): a dimmed (still tappable) button dims only the fill; the label stays full strength
             // so it keeps 4.5:1. A truly disabled button still dims as a whole.
             .background(Color.primaryColor.opacity(dimmed ? dimmedFillOpacity : 1), in: Capsule())

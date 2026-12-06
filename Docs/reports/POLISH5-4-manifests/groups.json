@@ -1,0 +1,44 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Configuration 1",
+        "deviceId" : "75A7BAE2-47DA-428F-BE13-B49B9135A6B9",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "1891121A-7642-477A-8422-186544BE24B0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "listDetailBody-groupHeaders-accessibility5-dark-surprises_0_CDB3725D-87DB-4AEC-B564-ACC64ADDBDA3.png",
+        "timestamp" : 1796587355.756
+      },
+      {
+        "configurationName" : "Configuration 1",
+        "deviceId" : "75A7BAE2-47DA-428F-BE13-B49B9135A6B9",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "DCE19814-F54F-492F-B48E-A98D54C63D93.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "listDetailBody-groupHeaders-accessibility5-dark-bought_0_F109D6D6-2585-47E0-817E-3DF2C17A88A2.png",
+        "timestamp" : 1796587350.347
+      },
+      {
+        "configurationName" : "Configuration 1",
+        "deviceId" : "75A7BAE2-47DA-428F-BE13-B49B9135A6B9",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "B9D9A5F6-0114-4077-824F-FBA6870667A4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "listDetailBody-groupHeaders-accessibility5-surprises_0_C803A167-F1B7-46EC-913C-F5FC278B5288.png",
+        "timestamp" : 1796587333.69
+      },
+      {
+        "configurationName" : "Configuration 1",
+        "deviceId" : "75A7BAE2-47DA-428F-BE13-B49B9135A6B9",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "17ACB85F-E842-438C-BD2B-213B740043E4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "listDetailBody-groupHeaders-accessibility5-bought_0_1F6AE8B8-86F8-43A9-BBC0-0E0FC92FAE45.png",
+        "timestamp" : 1796587328.045
+      }
+    ],
+    "testIdentifier" : "ListDetailBody3ScreenshotPackUITests/testScreenshotPack_groupHeaders()",
+    "testIdentifierURL" : "test://com.apple.xcode/ChristmasTracker/ChristmasTrackerUITests/ListDetailBody3ScreenshotPackUITests/testScreenshotPack_groupHeaders"
+  }
+]

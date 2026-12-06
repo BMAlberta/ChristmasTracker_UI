@@ -112,7 +112,8 @@ struct DashboardDenseEntryView: View {
         AvatarTile(
             state: AvatarTileState(name: entry.initial, style: hue.map { AvatarTileStyle.person($0) } ?? AvatarTileStyle.own),
             size: AppSize.avatarSmall,
-            iconName: isRows ? entry.tag?.resolvedIcon : nil
+            iconName: isRows ? entry.tag?.resolvedIcon : nil,
+            tagColors: isRows ? entry.tag.flatMap { TagTileColors(tone: $0.tone) } : nil
         )
     }
 

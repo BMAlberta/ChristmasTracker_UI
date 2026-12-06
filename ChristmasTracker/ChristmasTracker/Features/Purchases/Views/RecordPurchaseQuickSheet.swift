@@ -145,10 +145,10 @@ struct RecordPurchaseQuickContent: View {
             if let banner = model.errorBanner {
                 InlineErrorBanner(
                     state: banner,
-                    onTryAgain: { Task { await model.retry() } },
                     onCheckItem: { model.checkItem() },
                     onRecordAgain: { Task { await model.recordAgain() } },
-                    onDismiss: { model.dismissError() }
+                    onDismiss: { model.dismissError() },
+                    onRetry: { Task { await model.retry() } }
                 )
                 .accessibilityIdentifier("buy.banner")
             }

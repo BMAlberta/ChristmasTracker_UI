@@ -45,31 +45,43 @@ struct ListGroupHeader<Accessory: View>: View {
     }
 
     private var heading: some View {
-        HStack(alignment: .top, spacing: tileGap) {
-            Image(systemName: state.iconName)
-                .appText(.pillTag)
-                .foregroundStyle(state.tint.iconPair.color)
-                .frame(width: tileSize, height: tileSize)
-                .background(
-                    state.tint.tilePair.color,
-                    in: RoundedRectangle(cornerRadius: AppRadius.groupTile, style: .continuous)
-                )
-            VStack(alignment: .leading, spacing: AppSpacing.xs) {
-                Text(state.displayText)
-                    .appText(.sectionLabel)
-                    .foregroundStyle(ListGroupHeaderState.wordPair.color)
-                if let note = state.note {
-                    Text(note)
-                        .appText(.secondary)
-                        .foregroundStyle(ListGroupHeaderState.wordPair.color)
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
+        let stacked = ListGroupHeaderLayout.stacksTile(dynamicTypeSize: dynamicTypeSize)
+        let arrangement = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: tileGap))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: tileGap))
+        return arrangement {
+            tile
+            words
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.accessibilityLabel)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier(state.identifier)
+    }
+
+    private var tile: some View {
+        Image(systemName: state.iconName)
+            .appText(.pillTag)
+            .foregroundStyle(state.tint.iconPair.color)
+            .frame(width: tileSize, height: tileSize)
+            .background(
+                state.tint.tilePair.color,
+                in: RoundedRectangle(cornerRadius: AppRadius.groupTile, style: .continuous)
+            )
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text(state.displayText)
+                .appText(.sectionLabel)
+                .foregroundStyle(ListGroupHeaderState.wordPair.color)
+            if let note = state.note {
+                Text(note)
+                    .appText(.secondary)
+                    .foregroundStyle(ListGroupHeaderState.wordPair.color)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

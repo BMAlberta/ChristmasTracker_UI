@@ -285,7 +285,9 @@ struct RecordPurchaseModelUnconfirmedTests {
 
         await sut.model.recordTapped()
 
-        let expected = InlineErrorBannerState(message: error.userMessage, canRetry: error.isRetryable, isDismissible: true)
+        let expected = InlineErrorBannerState(
+            message: error.userMessage, actions: error.isRetryable ? [.retry, .dismiss] : [.dismiss]
+        )
         #expect(sut.model.errorBanner == expected)
         #expect(sut.model.errorBanner?.actions.contains(.checkItem) == false)
         #expect(sut.model.errorBanner?.actions.contains(.recordAgain) == false)

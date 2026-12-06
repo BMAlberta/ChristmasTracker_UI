@@ -12,20 +12,23 @@ struct AvatarTile: View {
     let state: AvatarTileState
     /// An SF Symbol shown instead of the initial (the Rows density shows the tag's icon); nil shows the initial.
     let iconName: String?
+    /// POLISH5-3 (Q4): when a tag's icon replaces the initial, the tile takes the tag's tone; nil keeps the hue.
+    let tagColors: TagTileColors?
     @ScaledMetric private var size: CGFloat
 
-    init(state: AvatarTileState, size: CGFloat = AppSize.avatar, iconName: String? = nil) {
+    init(state: AvatarTileState, size: CGFloat = AppSize.avatar, iconName: String? = nil, tagColors: TagTileColors? = nil) {
         self.state = state
         self.iconName = iconName
+        self.tagColors = tagColors
         _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
 
     var body: some View {
         content
-            .foregroundStyle(state.style.initialPair.color)
+            .foregroundStyle((tagColors?.iconPair ?? state.style.initialPair).color)
             .frame(width: size, height: size)
             .background(
-                state.style.tintPair.color,
+                (tagColors?.fillPair ?? state.style.tileFillPair).color,
                 in: RoundedRectangle(cornerRadius: AppRadius.avatar, style: .continuous)
             )
             .accessibilityHidden(state.isDecorative)
