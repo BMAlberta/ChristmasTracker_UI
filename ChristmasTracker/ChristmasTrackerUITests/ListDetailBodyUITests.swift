@@ -74,6 +74,35 @@ final class ListDetailBodyUITests: XCTestCase {
         XCTAssertTrue(screen.sentence.label.contains("Archived"), screen.sentence.label)
     }
 
+    // MARK: Header avatar tile (POLISH7-1, G1)
+
+    /// The tile is 40pt at the default size and stops at 72pt at accessibility 5 (it was about 112pt).
+    @MainActor
+    private func assertHeaderAvatar(_ scenario: String) {
+        let normal = ListDetailBodyScreen.launch(scenario: scenario)
+        XCTAssertTrue(normal.waitUntilVisible(), "\(scenario): the list detail body did not appear")
+        XCTAssertTrue(normal.headerAvatar.exists, "\(scenario): the header avatar tile is missing")
+        XCTAssertEqual(normal.headerAvatar.frame.height, 40, accuracy: 0.5, "\(scenario) default size: \(normal.headerAvatar.frame)")
+        normal.app.terminate()
+
+        let large = ListDetailBodyScreen.launch(scenario: scenario, dynamicType: "accessibility5")
+        XCTAssertTrue(large.waitUntilVisible(), "\(scenario): the list detail body did not appear at accessibility5")
+        XCTAssertTrue(large.headerAvatar.exists, "\(scenario): the header avatar tile is missing at accessibility5")
+        let height = large.headerAvatar.frame.height
+        XCTAssertLessThanOrEqual(height, 72 + 0.5, "\(scenario): the tile is \(height)pt tall at accessibility5")
+        XCTAssertGreaterThan(height, 40, "\(scenario): the tile did not scale at accessibility5 (\(height)pt)")
+    }
+
+    @MainActor
+    func testPOLISH7_1_recipient_headerAvatarIsCappedAt72ptAtAccessibility5() {
+        assertHeaderAvatar("recipient")
+    }
+
+    @MainActor
+    func testPOLISH7_1_emptyRecipient_headerAvatarIsCappedAt72ptAtAccessibility5() {
+        assertHeaderAvatar("emptyRecipient")
+    }
+
     // MARK: Helpers
 
     @MainActor

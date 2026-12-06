@@ -170,6 +170,7 @@ enum UITestIdentifiers {
         static let add = "list.add"
         /// LST1-6c: the wired screen.
         static let header = "list.header"
+        static let headerAvatar = "list.header.avatar"
         static let back = "list.back"
         static let menu = "list.menu"
         static let bannerStale = "list.banner.stale"

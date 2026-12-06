@@ -21,6 +21,9 @@ nonisolated enum ListDetailHeaderLayout {
     /// a wrapped title does not push the tile down (POLISH1-4, B5).
     static let avatarAlignment: VerticalAlignment = .top
 
+    /// Identifier of the header avatar tile's frame, for UI tests (G1).
+    static let avatarIdentifier = "list.header.avatar"
+
     static func stacksAvatar(dynamicTypeSize: DynamicTypeSize) -> Bool {
         dynamicTypeSize.isAccessibilitySize
     }

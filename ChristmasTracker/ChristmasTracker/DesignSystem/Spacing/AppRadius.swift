@@ -65,6 +65,9 @@ enum AppSize {
     static let groupTile: CGFloat = 24
     /// Largest the group header icon tile grows to with Dynamic Type (POLISH6-2, F10).
     static let groupTileMax: CGFloat = 44
+    /// Largest the list detail header's avatar tile (the initial tile and the own-list gift tile) grows to with
+    /// Dynamic Type (POLISH7-1, G1). It was about 112pt at accessibility 5; the circular buttons stop at 56.
+    static let headerAvatarMax: CGFloat = 72
     /// Stroke of an outlined pill.
     static let pillOutlineWidth: CGFloat = 1
     /// Dash and gap lengths of the surprise pill outline.
