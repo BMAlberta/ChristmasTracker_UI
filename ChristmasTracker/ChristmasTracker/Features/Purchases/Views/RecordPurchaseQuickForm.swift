@@ -19,6 +19,8 @@ struct RecordPurchaseQuickForm: View {
     /// POLISH1-5 (B3): the revealed cost issue (nil until revealed) and the report of the field losing focus.
     let costIssue: TotalCostIssue?
     let onCostFocusLost: () -> Void
+    /// POLISH2-1: the sheet scrolls the cost row into view when the field takes focus.
+    let onCostFocusChange: (Bool) -> Void
     @Binding var input: RecordPurchaseFormInput
 
     @State private var showsMore = false
@@ -30,8 +32,11 @@ struct RecordPurchaseQuickForm: View {
             VStack(spacing: AppSpacing.md) {
                 quantityRow
                 Divider()
-                costRow
-                if let costIssue { costError(costIssue) }
+                VStack(spacing: AppSpacing.md) {
+                    costRow
+                    if let costIssue { costError(costIssue) }
+                }
+                .id(RecordSheetScrollAnchor.cost)
                 Divider()
                 moreButton
                 if showsMore { moreFields }
@@ -107,6 +112,7 @@ struct RecordPurchaseQuickForm: View {
                 .focused($costIsFocused)
                 .onChange(of: costIsFocused) { wasFocused, isFocused in
                     if wasFocused, !isFocused { onCostFocusLost() }
+                    onCostFocusChange(isFocused)
                 }
                 .accessibilityLabel("Total cost")
                 .accessibilityIdentifier("buy.cost")

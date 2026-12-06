@@ -37,7 +37,9 @@ nonisolated enum ThemeTestSupport {
         .budgetOver: ("#B23A48", "#E8737E"),
         .highlightStrong: ("#9C7A2E", "#E4C76A"),
         .budgetWarningBar: ("#9C7A2E", "#E4C76A"),
-        .onPrimary: ("#FFFFFF", "#0F1A17")
+        .onPrimary: ("#FFFFFF", "#0F1A17"),
+        // POLISH2-3 (R5): the open progress segment; light is the border value, dark is one step lighter.
+        .openSegment: ("#E2E2E2", "#3D5750")
     ]
 
     static let expectedColorsetNames: [ThemeToken: String] = [
@@ -61,7 +63,8 @@ nonisolated enum ThemeTestSupport {
         .budgetOver: "budgetOverColor",
         .highlightStrong: "highlightStrongColor",
         .budgetWarningBar: "budgetWarningBarColor",
-        .onPrimary: "onPrimaryColor"
+        .onPrimary: "onPrimaryColor",
+        .openSegment: "openSegmentColor"
     ]
 
     static func expectedHex(_ token: ThemeToken, _ mode: ThemeMode) -> String {

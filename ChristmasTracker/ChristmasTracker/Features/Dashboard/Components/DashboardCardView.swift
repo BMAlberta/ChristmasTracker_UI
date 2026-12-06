@@ -274,7 +274,7 @@ struct DashboardLegendItem: View {
     var body: some View {
         HStack(spacing: AppSpacing.xs) {
             Capsule()
-                .fill(filled ? Self.filledMetric.color : Color.borderColor)
+                .fill(filled ? Self.filledMetric.color : Color.openSegmentColor)
                 .frame(width: AppSpacing.md, height: AppSpacing.sm)
                 .accessibilityHidden(true)
             Text(text)
@@ -301,12 +301,12 @@ struct DashboardItemsBar: View {
             if total <= Self.segmentLimit {
                 HStack(spacing: AppSpacing.xs) {
                     ForEach(0..<max(total, 0), id: \.self) { index in
-                        Capsule().fill(index < bought ? fillColor : Color.borderColor)
+                        Capsule().fill(index < bought ? fillColor : Color.openSegmentColor)
                     }
                 }
             } else {
                 Capsule()
-                    .fill(Color.borderColor)
+                    .fill(Color.openSegmentColor)
                     .overlay(alignment: .leading) {
                         GeometryReader { proxy in
                             Capsule()

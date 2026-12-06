@@ -4,7 +4,7 @@
 //
 //  LST1-9: the SCREENSHOT PACK of the quick record-purchase sheet (see `ListDetailScreenshotPackCase`; NOT a
 //  regression test, skipped in Full, run only in the Screenshots plan). Scenarios, each in four modes: the sheet
-//  empty, with a typed cost, with the over-purchase note, the budget-check step, the confirm in flight, the error
+//  empty, with a typed cost (POLISH2-2: abc, 1000000, valid), with the over-purchase note, the budget-check step, the confirm in flight, the error
 //  banner and the toast. The in-flight shot is best effort: the mock answers at once, so the shot may already show
 //  the sheet closed or the toast.
 //  Names: `listDetailPurchase-<scenario>-<light|dark|accessibility5|accessibility5-dark>-<nn>`.
@@ -33,13 +33,51 @@ final class ListDetailPurchaseScreenshotPackUITests: ListDetailScreenshotPackCas
         }
     }
 
+    /// POLISH2-2 (R1): three frames per mode instead of five copies of a valid "20": (01) "abc" with the inline error
+    /// "Enter an amount like 24.99" and the button label "Enter the total cost", (02) "1000000" with "Enter an amount
+    /// under $1,000,000" and the same label, (03) a valid amount. The app shows the error only after a tap on the
+    /// disabled-looking submit button (LST-25), so the pack taps it once after typing "abc"; the too-large amount
+    /// keeps the error already revealed. At accessibility5 the buttons are the last items of the scroll content, so the
+    /// sheet is scrolled to reach the button for the tap and scrolled back so the field and the error are on screen.
     @MainActor
     func testScreenshotPack_typedCost() {
-        capture(pack: pack, scenario: "typedCost") { mode in
+        for mode in Self.modes {
             let (detail, sheet) = reachSheet(item: openItem, mode: mode)
-            sheet.typeCost("20")
-            return detail.app
+            func shot(_ n: Int) {
+                attach(detail.app.screenshot(), name: "\(pack)-typedCost-\(mode.name)-\(String(format: "%02d", n))")
+            }
+            sheet.typeCost("abc")
+            for _ in 0..<4 where !sheet.submit.isHittable { sheet.sheet.swipeUp() }
+            sheet.submit.tap()
+            XCTAssertTrue(sheet.costError.waitForExistence(timeout: 10), "typedCost \(mode.name): no inline error for abc")
+            showCostAndError(sheet)
+            shot(1)
+            scrollToCost(sheet)
+            sheet.replaceCost("1000000")
+            XCTAssertTrue(sheet.costError.waitForExistence(timeout: 10), "typedCost \(mode.name): no error for 1000000")
+            showCostAndError(sheet)
+            shot(2)
+            scrollToCost(sheet)
+            sheet.replaceCost("20")
+            showCostAndError(sheet)
+            shot(3)
+            detail.app.terminate()
         }
+    }
+
+    /// Scrolls the sheet back (bounded) until the cost field is on screen, so the shot shows the field and its error.
+    @MainActor
+    private func showCostAndError(_ sheet: BuySheetScreen) {
+        for _ in 0..<4 where !sheet.cost.isHittable { sheet.sheet.swipeDown() }
+        // Known limit: at accessibility5 with the keyboard up the field and error show but the button label is under
+        // the keyboard. Three ways of dismissing the keyboard for the shot (tap on the title, drag down, scroll) did
+        // not work (POLISH2-2 report), so the best frame (field and error) is kept.
+    }
+
+    /// Scrolls the sheet (bounded) until the cost field can be tapped again.
+    @MainActor
+    private func scrollToCost(_ sheet: BuySheetScreen) {
+        for _ in 0..<6 where !sheet.cost.isHittable { sheet.sheet.swipeDown() }
     }
 
     @MainActor

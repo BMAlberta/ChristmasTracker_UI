@@ -36,6 +36,8 @@ nonisolated enum ThemeToken: String, CaseIterable, Sendable {
     case highlightStrong
     case budgetWarningBar
     case onPrimary
+    /// POLISH2-3 (R5): the open (unbought) progress segment and the legend Open swatch.
+    case openSegment
 
     /// The asset catalog colorset that holds this token.
     var colorsetName: String {
@@ -61,6 +63,7 @@ nonisolated enum ThemeToken: String, CaseIterable, Sendable {
         case .highlightStrong: return "highlightStrongColor"
         case .budgetWarningBar: return "budgetWarningBarColor"
         case .onPrimary: return "onPrimaryColor"
+        case .openSegment: return "openSegmentColor"
         }
     }
 }
@@ -91,6 +94,8 @@ nonisolated enum ThemeTokenTable {
         case .highlightStrong: return ("#9C7A2E", "#E4C76A")
         case .budgetWarningBar: return ("#9C7A2E", "#E4C76A")
         case .onPrimary: return ("#FFFFFF", "#0F1A17")
+        // R5: light is the border value; dark is the border lightened by 8 points of lightness.
+        case .openSegment: return ("#E2E2E2", "#3D5750")
         }
     }
 
