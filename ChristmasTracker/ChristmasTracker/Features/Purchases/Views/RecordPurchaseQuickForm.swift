@@ -23,6 +23,7 @@ struct RecordPurchaseQuickForm: View {
     let onCostFocusChange: (Bool) -> Void
     @Binding var input: RecordPurchaseFormInput
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showsMore = false
     @FocusState private var costIsFocused: Bool
 
@@ -92,32 +93,57 @@ struct RecordPurchaseQuickForm: View {
         }
     }
 
+    @ViewBuilder
     private var costRow: some View {
-        HStack(spacing: AppSpacing.sm) {
-            Text("Total cost")
-                .appText(.body)
-                .foregroundStyle(Color.textPrimaryColor)
-                .accessibilityHidden(true)
-            Spacer(minLength: AppSpacing.sm)
-            Text(currencySymbol)
-                .appText(.body)
-                .foregroundStyle(Color.textMutedColor)
-                .accessibilityHidden(true)
-            TextField("0.00", text: $input.totalCostText)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .appText(.amount)
-                .foregroundStyle(Color.textPrimaryColor)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .focused($costIsFocused)
-                .onChange(of: costIsFocused) { wasFocused, isFocused in
-                    if wasFocused, !isFocused { onCostFocusLost() }
-                    onCostFocusChange(isFocused)
+        switch RecordSheetCostRowPlacement(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) {
+        case .inline:
+            HStack(spacing: AppSpacing.sm) {
+                Text("Total cost")
+                    .appText(.body)
+                    .foregroundStyle(Color.textPrimaryColor)
+                    .accessibilityHidden(true)
+                Spacer(minLength: AppSpacing.sm)
+                Text(currencySymbol)
+                    .appText(.body)
+                    .foregroundStyle(Color.textMutedColor)
+                    .accessibilityHidden(true)
+                costField(alignment: .trailing)
+            }
+            .frame(minHeight: AppSize.minTarget)
+        case .stacked:
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                Text("Total cost")
+                    .appText(.body)
+                    .foregroundStyle(Color.textPrimaryColor)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+                HStack(spacing: AppSpacing.sm) {
+                    Text(currencySymbol)
+                        .appText(.body)
+                        .foregroundStyle(Color.textMutedColor)
+                        .accessibilityHidden(true)
+                    costField(alignment: .leading)
                 }
-                .accessibilityLabel("Total cost")
-                .accessibilityIdentifier("buy.cost")
+                .frame(minHeight: AppSize.minTarget)
+            }
         }
-        .frame(minHeight: AppSize.minTarget)
+    }
+
+    private func costField(alignment: Alignment) -> some View {
+        TextField("0.00", text: $input.totalCostText)
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+            .appText(.amount)
+            .foregroundStyle(Color.textPrimaryColor)
+            .frame(maxWidth: .infinity, alignment: alignment)
+            .focused($costIsFocused)
+            .onChange(of: costIsFocused) { wasFocused, isFocused in
+                if wasFocused, !isFocused { onCostFocusLost() }
+                onCostFocusChange(isFocused)
+            }
+            .accessibilityLabel("Total cost")
+            .accessibilityIdentifier("buy.cost")
     }
 
     /// The inline error under the cost field: an icon and the words in the text colour (never cranberry text).

@@ -82,6 +82,68 @@ final class ListDetailPurchaseLargeTextUITests: ListDetailUITestCase {
         }
     }
 
+    // MARK: - POLISH3-2 (R8): the cost row stacks at accessibility sizes
+
+    @MainActor
+    func testPOLISH3_2_accessibility5_sevenDigitCostIsFullyVisibleInAFullWidthField() throws {
+        let (sheet, app) = openSheet(dynamicType: "accessibility5")
+
+        XCTAssertTrue(sheet.cost.isHittable, "buy.cost is not reachable at accessibility 5")
+        sheet.cost.tap()
+        if app.keyboards.count == 0 { sheet.cost.tap() }
+        sheet.cost.typeText("1000000")
+        let note = keyboardFallbackNote(app)
+
+        // The full text reads back (not truncated), then the largest two-decimal amount as well.
+        XCTAssertEqual(sheet.cost.value as? String, "1000000", "buy.cost does not read back the full amount\(note)")
+
+        // Harness limit: the sheet content width is taken from the buy.sheet element's frame (the content has
+        // horizontal padding, so 60 percent of the sheet width is a conservative floor for a full-width field).
+        let sheetWidth = sheet.sheet.frame.width
+        XCTAssertGreaterThan(sheetWidth, 0, "buy.sheet has no frame")
+        XCTAssertGreaterThanOrEqual(
+            sheet.cost.frame.width, sheetWidth * 0.6,
+            "buy.cost width \(sheet.cost.frame.width) is under 60% of the sheet width \(sheetWidth)\(note)"
+        )
+        XCTAssertTrue(sheet.cost.isHittable, "buy.cost is not hittable with the keyboard up\(note)")
+
+        sheet.cost.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+        sheet.cost.typeText("999999.99")
+        XCTAssertEqual(sheet.cost.value as? String, "999999.99", "buy.cost does not read back 999999.99\(note)")
+        XCTAssertGreaterThanOrEqual(sheet.cost.frame.width, sheetWidth * 0.6, "buy.cost narrowed after retyping\(note)")
+    }
+
+    @MainActor
+    func testPOLISH3_2_accessibility5_labelIsAboveTheField() throws {
+        let (sheet, _) = openSheet(dynamicType: "accessibility5")
+        // The "Total cost" label is found as a static text (measured), so its frame is compared to the field's.
+        let sheetWidth = sheet.sheet.frame.width
+        XCTAssertGreaterThanOrEqual(sheet.cost.frame.width, sheetWidth * 0.6, "buy.cost is not full width")
+        let label = sheet.app.staticTexts["Total cost"].firstMatch
+        XCTAssertTrue(label.exists, "the Total cost label is not in the accessibility tree")
+        XCTAssertLessThanOrEqual(label.frame.maxY, sheet.cost.frame.minY, "the label is not above the field")
+    }
+
+    @MainActor
+    func testPOLISH3_2_defaultSize_labelAndFieldShareOneLine() throws {
+        let (sheet, _) = openSheet(dynamicType: nil)
+        // The label is queried as a static text; the field's height and leading edge back it up as "one line".
+        let label = sheet.app.staticTexts["Total cost"].firstMatch
+        if label.exists {
+            // The field is centred in the row, so its minY can sit a couple of points above the label's minY;
+            // "one line" is asserted as the label's vertical centre lying inside the field's vertical extent.
+            XCTAssertTrue(
+                (sheet.cost.frame.minY...sheet.cost.frame.maxY).contains(label.frame.midY),
+                "the label \(label.frame) is not on the field's line \(sheet.cost.frame)"
+            )
+        }
+        XCTAssertLessThanOrEqual(sheet.cost.frame.height, 60, "the cost row is more than one line at the default size")
+        XCTAssertGreaterThan(
+            sheet.cost.frame.minX, sheet.sheet.frame.minX + sheet.sheet.frame.width * 0.2,
+            "the field starts at the leading edge: the label is not on its line"
+        )
+    }
+
     @MainActor
     func testPOLISH2_1_accessibility5_buttonsScrollWithTheForm() throws {
         let (sheet, _) = openSheet(dynamicType: "accessibility5")
