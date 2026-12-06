@@ -46,8 +46,27 @@ extension AppButtonKind {
 /// Taken from the status label table so the pair stays in one place.
 nonisolated enum PrimaryButtonLabelTable {
     static let minimumHeight: CGFloat = 44
+    /// POLISH5-3 (R11): the padding above and below the label at accessibility Dynamic Type sizes.
+    static let largeTextVerticalPadding: CGFloat = 14
 
     static func label(mode: ThemeMode) -> ThemeLabel {
         ThemeStatusLabelTable.label(onFill: .primary, mode: mode)
+    }
+}
+
+/// POLISH5-3 (R11): how the primary button is sized. At accessibility sizes the button grows with its label
+/// (padding above and below the text, the normal minimum height); at normal sizes it is unchanged. The label is
+/// centred line by line at every size.
+nonisolated struct PrimaryButtonSizing: Equatable, Sendable {
+    let verticalPadding: CGFloat
+    let minimumHeight: CGFloat
+    let centersLines: Bool
+
+    static func rule(isAccessibilitySize: Bool) -> PrimaryButtonSizing {
+        PrimaryButtonSizing(
+            verticalPadding: isAccessibilitySize ? PrimaryButtonLabelTable.largeTextVerticalPadding : 0,
+            minimumHeight: PrimaryButtonLabelTable.minimumHeight,
+            centersLines: true
+        )
     }
 }

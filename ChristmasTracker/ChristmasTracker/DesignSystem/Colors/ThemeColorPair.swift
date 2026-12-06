@@ -14,6 +14,9 @@ import UIKit
 nonisolated enum ThemeTint {
     /// Person hue behind an avatar initial.
     static let person = 0.16
+    /// POLISH5-3 (F7): the own-list (brand green) tile in dark, lifted one step so it reads against the card at
+    /// the largest text size. Light keeps `person`.
+    static let ownTileDark = 0.24
     /// Metric color behind a stat cell.
     static let metric = 0.12
     /// Stronger metric tint behind a strong stat cell: 26% in light, 22% in dark (LST1-5a).

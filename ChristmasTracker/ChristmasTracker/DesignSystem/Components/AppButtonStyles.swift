@@ -16,16 +16,20 @@ struct PrimaryButtonStyle: ButtonStyle {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func makeBody(configuration: Configuration) -> some View {
         let labelColor = Color(label: PrimaryButtonLabelTable.label(mode: colorScheme.themeMode))
+        let sizing = PrimaryButtonSizing.rule(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
         configuration.label
             .font(.appHeadline)
             .foregroundStyle(labelColor)
             // A ProgressView inside the label takes the label color, not the app tint.
             .tint(labelColor)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, AppSpacing.lg)
-            .frame(minHeight: PrimaryButtonLabelTable.minimumHeight)
+            .padding(.vertical, sizing.verticalPadding)
+            .frame(minHeight: sizing.minimumHeight)
             .background(Color.primaryColor, in: Capsule())
             .opacity(isEnabled && !dimmed ? (configuration.isPressed ? 0.85 : 1) : 0.5)
             .contentShape(Capsule())

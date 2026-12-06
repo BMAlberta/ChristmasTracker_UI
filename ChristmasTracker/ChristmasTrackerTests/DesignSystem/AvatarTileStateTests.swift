@@ -58,6 +58,26 @@ struct AvatarTileStateTests {
         }
     }
 
+    @Test("POLISH5-3 (F7): the own-list tile fill is lifted in dark and unchanged in light")
+    func ownTileFillIsLiftedInDark() {
+        let primary = ThemeTokenTable.rgb(.primary, .dark)
+        let surface = ThemeTokenTable.rgb(.surface, .dark)
+        #expect(ThemeTint.ownTileDark > ThemeTint.person)
+        #expect(AvatarTileStyle.own.tileFillPair.light == AvatarTileStyle.own.tintPair.light)
+        #expect(AvatarTileStyle.own.tileFillPair.dark == ThemeBlend.blend(primary, over: surface, opacity: ThemeTint.ownTileDark))
+        let lifted = ThemeContrast.ratio(AvatarTileStyle.own.tileFillPair.rgb(.dark), surface)
+        let before = ThemeContrast.ratio(AvatarTileStyle.own.tintPair.rgb(.dark), surface)
+        #expect(lifted > before, "lifted \(lifted) before \(before)")
+        // The initial or icon stays readable on the lifted fill (large bold: 3:1).
+        let icon = ThemeContrast.ratio(AvatarTileStyle.own.initialPair.rgb(.dark), AvatarTileStyle.own.tileFillPair.rgb(.dark))
+        #expect(icon >= 3.0, "icon on lifted tile \(icon)")
+    }
+
+    @Test("POLISH5-3 (F7): person tiles keep their 16% fill", arguments: PersonHue.allCases)
+    func personTileFillUnchanged(hue: PersonHue) {
+        #expect(AvatarTileStyle.person(hue).tileFillPair == AvatarTileStyle.person(hue).tintPair)
+    }
+
     @Test("The own-list initial reaches 4.5:1 in light mode and 3:1 (large bold initial) in dark mode")
     func ownContrast() {
         // Measured: dark brand green #4FA58A on its 16% tint is 3.73:1. The design language does not claim a

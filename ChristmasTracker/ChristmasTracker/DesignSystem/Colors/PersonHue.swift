@@ -66,4 +66,15 @@ nonisolated enum AvatarTileStyle: Equatable, Sendable {
     var tintPair: ThemeColorPair {
         initialPair.overSurface(opacity: ThemeTint.person)
     }
+
+    /// The fill the avatar tile is drawn with: the 16% tint, except the own-list tile in dark, which is lifted
+    /// one step (POLISH5-3 F7). Bars keep `tintPair`.
+    var tileFillPair: ThemeColorPair {
+        switch self {
+        case .person: return tintPair
+        case .own:
+            let lifted = initialPair.overSurface(opacity: ThemeTint.ownTileDark)
+            return ThemeColorPair(light: tintPair.light, dark: lifted.dark)
+        }
+    }
 }
