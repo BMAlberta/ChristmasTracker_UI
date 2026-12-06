@@ -230,10 +230,10 @@ final class ListDetailPurchaseLargeTextUITests: ListDetailUITestCase {
         // The label is queried as a static text; the field's height and leading edge back it up as "one line".
         let label = sheet.app.staticTexts["Total cost"].firstMatch
         XCTAssertTrue(label.exists, "the Total cost label is not in the accessibility tree")
-        // The field is centred in the row, so its minY can sit a couple of points above the label's minY;
-        // "one line" is asserted as the label's vertical centre lying inside the field's vertical extent.
+        // "One line": the label ends before the field starts and the two share a vertical band.
+        XCTAssertLessThanOrEqual(label.frame.maxX, sheet.cost.frame.minX + 1, "the label \(label.frame) is not beside the field \(sheet.cost.frame)")
         XCTAssertTrue(
-            (sheet.cost.frame.minY...sheet.cost.frame.maxY).contains(label.frame.midY),
+            label.frame.minY < sheet.cost.frame.maxY && label.frame.maxY > sheet.cost.frame.minY,
             "the label \(label.frame) is not on the field's line \(sheet.cost.frame)"
         )
         XCTAssertLessThanOrEqual(sheet.cost.frame.height, 60, "the cost row is more than one line at the default size")
@@ -265,5 +265,32 @@ final class ListDetailPurchaseLargeTextUITests: ListDetailUITestCase {
         XCTAssertEqual(sheet.cancel.frame, cancelBefore, "buy.cancel moved when the sheet content was swiped: not pinned")
         XCTAssertLessThanOrEqual(sheet.cost.frame.maxY, sheet.submit.frame.minY, "buy.cost is not above buy.submit")
         XCTAssertTrue(app.buttons["buy.submit"].exists, "buy.submit is missing")
+    }
+
+    // MARK: - POLISH6-2 (F12): label above the field in both states
+
+    @MainActor
+    private func assertLabelAboveFullWidthField(_ sheet: BuySheetScreen, _ state: String) {
+        let label = sheet.app.staticTexts["Total cost"].firstMatch
+        XCTAssertTrue(label.exists, "\(state): the Total cost label is not in the accessibility tree")
+        XCTAssertLessThanOrEqual(
+            label.frame.maxY, sheet.cost.frame.minY + 1,
+            "\(state): the label \(label.frame) is not above the field \(sheet.cost.frame)"
+        )
+        XCTAssertGreaterThanOrEqual(
+            sheet.cost.frame.width, sheet.sheet.frame.width * 0.6,
+            "\(state): the field is \(sheet.cost.frame.width)pt wide in a sheet \(sheet.sheet.frame.width)pt wide"
+        )
+    }
+
+    @MainActor
+    func testPOLISH6_2_accessibility5_emptyAndTypedCostRowHaveTheLabelAboveAFullWidthField() throws {
+        let (sheet, app) = openSheet(dynamicType: "accessibility5")
+        XCTAssertTrue(sheet.cost.exists, "buy.cost is missing")
+        assertLabelAboveFullWidthField(sheet, "empty")
+        sheet.cost.tap()
+        if app.keyboards.count == 0 { sheet.cost.tap() }
+        sheet.cost.typeText("24.99")
+        assertLabelAboveFullWidthField(sheet, "typed")
     }
 }

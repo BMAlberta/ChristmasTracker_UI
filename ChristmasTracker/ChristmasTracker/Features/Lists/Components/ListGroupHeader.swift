@@ -53,21 +53,27 @@ struct ListGroupHeader<Accessory: View>: View {
             tile
             words
         }
-        .accessibilityElement(children: .ignore)
+        // The heading is a container so the tile keeps its own frame for UI tests; the words are hidden from the
+        // tree and the container speaks the whole label.
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(state.accessibilityLabel)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier(state.identifier)
     }
 
     private var tile: some View {
-        Image(systemName: state.iconName)
+        // F10: the tile follows the text size but stops at AppSize.groupTileMax.
+        let side = ListGroupHeaderLayout.tileSide(scaled: tileSize)
+        return Image(systemName: state.iconName)
             .appText(.pillTag)
             .foregroundStyle(state.tint.iconPair.color)
-            .frame(width: tileSize, height: tileSize)
+            .accessibilityHidden(true)
+            .frame(width: side, height: side)
             .background(
                 state.tint.tilePair.color,
                 in: RoundedRectangle(cornerRadius: AppRadius.groupTile, style: .continuous)
             )
+            .overlay { Color.clear.accessibilityIdentifier(state.tileIdentifier) }
     }
 
     private var words: some View {
@@ -82,6 +88,7 @@ struct ListGroupHeader<Accessory: View>: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+        .accessibilityHidden(true)
     }
 }
 

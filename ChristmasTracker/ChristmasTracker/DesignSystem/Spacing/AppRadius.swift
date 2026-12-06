@@ -63,6 +63,8 @@ enum AppSize {
     static let tagHeight: CGFloat = 24
     /// Group header icon tile at the default size (LST1-5b).
     static let groupTile: CGFloat = 24
+    /// Largest the group header icon tile grows to with Dynamic Type (POLISH6-2, F10).
+    static let groupTileMax: CGFloat = 44
     /// Stroke of an outlined pill.
     static let pillOutlineWidth: CGFloat = 1
     /// Dash and gap lengths of the surprise pill outline.
