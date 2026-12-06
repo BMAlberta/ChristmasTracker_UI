@@ -29,7 +29,19 @@ struct ListDetailLoadBannerPresentationTests {
         #expect(available.actions == [.retry, .dismiss])
         let unavailable = ListDetailLoadBannerPresentation.state(for: banner, availability: .unavailable)
         #expect(unavailable.message == "Couldn't load the items.")
-        #expect(unavailable.actions == [.retry, .dismiss])
+        #expect(unavailable.actions == [.retry])
+    }
+
+    @Test("POLISH6 F9: no cached items -> Retry only, for the stale banner and any other load banner; cached -> Retry and Dismiss")
+    func retryOnlyWithoutCachedItems() {
+        let stale = LoadBanner(message: LoadFailurePolicy.staleDataText, retryTargets: [.listDetail, .items])
+        let server = LoadBanner(message: "Something went wrong on the server.", retryTargets: [.items])
+        for banner in [stale, server] {
+            #expect(ListDetailLoadBannerPresentation.state(for: banner, availability: .unavailable).actions == [.retry])
+            #expect(ListDetailLoadBannerPresentation.state(for: banner, availability: .available).actions == [.retry, .dismiss])
+        }
+        let message = ListDetailLoadBannerPresentation.state(for: stale, availability: .unavailable).message
+        #expect(message == "Couldn't load the items.")
     }
 
     @Test("Only the stale text marks a banner as the stale banner")

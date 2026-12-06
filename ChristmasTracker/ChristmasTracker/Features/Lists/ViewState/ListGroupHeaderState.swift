@@ -38,6 +38,12 @@ nonisolated enum ListGroupHeaderLayout {
     static func stacksTile(dynamicTypeSize: DynamicTypeSize) -> Bool {
         dynamicTypeSize.isAccessibilitySize
     }
+
+    /// F10: the icon tile follows the text size but never grows past `AppSize.groupTileMax` (44pt).
+    @MainActor
+    static func tileSide(scaled: CGFloat) -> CGFloat {
+        min(scaled, AppSize.groupTileMax)
+    }
 }
 
 nonisolated struct ListGroupHeaderState: Equatable, Sendable {
@@ -95,6 +101,9 @@ nonisolated struct ListGroupHeaderState: Equatable, Sendable {
         if let note { label += ". \(note)" }
         return label
     }
+
+    /// The icon tile's own identifier (UI tests read its frame).
+    var tileIdentifier: String { identifier + ".tile" }
 
     var identifier: String {
         switch kind {

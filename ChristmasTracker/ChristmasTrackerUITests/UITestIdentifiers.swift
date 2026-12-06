@@ -128,6 +128,7 @@ enum UITestIdentifiers {
         static let membersRowPrefix = "members.row"
         static let membersRemove = "members.remove"
         static let membersName = "members.name"
+        static let membersAvatar = "members.avatar"
         static let membersAdd = "members.add"
         static let membersClose = "members.close"
         static let membersBanner = "members.actionBanner"
@@ -192,6 +193,7 @@ enum UITestIdentifiers {
         static let groupBought = "list.group.bought"
         static let groupSurprises = "list.group.surprises"
         static let groupItems = "list.group.items"
+        static let groupTileSuffix = ".tile"
         static let itemPrefix = "list.item"
         static let buySuffix = ".buy"
         static func item(id: String) -> String { itemPrefix + "." + id }

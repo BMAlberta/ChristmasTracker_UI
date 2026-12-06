@@ -106,6 +106,25 @@ struct ListGroupHeaderStateTests {
         }
     }
 
+    @Test("F10: the tile follows the text up to 44pt and never passes it; normal sizes stay 24pt")
+    @MainActor
+    func tileSideIsCapped() {
+        #expect(ListGroupHeaderLayout.tileSide(scaled: AppSize.groupTile) == 24)
+        #expect(ListGroupHeaderLayout.tileSide(scaled: 30) == 30)
+        #expect(ListGroupHeaderLayout.tileSide(scaled: 44) == 44)
+        for scaled in [CGFloat(45), 88, 110, 1000] {
+            #expect(ListGroupHeaderLayout.tileSide(scaled: scaled) == 44, "\(scaled)")
+        }
+        #expect(AppSize.groupTileMax == 44)
+        #expect(AppRadius.groupTile == 8)
+    }
+
+    @Test("F10: the tile has its own identifier next to the group identifier")
+    func tileIdentifier() {
+        #expect(make(.open).tileIdentifier == "list.group.open.tile")
+        #expect(make(.flat).tileIdentifier == "list.group.items.tile")
+    }
+
     @Test("Every group kind has a distinct identifier")
     func identifiers() {
         let kinds: [ListDetailGroupKind] = [.open, .bought, .surprises, .flat]

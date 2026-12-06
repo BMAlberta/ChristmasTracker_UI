@@ -154,11 +154,13 @@ private struct MemberSheetRow: View {
 
     /// The avatar, the name and the role. Names and roles wrap between words only.
     private var person: some View {
-        HStack(spacing: AppSpacing.md) {
+        // F11: at accessibility sizes the avatar top-aligns with the name block, so a name that wraps over several lines does not centre it.
+        HStack(alignment: layout.isStacked ? .top : .center, spacing: AppSpacing.md) {
             AvatarTile(state: AvatarTileState(name: row.name, style: .person(hue)), size: AppSize.avatarSmall)
                 // The tile stops growing at the largest regular size so the name keeps the width.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityHidden(true)
+                .overlay { Color.clear.accessibilityIdentifier("members.avatar") }
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
                 Text(row.name)
                     .appText(.rowTitle)

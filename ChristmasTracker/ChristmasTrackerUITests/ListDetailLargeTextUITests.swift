@@ -145,4 +145,21 @@ final class ListDetailLargeTextUITests: ListDetailUITestCase {
     func testLST23_largeText_accessibility5DarkPassesTheAudit() throws {
         try auditLargestText(appearance: "dark")
     }
+
+    /// POLISH6-2 (F10): the group header's icon tile stops at 44pt at accessibility 5 (absolute, not a ratio).
+    @MainActor
+    func testPOLISH6_2_accessibility5_groupIconTileIsAtMost44pt() throws {
+        let detail = openLargest(appearance: "light")
+        let tile = detail.sheetElement(UITestIdentifiers.ListBody.groupOpen + UITestIdentifiers.ListBody.groupTileSuffix)
+        var swipes = 0
+        while !tile.exists, swipes < 6 {
+            detail.app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(tile.exists, "the group icon tile is not in the accessibility tree")
+        waitUntilStill(tile)
+        XCTAssertLessThanOrEqual(tile.frame.height, 44 + 0.5, "the tile is \(tile.frame.height)pt tall")
+        XCTAssertLessThanOrEqual(tile.frame.width, 44 + 0.5, "the tile is \(tile.frame.width)pt wide")
+        XCTAssertGreaterThan(tile.frame.height, 0, "the tile has no height")
+    }
 }

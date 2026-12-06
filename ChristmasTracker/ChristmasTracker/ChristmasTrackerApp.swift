@@ -321,6 +321,8 @@ struct ChristmasTrackerApp: App {
         // ui-test-speed-b S2b: the saved dashboard view mode, set after the reset (which clears it) and before
         // any view reads it. nil in production (`.none`).
         if let density = uiTest.dashboardDensity { viewModeStore.set(density) }
+        // POLISH6-3 (F13): the fixed person hues of UI-test and screenshot launches, after the reset cleared them.
+        uiTest.seedPersonHuesIfRequested(into: .standard)
 
         // Build versionGate before anything else so it can be passed into the client factory.
         let updateSequence = UpdateSequence()
