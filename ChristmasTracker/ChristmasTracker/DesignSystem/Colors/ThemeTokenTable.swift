@@ -95,7 +95,8 @@ nonisolated enum ThemeTokenTable {
         case .budgetWarningBar: return ("#9C7A2E", "#E4C76A")
         case .onPrimary: return ("#FFFFFF", "#0F1A17")
         // R5: light is the border value; dark is the border lightened by 8 points of lightness.
-        case .openSegment: return ("#E2E2E2", "#3D5750")
+        // POLISH3-3 (R5): dark #3D5750 was 1.81:1 on the card; #567B71 is 3.02:1 (non-text bar), same hue.
+        case .openSegment: return ("#E2E2E2", "#567B71")
         }
     }
 

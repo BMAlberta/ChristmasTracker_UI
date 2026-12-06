@@ -39,7 +39,8 @@ nonisolated enum ThemeTestSupport {
         .budgetWarningBar: ("#9C7A2E", "#E4C76A"),
         .onPrimary: ("#FFFFFF", "#0F1A17"),
         // POLISH2-3 (R5): the open progress segment; light is the border value, dark is one step lighter.
-        .openSegment: ("#E2E2E2", "#3D5750")
+        // POLISH3-3 (R5): dark raised again to reach 3:1 against the card surface (was #3D5750).
+        .openSegment: ("#E2E2E2", "#567B71")
     ]
 
     static let expectedColorsetNames: [ThemeToken: String] = [
