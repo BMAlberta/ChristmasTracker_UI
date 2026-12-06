@@ -27,11 +27,13 @@ struct RecordPurchaseErrorPresentationTests {
         #expect(banner.message == error.userMessage)
     }
 
-    @Test("The banner offers Try Again exactly when the error is retryable, and is always dismissible",
+    @Test("The banner offers Retry exactly when the error is retryable, and is always dismissible",
           arguments: PurchaseFixtures.allErrors.filter { $0 != .sessionEnded })
     func actionsMatch(error: PurchaseError) throws {
         let banner = try #require(makeSUT(error))
-        let expected = InlineErrorBannerState(message: error.userMessage, canRetry: error.isRetryable, isDismissible: true)
+        let expected = InlineErrorBannerState(
+            message: error.userMessage, actions: error.isRetryable ? [.retry, .dismiss] : [.dismiss]
+        )
         #expect(banner == expected)
     }
 
@@ -44,7 +46,8 @@ struct RecordPurchaseErrorPresentationTests {
           arguments: [PurchaseError.network, .server, .rateLimited(retryAfter: 30), .invalidResponse])
     func retryable(error: PurchaseError) throws {
         let banner = try #require(makeSUT(error))
-        #expect(banner == InlineErrorBannerState(message: error.userMessage, canRetry: true, isDismissible: true))
+        #expect(banner == InlineErrorBannerState(message: error.userMessage, actions: [.retry, .dismiss]))
+        #expect(banner.actions.map(\.title) == ["Retry", "Dismiss"])
     }
 
     @Test("Not retryable: notFound, unauthorized, forbidden, cannotPurchaseOwnList, validation, invalidPrice",
@@ -54,6 +57,6 @@ struct RecordPurchaseErrorPresentationTests {
           ])
     func notRetryable(error: PurchaseError) throws {
         let banner = try #require(makeSUT(error))
-        #expect(banner == InlineErrorBannerState(message: error.userMessage, canRetry: false, isDismissible: true))
+        #expect(banner == InlineErrorBannerState(message: error.userMessage, actions: [.dismiss]))
     }
 }

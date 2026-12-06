@@ -84,10 +84,10 @@ struct RecordPurchaseContent: View {
             Section {
                 InlineErrorBanner(
                     state: banner,
-                    onTryAgain: { Task { await model.retry() } },
                     onCheckItem: { model.checkItem() },
                     onRecordAgain: { Task { await model.recordAgain() } },
-                    onDismiss: { model.dismissError() }
+                    onDismiss: { model.dismissError() },
+                    onRetry: { Task { await model.retry() } }
                 )
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())

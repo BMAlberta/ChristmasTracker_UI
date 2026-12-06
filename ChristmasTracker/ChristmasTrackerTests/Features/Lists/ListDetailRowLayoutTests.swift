@@ -121,14 +121,12 @@ struct ListDetailRowLayoutTests {
         }
     }
 
-    @Test("Compact puts the pill on the meta line, and under it at accessibility sizes")
+    @Test("F6: Compact puts the pill on the meta line at every size; the view wraps it only when it does not fit")
     func compactPill() throws {
         let value = try layout(ItemFixtures.item(status: .gifted), mode: .compact)
-        for size in [DynamicTypeSize.xSmall, .large, .xxxLarge] {
+        let sizes: [DynamicTypeSize] = [.xSmall, .large, .xxxLarge, .accessibility1, .accessibility3, .accessibility5]
+        for size in sizes {
             #expect(value.pillPlacement(dynamicTypeSize: size) == .onMetaLine, "\(size)")
-        }
-        for size in [DynamicTypeSize.accessibility1, .accessibility3, .accessibility5] {
-            #expect(value.pillPlacement(dynamicTypeSize: size) == .belowMeta, "\(size)")
         }
     }
 

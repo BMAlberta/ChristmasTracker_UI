@@ -235,6 +235,7 @@ struct ListDetailView: View {
     var banners: some View {
         ListDetailBannersView(
             loadBanners: loadPresentation.banners,
+            itemsAvailability: itemsAvailability,
             actionBanner: actionBanner,
             onRetryLoad: { targets in Task { await retry(targets) } },
             onDismissLoad: { targets in dismissed.dismiss(targets) },

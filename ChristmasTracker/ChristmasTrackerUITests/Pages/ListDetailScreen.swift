@@ -41,8 +41,10 @@ struct ListDetailScreen {
     var emptyAdd: XCUIElement { element(UITestIdentifiers.ListBody.emptyAdd) }
     var statByYou: XCUIElement { element(UITestIdentifiers.ListBody.statByYou) }
     var itemsUnavailable: XCUIElement { element(UITestIdentifiers.ListBody.itemsUnavailable) }
-    /// The Try Again button of the screen's own action banner (a failed Archive, Leave or co-owner removal).
-    var tryAgain: XCUIElement { app.buttons["Try Again"].firstMatch }
+    /// The Retry button of the screen's own action banner (a failed Archive, Leave or co-owner removal; POLISH5 F5).
+    var actionRetry: XCUIElement { app.buttons["Retry"].firstMatch }
+    /// The old wording; no list detail banner shows it any more.
+    var oldTryAgain: XCUIElement { app.buttons["Try Again"].firstMatch }
     /// The message of the server-error banner ("Something went wrong on the server...").
     var serverErrorMessage: XCUIElement { element(labelStarting: "Something went wrong on the server") }
 

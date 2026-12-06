@@ -106,7 +106,7 @@ struct UnconfirmedPurchaseViewScanTests {
     func recordViewKeepsTryAgain() throws {
         let views = try recordViews()
         let combined = views.map(\.bare).joined(separator: "\n")
-        #expect(combined.contains("onTryAgain"))
+        #expect(combined.contains("onRetry"))
         #expect(combined.contains("retry()"))
     }
 

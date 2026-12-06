@@ -3,8 +3,8 @@
 //  ChristmasTracker
 //
 //  LST1-6c fix round (F1): the card shown instead of the groups and the empty card when the items failed to
-//  load and nothing is cached. It says nothing about the list being empty. The merged banner with its Try
-//  Again stays above it.
+//  load and nothing is cached. It says nothing about the list being empty. The banner with its Retry stays
+//  above it.
 //
 
 import SwiftUI
@@ -16,9 +16,6 @@ struct ListDetailItemsUnavailableCardView: View {
                 .appText(.headline)
                 .foregroundStyle(Color.textPrimaryColor)
                 .accessibilityAddTraits(.isHeader)
-            Text(ListDetailItemsAvailability.message)
-                .appText(.body)
-                .foregroundStyle(Color.textMutedColor)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)

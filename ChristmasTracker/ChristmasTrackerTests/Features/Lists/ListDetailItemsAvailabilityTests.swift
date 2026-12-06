@@ -7,6 +7,7 @@
 //  to refresh keeps its items. Written by the implementer (no isolated test-writer in this fix round).
 //
 
+import Foundation
 import Testing
 @testable import ChristmasTracker
 
@@ -31,6 +32,25 @@ struct ListDetailItemsAvailabilityTests {
     @Test("The words")
     func words() {
         #expect(ListDetailItemsAvailability.title == "Items unavailable")
-        #expect(ListDetailItemsAvailability.message == "Pull down to try again.")
+        #expect(ListDetailItemsAvailability.bannerText == "Couldn't load the items.")
+    }
+
+    @Test("F3: nothing in the unavailable state says Pull down")
+    func noPullDown() {
+        let words = [ListDetailItemsAvailability.title, ListDetailItemsAvailability.bannerText]
+        for word in words { #expect(!word.localizedCaseInsensitiveContains("pull")) }
+    }
+
+    @Test("F3: with no cached items the stale banner text becomes the items text")
+    func bannerTextWhenUnavailable() {
+        let stale = LoadFailurePolicy.staleDataText
+        #expect(ListDetailItemsAvailability.bannerMessage(stale, availability: .unavailable) == "Couldn't load the items.")
+    }
+
+    @Test("F3: with cached items (or any other message) the banner text is unchanged")
+    func bannerTextOtherwise() {
+        let stale = LoadFailurePolicy.staleDataText
+        #expect(ListDetailItemsAvailability.bannerMessage(stale, availability: .available) == stale)
+        #expect(ListDetailItemsAvailability.bannerMessage("Server trouble.", availability: .unavailable) == "Server trouble.")
     }
 }

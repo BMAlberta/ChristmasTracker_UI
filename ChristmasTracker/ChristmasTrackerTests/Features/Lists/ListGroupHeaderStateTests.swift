@@ -21,7 +21,7 @@ struct ListGroupHeaderStateTests {
     @Test("Still to buy: cart icon, the person's hue, label with the count")
     func open() {
         let state = make(.open)
-        #expect(state.displayText == "STILL TO BUY · 3")
+        #expect(NonBreakingText.spoken(state.displayText) == "STILL TO BUY · 3")
         #expect(state.iconName == AppIcons.cart)
         #expect(state.tint == .person(.c4))
         #expect(state.note == nil)
@@ -31,7 +31,7 @@ struct ListGroupHeaderStateTests {
     @Test("Bought: check icon and the bought colour")
     func bought() {
         let state = make(.bought, count: 12)
-        #expect(state.displayText == "BOUGHT · 12")
+        #expect(NonBreakingText.spoken(state.displayText) == "BOUGHT · 12")
         #expect(state.iconName == AppIcons.check)
         #expect(state.tint == .bought)
         #expect(state.identifier == "list.group.bought")
@@ -40,7 +40,7 @@ struct ListGroupHeaderStateTests {
     @Test("Surprises: sparkle, the surprise colour and the note naming the recipient")
     func surprises() {
         let state = make(.surprises, count: 1)
-        #expect(state.displayText == "SURPRISES · 1")
+        #expect(NonBreakingText.spoken(state.displayText) == "SURPRISES · 1")
         #expect(state.iconName == AppIcons.surprise)
         #expect(state.tint == .surprise)
         #expect(state.note == "Mia can't see these.")
@@ -75,6 +75,34 @@ struct ListGroupHeaderStateTests {
         }
         for size in [DynamicTypeSize.accessibility1, .accessibility3, .accessibility5] {
             #expect(ListGroupHeaderLayout.stacksAccessory(dynamicTypeSize: size), "\(size)")
+        }
+    }
+
+    @Test("F2: the dot of a count stays attached to the word before it, so no line starts with it")
+    func dotStaysAttached() {
+        let dot = "\u{00A0}· "
+        #expect(make(.surprises, count: 3).displayText == "SURPRISES\(dot)3")
+        #expect(make(.bought, count: 4).displayText == "BOUGHT\(dot)4")
+        #expect(make(.open).displayText == "STILL TO BUY\(dot)3")
+        for kind in [ListDetailGroupKind.open, .bought, .surprises] {
+            let text = make(kind).displayText
+            #expect(!text.contains(" ·"), "\(kind): an ordinary space before the dot can break the line there")
+            #expect(!text.hasPrefix("·"))
+        }
+    }
+
+    @Test("F2: the flat group has no dot and no count")
+    func flatHasNoDot() {
+        #expect(!make(.flat).displayText.contains("·"))
+    }
+
+    @Test("F2: the tile stacks above the label at accessibility sizes so the word keeps the full width")
+    func tileStacking() {
+        for size in [DynamicTypeSize.xSmall, .large, .xxxLarge] {
+            #expect(!ListGroupHeaderLayout.stacksTile(dynamicTypeSize: size), "\(size)")
+        }
+        for size in [DynamicTypeSize.accessibility1, .accessibility3, .accessibility5] {
+            #expect(ListGroupHeaderLayout.stacksTile(dynamicTypeSize: size), "\(size)")
         }
     }
 

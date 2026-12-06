@@ -178,6 +178,18 @@ final class ListDetailScreenUITests: DashboardUITestCase {
         XCTAssertTrue(detail.sentence.exists, "the sentence did not come back")
     }
 
+    @MainActor
+    func testItemsLoadFailure_bannerSaysCouldntLoadTheItemsAndNothingSaysPullDown() throws {
+        let (_, detail) = openList(child, fixture: "listItemsError")
+        XCTAssertTrue(detail.itemsUnavailable.waitForExistence(timeout: 20), "the items-unavailable card did not show")
+        XCTAssertTrue(detail.bannerStale.waitForExistence(timeout: 10), "the banner did not show")
+        XCTAssertTrue(detail.bannerStale.label.contains("Couldn't load the items."), "banner: \(detail.bannerStale.label)")
+        XCTAssertFalse(detail.bannerStale.label.contains("Showing saved data"), "the banner claims saved data")
+        XCTAssertEqual(detail.bannerRetry.label, "Retry")
+        let pullDown = NSPredicate(format: "label CONTAINS[c] 'Pull down' OR identifier CONTAINS[c] 'Pull down'")
+        XCTAssertEqual(detail.app.descendants(matching: .any).matching(pullDown).count, 0, "something says Pull down")
+    }
+
     // MARK: Buy
 
     @MainActor

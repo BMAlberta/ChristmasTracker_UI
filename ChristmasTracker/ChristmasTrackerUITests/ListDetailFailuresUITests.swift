@@ -35,9 +35,9 @@ final class ListDetailFailuresUITests: ListDetailUITestCase {
         let banner = detail.sheetElement(ids.membersBanner)
         XCTAssertTrue(banner.waitForExistence(timeout: 20), "the failed Remove shows no banner inside the sheet")
         XCTAssertTrue(detail.sheetElement(ids.membersRow(id: "mock-user-casey")).exists, "the failed Remove removed the row")
-        XCTAssertTrue(detail.tryAgain.exists, "the in-sheet banner has no Try Again")
+        XCTAssertTrue(detail.actionRetry.exists, "the in-sheet banner has no Retry")
 
-        detail.tryAgain.tap()
+        detail.actionRetry.tap()
         XCTAssertTrue(
             detail.waitUntilGone(detail.sheetElement(ids.membersRow(id: "mock-user-casey")), timeout: 20),
             "Try Again did not remove the member"
@@ -62,7 +62,7 @@ final class ListDetailFailuresUITests: ListDetailUITestCase {
         XCTAssertTrue(detail.sheetElement(ids.membersRow(id: "mock-user-pat")).exists, "the failed removal removed the co-owner row")
         XCTAssertTrue(button(detail, ids.membersClose).exists, "the sheet closed on a failed removal")
 
-        detail.tryAgain.tap()
+        detail.actionRetry.tap()
         XCTAssertTrue(
             detail.waitUntilGone(detail.sheetElement(ids.membersRow(id: "mock-user-pat")), timeout: 20),
             "Try Again did not remove the co-owner"
@@ -85,9 +85,9 @@ final class ListDetailFailuresUITests: ListDetailUITestCase {
         XCTAssertTrue(detail.waitUntilGone(detail.sheetElement(ids.archiveTitle)), "the confirmation is still shown")
         XCTAssertTrue(detail.root.exists, "the screen is gone after a failed Archive")
         XCTAssertTrue(detail.row(id: "mock-item-child-3").exists, "the list changed after a failed Archive")
-        XCTAssertTrue(detail.tryAgain.exists, "the banner has no Try Again")
+        XCTAssertTrue(detail.actionRetry.exists, "the banner has no Retry")
 
-        detail.tryAgain.tap()
+        detail.actionRetry.tap()
         XCTAssertTrue(detail.waitUntilGone(detail.root, timeout: 20), "Try Again did not archive the list")
         XCTAssertTrue(home.waitUntilLoaded(), "the Dashboard did not come back")
     }
@@ -103,9 +103,9 @@ final class ListDetailFailuresUITests: ListDetailUITestCase {
         XCTAssertTrue(detail.serverErrorMessage.waitForExistence(timeout: 20), "the failed Leave shows no banner")
         XCTAssertTrue(detail.waitUntilGone(detail.sheetElement(ids.leaveTitle)), "the confirmation is still shown")
         XCTAssertTrue(detail.root.exists, "the screen is gone after a failed Leave")
-        XCTAssertTrue(detail.tryAgain.exists, "the banner has no Try Again")
+        XCTAssertTrue(detail.actionRetry.exists, "the banner has no Retry")
 
-        detail.tryAgain.tap()
+        detail.actionRetry.tap()
         XCTAssertTrue(detail.waitUntilGone(detail.root, timeout: 20), "Try Again did not leave the list")
         XCTAssertTrue(home.waitUntilLoaded(), "the Dashboard did not come back")
         XCTAssertTrue(home.waitUntilGone(home.entry(id: "mock-list-member"), timeout: 20), "the left list is still on the Dashboard")

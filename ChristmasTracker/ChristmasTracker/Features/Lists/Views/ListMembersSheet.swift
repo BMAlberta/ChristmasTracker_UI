@@ -36,7 +36,7 @@ struct ListMembersSheet: View {
             VStack(alignment: .leading, spacing: AppSpacing.lg) {
                 titleBlock
                 if let actionBanner {
-                    InlineErrorBanner(state: actionBanner, onTryAgain: onRetryAction, onDismiss: onDismissBanner)
+                    InlineErrorBanner(state: actionBanner, onDismiss: onDismissBanner, onRetry: onRetryAction)
                         .accessibilityIdentifier("members.actionBanner")
                 }
                 rowsCard

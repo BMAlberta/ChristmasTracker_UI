@@ -68,7 +68,7 @@ extension ListDetailView {
     /// Keeps a thrown mutation error in this screen's own banner; nil for an ended session.
     private func hold(_ error: Error, for action: FailedAction) {
         failedAction = action
-        actionBanner = MutationBanner.state(for: (error as? ListError) ?? .server)
+        actionBanner = MutationBanner.state(for: (error as? ListError) ?? .server)?.usingRetryWording()
     }
 
     func retryFailedAction() async {
