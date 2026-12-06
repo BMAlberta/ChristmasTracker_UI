@@ -28,11 +28,30 @@ struct PrimaryButtonStyle: ButtonStyle {
             .tint(labelColor)
             .multilineTextAlignment(.center)
             .padding(.horizontal, AppSpacing.lg)
+            // POLISH5 (R11): at accessibility sizes the button grows with its label (padding above and below).
             .padding(.vertical, sizing.verticalPadding)
             .frame(minHeight: sizing.minimumHeight)
-            .background(Color.primaryColor, in: Capsule())
-            .opacity(isEnabled && !dimmed ? (configuration.isPressed ? 0.85 : 1) : 0.5)
+            // POLISH3-3 (R9): a dimmed (still tappable) button dims only the fill; the label stays full strength
+            // so it keeps 4.5:1. A truly disabled button still dims as a whole.
+            .background(Color.primaryColor.opacity(dimmed ? dimmedFillOpacity : 1), in: Capsule())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.5)
             .contentShape(Capsule())
+    }
+
+    private var dimmedFillOpacity: Double {
+        PrimaryButtonDimTable.fillOpacity(mode: colorScheme.themeMode)
+    }
+}
+
+/// POLISH3-3 (R9): how far the dimmed primary fill fades, per mode. The fill is blended over the sheet (the page
+/// or the card surface); these are the lowest opacities that keep the label at 4.5:1 over both, so the dimmed
+/// look is as strong as the contrast rule allows. Verified in `PrimaryButtonDimmedTests`.
+nonisolated enum PrimaryButtonDimTable {
+    static func fillOpacity(mode: ThemeMode) -> Double {
+        switch mode {
+        case .light: return 0.75
+        case .dark: return 0.85
+        }
     }
 }
 

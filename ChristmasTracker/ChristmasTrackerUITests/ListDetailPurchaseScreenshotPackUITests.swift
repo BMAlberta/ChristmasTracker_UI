@@ -61,6 +61,18 @@ final class ListDetailPurchaseScreenshotPackUITests: ListDetailScreenshotPackCas
             sheet.replaceCost("20")
             showCostAndError(sheet)
             shot(3)
+            // POLISH4-1 (R10): a frame with the keyboard up (Done above the pad), then, after Done, a frame with the
+            // buttons in view (at accessibility5 they are the end of the scroll content, so the sheet is scrolled).
+            if detail.app.keyboards.count > 0 {
+                XCTAssertTrue(sheet.keyboardDone.waitForExistence(timeout: 5), "typedCost \(mode.name): no Done button")
+                shot(4)
+                sheet.keyboardDone.tap()
+                XCTAssertTrue(sheet.waitUntilGone(detail.app.keyboards.firstMatch, timeout: 10), "typedCost \(mode.name): keyboard still up after Done")
+                for _ in 0..<4 where !sheet.submit.isHittable { sheet.sheet.swipeUp() }
+                shot(5)
+            } else {
+                NSLog("POLISH4-1 typedCost %@: no software keyboard, frames 04 and 05 not captured", mode.name)
+            }
             detail.app.terminate()
         }
     }

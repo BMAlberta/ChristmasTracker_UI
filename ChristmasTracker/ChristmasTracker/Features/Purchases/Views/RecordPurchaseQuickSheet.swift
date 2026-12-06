@@ -73,6 +73,23 @@ struct RecordPurchaseQuickContent: View {
     }
 
     var body: some View {
+        // POLISH4-1: a hidden-bar NavigationStack is the container that hosts the keyboard toolbar (Done).
+        NavigationStack { sheetContent }
+            .appSheetChrome(detents: [.large])
+            .interactiveDismissDisabled(model.isSubmitting)
+            .onChange(of: model.finish) { _, finish in
+                if let finish { onFinish(finish) }
+            }
+            .onDisappear {
+                // A swipe-away after a lost response must still check the item (the purchase may exist).
+                if let finish = model.finishOnDismiss { onFinish(finish) }
+            }
+            .task(id: model.expiryDelay == nil ? -1 : model.awaitingEpoch) {
+                await waitForExpiry()
+            }
+    }
+
+    private var sheetContent: some View {
         ScrollViewReader { proxy in
             scrollContent
                 .onChange(of: costIsFocused) { _, focused in
@@ -89,18 +106,7 @@ struct RecordPurchaseQuickContent: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: .zero) { bottomBar }
-        .appSheetChrome(detents: [.large])
-        .interactiveDismissDisabled(model.isSubmitting)
-        .onChange(of: model.finish) { _, finish in
-            if let finish { onFinish(finish) }
-        }
-        .onDisappear {
-            // A swipe-away after a lost response must still check the item (the purchase may exist).
-            if let finish = model.finishOnDismiss { onFinish(finish) }
-        }
-        .task(id: model.expiryDelay == nil ? -1 : model.awaitingEpoch) {
-            await waitForExpiry()
-        }
+        .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
     private var scrollContent: some View {

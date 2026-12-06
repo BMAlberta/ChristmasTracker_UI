@@ -23,8 +23,11 @@ struct RecordPurchaseQuickForm: View {
     let onCostFocusChange: (Bool) -> Void
     @Binding var input: RecordPurchaseFormInput
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showsMore = false
-    @FocusState private var costIsFocused: Bool
+    /// POLISH4-1: one focus state for every text field of the form, so Done dismisses whichever has focus.
+    private enum FocusedField: Hashable { case cost, store, confirmation, tracking, notes }
+    @FocusState private var focusedField: FocusedField?
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.lg) {
@@ -50,6 +53,15 @@ struct RecordPurchaseQuickForm: View {
                     .foregroundStyle(Color.textMutedColor)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("buy.note")
+            }
+        }
+        .toolbar {
+            // POLISH4-1 (R10): the decimal pad has no return key; Done only drops focus (no submit, no new validation).
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { focusedField = nil }
+                    .accessibilityLabel("Done")
+                    .accessibilityIdentifier("buy.keyboardDone")
             }
         }
     }
@@ -92,32 +104,59 @@ struct RecordPurchaseQuickForm: View {
         }
     }
 
+    @ViewBuilder
     private var costRow: some View {
-        HStack(spacing: AppSpacing.sm) {
-            Text("Total cost")
-                .appText(.body)
-                .foregroundStyle(Color.textPrimaryColor)
-                .accessibilityHidden(true)
-            Spacer(minLength: AppSpacing.sm)
-            Text(currencySymbol)
-                .appText(.body)
-                .foregroundStyle(Color.textMutedColor)
-                .accessibilityHidden(true)
-            TextField("0.00", text: $input.totalCostText)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .appText(.amount)
-                .foregroundStyle(Color.textPrimaryColor)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .focused($costIsFocused)
-                .onChange(of: costIsFocused) { wasFocused, isFocused in
-                    if wasFocused, !isFocused { onCostFocusLost() }
-                    onCostFocusChange(isFocused)
+        switch RecordSheetCostRowPlacement(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) {
+        case .inline:
+            HStack(spacing: AppSpacing.sm) {
+                Text("Total cost")
+                    .appText(.body)
+                    .foregroundStyle(Color.textPrimaryColor)
+                    .accessibilityHidden(true)
+                Spacer(minLength: AppSpacing.sm)
+                Text(currencySymbol)
+                    .appText(.body)
+                    .foregroundStyle(Color.textMutedColor)
+                    .accessibilityHidden(true)
+                costField(alignment: .trailing)
+            }
+            .frame(minHeight: AppSize.minTarget)
+        case .stacked:
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                Text("Total cost")
+                    .appText(.body)
+                    .foregroundStyle(Color.textPrimaryColor)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+                HStack(spacing: AppSpacing.sm) {
+                    Text(currencySymbol)
+                        .appText(.body)
+                        .foregroundStyle(Color.textMutedColor)
+                        .accessibilityHidden(true)
+                    costField(alignment: .leading)
                 }
-                .accessibilityLabel("Total cost")
-                .accessibilityIdentifier("buy.cost")
+                .frame(minHeight: AppSize.minTarget)
+            }
         }
-        .frame(minHeight: AppSize.minTarget)
+    }
+
+    private func costField(alignment: Alignment) -> some View {
+        TextField("0.00", text: $input.totalCostText)
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+            .appText(.amount)
+            .foregroundStyle(Color.textPrimaryColor)
+            .frame(maxWidth: .infinity, alignment: alignment)
+            .focused($focusedField, equals: .cost)
+            .onChange(of: focusedField) { old, new in
+                let wasFocused = old == .cost
+                let isFocused = new == .cost
+                if wasFocused, !isFocused { onCostFocusLost() }
+                if wasFocused != isFocused { onCostFocusChange(isFocused) }
+            }
+            .accessibilityLabel("Total cost")
+            .accessibilityIdentifier("buy.cost")
     }
 
     /// The inline error under the cost field: an icon and the words in the text colour (never cranberry text).
@@ -167,17 +206,20 @@ struct RecordPurchaseQuickForm: View {
 
     private var moreFields: some View {
         VStack(spacing: AppSpacing.sm) {
-            field("Store name", text: $input.storeName, id: "buy.store", limit: RecordPurchaseFormState.storeNameMaximum)
             field(
-                "Confirmation number", text: $input.confirmationNumber, id: "buy.confirmation",
+                "Store name", text: $input.storeName, id: "buy.store", focus: .store,
+                limit: RecordPurchaseFormState.storeNameMaximum
+            )
+            field(
+                "Confirmation number", text: $input.confirmationNumber, id: "buy.confirmation", focus: .confirmation,
                 limit: RecordPurchaseFormState.confirmationNumberMaximum
             )
             field(
-                "Tracking number", text: $input.trackingNumber, id: "buy.tracking",
+                "Tracking number", text: $input.trackingNumber, id: "buy.tracking", focus: .tracking,
                 limit: RecordPurchaseFormState.trackingNumberMaximum
             )
             field(
-                "Notes", text: $input.notes, id: "buy.notes",
+                "Notes", text: $input.notes, id: "buy.notes", focus: .notes,
                 limit: RecordPurchaseFormState.notesMaximum, axis: .vertical
             )
         }
@@ -185,13 +227,14 @@ struct RecordPurchaseQuickForm: View {
 
     /// A field that cannot hold more than `limit` characters: typed or pasted text is cut to it.
     private func field(
-        _ title: String, text: Binding<String>, id: String, limit: Int, axis: Axis = .horizontal
+        _ title: String, text: Binding<String>, id: String, focus: FocusedField, limit: Int, axis: Axis = .horizontal
     ) -> some View {
         let capped = Binding(
             get: { text.wrappedValue },
             set: { text.wrappedValue = RecordPurchaseFormState.capped($0, to: limit) }
         )
         return TextField(title, text: capped, axis: axis)
+            .focused($focusedField, equals: focus)
             .appText(.body)
             .foregroundStyle(Color.textPrimaryColor)
             .padding(.horizontal, AppSpacing.md)
