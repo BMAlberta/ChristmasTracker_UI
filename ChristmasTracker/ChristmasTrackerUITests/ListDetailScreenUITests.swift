@@ -190,6 +190,15 @@ final class ListDetailScreenUITests: DashboardUITestCase {
         XCTAssertEqual(detail.app.descendants(matching: .any).matching(pullDown).count, 0, "something says Pull down")
     }
 
+    @MainActor
+    func testItemsLoadFailure_bannerHasRetryAndNoDismiss() throws {
+        let (_, detail) = openList(child, fixture: "listItemsError")
+        XCTAssertTrue(detail.itemsUnavailable.waitForExistence(timeout: 20), "the items-unavailable card did not show")
+        XCTAssertTrue(detail.bannerRetry.waitForExistence(timeout: 10), "the banner has no Retry")
+        XCTAssertEqual(detail.bannerRetry.label, "Retry")
+        XCTAssertFalse(detail.app.buttons["Dismiss"].exists, "the no-cache banner offers Dismiss")
+    }
+
     // MARK: Buy
 
     @MainActor
