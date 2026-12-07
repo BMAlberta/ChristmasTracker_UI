@@ -29,7 +29,7 @@ struct ListScreenExitTests {
     }
 
     nonisolated static let allCases: [ListError] = [
-        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear, .archivedReadOnly,
+        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear(existingListId: nil), .archivedReadOnly,
         .validation(message: "Name must be between 1 and 200 characters"),
         .rateLimited(retryAfter: 3), .unauthorized, .sessionEnded, .network, .invalidResponse, .server,
         .memberEmailNotFound, .alreadyMember, .membershipNotFound

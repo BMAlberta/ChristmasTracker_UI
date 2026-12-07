@@ -64,6 +64,8 @@ struct ManagePurchaseContent: View {
     let onFinish: (PurchaseDetailFinish) -> Void
 
     @State private var model: PurchaseDetailModel
+    @State private var isAskingToDiscard = false
+    @Environment(\.dismiss) private var dismiss
 
     init(model: PurchaseDetailModel, onFinish: @escaping (PurchaseDetailFinish) -> Void) {
         self.onFinish = onFinish
@@ -94,6 +96,19 @@ struct ManagePurchaseContent: View {
         }
         .onChange(of: model.announcementCount) { postAnnouncement() }
         .onDisappear { model.disappear() }
+        // FRM1-1 (spec 04 section 7.4): the shared discard rule. Unsaved shipping or notes edits ask first.
+        .formDiscardGuard(isDirty: hasUnsavedChanges, isSaving: isBusy, isAsking: $isAskingToDiscard) {
+            dismiss()
+        }
+        .formDiscardBackGuard(isDirty: hasUnsavedChanges, isSaving: isBusy, isAsking: $isAskingToDiscard)
+    }
+
+    private var hasUnsavedChanges: Bool {
+        model.shipping?.update != nil || model.notes?.update != nil
+    }
+
+    private var isBusy: Bool {
+        model.isSavingShipping || model.isSavingNotes || model.isDeleting
     }
 
     @ViewBuilder

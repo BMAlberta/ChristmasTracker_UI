@@ -54,6 +54,15 @@ nonisolated enum AppIcons {
     /// LST1-7: the "Add a member" button. Not in `all`, like `removePerson`.
     static let addPerson = "person.badge.plus"
 
+    /// FRM1-1: the close circle of a form. Not in `all`, like `removePerson`.
+    static let close = "xmark"
+    /// FRM1-3: the previous year button of the Create list YEAR card. Not in `all`.
+    static let minus = "minus"
+    /// FRM1-4: the lock on a read-only row of the Edit list FIXED AFTER CREATION card. Not in `all`.
+    static let lock = "lock"
+    /// FRM1-1: the image status row placeholder. Not in `all`.
+    static let image = "photo"
+
     struct Entry: Sendable {
         let name: String
         let symbol: String

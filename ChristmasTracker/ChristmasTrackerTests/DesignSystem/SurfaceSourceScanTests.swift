@@ -27,7 +27,9 @@ struct SurfaceSourceScanTests {
         "Features/Authentication/Views/LoginView.swift",
         "Features/Authentication/Views/RegistrationView.swift",
         // POLISH8-1: a button (surface fill, rounded rectangle, line border per design language 5.6), not a card.
-        "DesignSystem/Components/BannerButtonStyle.swift"
+        "DesignSystem/Components/BannerButtonStyle.swift",
+        // FRM1-1: the form card is radius 20 (spec 04 section 7.1); `appCard()` is 12 until the global radius is decided.
+        "DesignSystem/Components/Forms/FormCard.swift"
     ]
 
     private static let scopedPrefixes = ["Features/", "DesignSystem/", "App/", "Navigation/"]
@@ -220,10 +222,12 @@ struct SurfaceSourceScanTests {
         let files = [
             "Features/Authentication/Views/RegistrationView.swift",
             "Features/Lists/Views/AddMemberView.swift",
-            "Features/Lists/Views/CreateListView.swift",
             "Features/Lists/Views/EditListView.swift",
             "Features/Children/Views/AddChildView.swift"
         ]
+        // FRM1-3: CreateListView no longer draws its own error text; the field errors are the shared
+        // FormFieldErrorRow (destructive icon, `text` words) and the banner. Same rule, one place.
+        #expect(try code("DesignSystem/Components/Forms/FormFieldErrorRow.swift", in: tree).contains("Color.destructiveColor"))
         for file in files {
             #expect(try code(file, in: tree).contains("Color.destructiveColor"), "\(file) lacks Color.destructiveColor")
         }

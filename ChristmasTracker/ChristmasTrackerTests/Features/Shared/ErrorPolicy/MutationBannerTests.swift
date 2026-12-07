@@ -23,7 +23,7 @@ struct MutationBannerTests {
 
     /// Every ListError except the ones the sign-in flow handles (covered separately).
     nonisolated static let listErrors: [ListError] = [
-        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear, .archivedReadOnly,
+        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear(existingListId: nil), .archivedReadOnly,
         .validation(message: "Fake validation"), .rateLimited(retryAfter: 30), .network,
         .invalidResponse, .server, .memberEmailNotFound, .alreadyMember, .membershipNotFound
     ]

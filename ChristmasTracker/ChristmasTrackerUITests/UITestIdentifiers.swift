@@ -89,6 +89,111 @@ enum UITestIdentifiers {
         static let nameField = "createList.nameField"
         /// Existing in CreateListView.
         static let createButton = "createList.createButton"
+        /// FRM1-3: kept, now the field of the DETAILS card.
+        static let themeField = "createList.themeField"
+        /// FRM1-3: kept, now the close circle of the header.
+        static let cancelButton = "createList.cancelButton"
+        /// FRM1-3: the two circle buttons that replace the stepper; the year is in their label.
+        static let yearPrevious = "createList.year.previous"
+        static let yearNext = "createList.year.next"
+        /// FRM1-3: one radio row per recipient, `AccessibilityID.make("createList.recipient", id:)`.
+        static let recipientPrefix = "createList.recipient"
+        static func recipient(id: String) -> String { "\(recipientPrefix).\(id)" }
+        /// FRM1-3: the radio group of the visibility card and its two rows.
+        static let visibilityPicker = "createList.visibilityPicker"
+        static let visibilityPrivate = "createList.visibility.private"
+        static let visibilityPublic = "createList.visibility.public"
+        /// FRM1-3: the failure banner (its message element) and its Retry button.
+        static let banner = "createList.banner"
+        static let bannerRetry = "createList.bannerRetry"
+        /// FRM1-3: the 409 banner action has no identifier of its own; it is found by its words.
+        static let openExistingTitle = "Open the existing list"
+    }
+
+    /// FRM1-4 (spec 04 section 10): the Edit list form. Ids marked ASSUMED are not in the spec's list.
+    enum EditList {
+        static let nameField = "editList.nameField"
+        static let themeField = "editList.themeField"
+        static let coOwnerEmailField = "editList.coOwnerEmailField"
+        static let removeCoOwnerButton = "editList.removeCoOwnerButton"
+        static let saveButton = "editList.saveButton"
+        /// The close circle.
+        static let cancelButton = "editList.cancelButton"
+        static let visibilityPicker = "editList.visibilityPicker"
+        static let visibilityPrivate = "editList.visibility.private"
+        static let visibilityPublic = "editList.visibility.public"
+        static let coOwnerChange = "editList.coOwner.change"
+        static let coOwnerAdd = "editList.coOwner.add"
+        /// ASSUMED: the Cancel row under the opened email field.
+        static let coOwnerCancel = "editList.coOwner.cancel"
+        /// ASSUMED: the co-owner's own row (name, "Co-owner").
+        static let coOwnerRow = "editList.coOwner.row"
+        /// ASSUMED: the two read-only rows of the FIXED AFTER CREATION card.
+        static let fixedRecipient = "editList.fixed.recipient"
+        static let fixedYear = "editList.fixed.year"
+        /// ASSUMED: the stored Invite only or Friends only row, `editList.visibility.<inviteOnly|friendsOnly>`.
+        static let visibilityPrefix = "editList.visibility"
+        /// ASSUMED: banner message, Retry and Dismiss of a failed save or removal.
+        static let banner = "editList.banner"
+        static let bannerRetry = "editList.bannerRetry"
+        static let bannerDismiss = "editList.bannerDismiss"
+        /// FRM1-1 shared discard prompt.
+        static let discardConfirm = "form.discard.confirm"
+        static let discardKeepEditing = "form.discard.keepEditing"
+    }
+
+    /// FRM1-5 (spec 04 section 10): the Add item form. The spec keeps "item.add.*" and "item.edit.*" but no such
+    /// identifier exists in the app yet; every id below is ASSUMED (names mirror the list forms).
+    enum ItemAdd {
+        static let nameField = "item.add.nameField"
+        static let descriptionField = "item.add.descriptionField"
+        static let urlField = "item.add.urlField"
+        static let imageUrlField = "item.add.imageUrlField"
+        static let priceField = "item.add.priceField"
+        /// SwiftUI splits a stepper's identifier: the buttons are `item.add.quantity-Increment` and `-Decrement`.
+        static let quantity = "item.add.quantity"
+        /// The action bar button (its label is the state words).
+        static let addButton = "item.add.addButton"
+        /// The close circle.
+        static let cancelButton = "item.add.cancelButton"
+        /// The header sentence, ONE element: the chip words (when shown), the headline and the supporting line.
+        static let sentence = "item.add.sentence"
+        static let banner = "item.add.banner"
+        static let bannerRetry = "item.add.bannerRetry"
+        static let bannerDismiss = "item.add.bannerDismiss"
+    }
+
+    /// FRM1-5: the Edit item form (same ASSUMED naming as `ItemAdd`).
+    enum ItemEdit {
+        static let nameField = "item.edit.nameField"
+        static let descriptionField = "item.edit.descriptionField"
+        static let urlField = "item.edit.urlField"
+        static let imageUrlField = "item.edit.imageUrlField"
+        static let priceField = "item.edit.priceField"
+        static let quantity = "item.edit.quantity"
+        static let saveButton = "item.edit.saveButton"
+        static let cancelButton = "item.edit.cancelButton"
+        static let sentence = "item.edit.sentence"
+        static let banner = "item.edit.banner"
+        static let bannerRetry = "item.edit.bannerRetry"
+        static let bannerDismiss = "item.edit.bannerDismiss"
+    }
+
+    /// FRM1-5: identifiers shared by both item forms (named in spec 04 section 10).
+    enum ItemForm {
+        /// The three-way High, Medium, Low control; its segments are buttons labelled with the words.
+        static let prioritySegmented = "item.priority.segmented"
+        /// The line under it; its label is the word with the number ("Medium (4)").
+        static let priorityValue = "item.priority.value"
+        /// The image status row (a live region; label is title and detail).
+        static let imageStatus = "item.imageStatus"
+        /// The disclosure "Use a different image link" / "Hide image link".
+        static let imageLinkToggle = "item.imageLinkToggle"
+        /// The "I already bought this" switch (Add only) and the summary line under the card.
+        static let purchaseToggle = "item.purchaseToggle"
+        static let purchaseSummary = "item.purchaseSummary"
+        /// The Edit action "Find a picture" (FRM1-5; appears for an item with a link and no picture).
+        static let findPicture = "item.findPicture"
     }
 
     enum ListDetail {

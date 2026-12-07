@@ -26,19 +26,28 @@ struct CreateListRecipientOptionsTests {
 
     // MARK: - Options
 
-    @Test("For me comes first with the current user's id")
+    @Test("FRM1-3: You comes first with the current user's id and the line Your own list (no first name: the name prefill says My)")
     func forMeFirst() throws {
         let first = try #require(makeSUT().options.first)
-        #expect(first.title == "For me")
+        #expect(first.title == "You")
+        #expect(first.subtitle == "Your own list")
+        #expect(first.firstName == nil)
         #expect(first.id == currentUserId)
         #expect(first.isSelf)
+    }
+
+    @Test("FRM1-3: each child reads Your child and carries the first name as stored, for the name prefill")
+    func childSubtitleAndFirstName() {
+        let children = makeSUT().options.dropFirst()
+        #expect(children.map(\.subtitle) == ["Your child", "Your child"])
+        #expect(children.map(\.firstName) == ["Charlie", "Dana"])
     }
 
     @Test("Each child follows in order, titled by the shown name, not self")
     func childOptions() {
         let options = makeSUT().options
         #expect(options.map(\.id) == [currentUserId, "child-1", "child-2"])
-        #expect(options.map(\.title) == ["For me", "Charlie C", "Dana Dependent"])
+        #expect(options.map(\.title) == ["You", "Charlie C", "Dana Dependent"])
         #expect(options.map(\.isSelf) == [true, false, false])
     }
 

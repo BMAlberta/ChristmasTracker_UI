@@ -570,11 +570,11 @@ struct ListServiceTests {
     func failedCreateKeepsLists() async {
         let sut = makeSUT()
         sut.repo.enqueueFetchLists(.success([list("list-a")]))
-        sut.repo.enqueueCreateList(.failure(ListError.duplicateRecipientYear))
+        sut.repo.enqueueCreateList(.failure(ListError.duplicateRecipientYear(existingListId: nil)))
         await sut.service.loadLists()
         let input = CreateListInput(recipientId: "user-1", year: 2026, name: "Dup", theme: nil, visibility: .private)
 
-        await #expect(throws: ListError.duplicateRecipientYear) {
+        await #expect(throws: ListError.duplicateRecipientYear(existingListId: nil)) {
             try await sut.service.createList(input)
         }
 
@@ -658,7 +658,7 @@ struct ListServiceTests {
     // MARK: - ADDED (I3a-L2): typed errors become the service error
 
     nonisolated static let typedErrors: [ListError] = [
-        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear, .archivedReadOnly,
+        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear(existingListId: nil), .archivedReadOnly,
         .validation(message: "Name must be between 1 and 200 characters"),
         .rateLimited(retryAfter: 3), .unauthorized, .network, .invalidResponse, .server
     ]

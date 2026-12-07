@@ -4,151 +4,84 @@
 //
 //  Created by Brian Alberta on 2/13/26.
 //
+//  FRM1-4 (spec 04 section 4): a full-height sheet on the shared form anatomy. Green header with the close circle,
+//  FIXED AFTER CREATION (recipient and year, read-only), DETAILS (name, theme), WHO CAN SEE IT (Private or Public,
+//  plus the stored row of an Invite only or Friends only list until changed), the CO-OWNER card (only when the
+//  flags or a co-owner call for it), and the action bar. Only changed fields are sent.
+//
 
 import SwiftUI
 
-/// Edits the name, theme and visibility of a list. Only changed fields are sent.
+/// Edits the name, theme, visibility and co-owner of a list. Only changed fields are sent.
 struct EditListView: View {
 
     let list: ListDetail
 
-    @Environment(\.listService) private var listService
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.listService) var listService
+    @Environment(\.authenticationService) var authenticationService
+    @Environment(\.personHueAssigner) var hueAssigner
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @Environment(\.dismiss) var dismiss
 
-    @State private var name: String
-    @State private var theme: String
-    @State private var visibility: ListVisibility
+    @State var form: EditListFormState
+    @State var timing = FormErrorTiming<EditListField>()
+    @FocusState var focus: EditListField?
 
-    @State private var coOwnerEmail = ""
-    @State private var removeDialog = ConfirmationPresentation<EditListDialogTarget>.idle
-    @State private var isRemoving = false
-
-    @State private var isSaving = false
-    @State private var errorBanner: InlineErrorBannerState?
-    @State private var failedAction: EditFailedAction?
+    @State var removeDialog = ConfirmationPresentation<EditListDialogTarget>.idle
+    @State var isRemoving = false
+    @State var isSaving = false
+    @State var errorBanner: InlineErrorBannerState?
+    @State var failedAction: EditFailedAction?
+    /// The shipped message of a 404 `MEMBER_EMAIL_NOT_FOUND`, shown on the email field until the address changes.
+    @State var emailNotFoundMessage: String?
+    @State var isAskingDiscard = false
 
     init(list: ListDetail) {
         self.list = list
-        _name = State(initialValue: list.name)
-        _theme = State(initialValue: list.theme ?? "")
-        _visibility = State(initialValue: list.visibility)
-    }
-
-    private var validity: EditFormValidity {
-        ListFormValidation.validateEdit(name: name, theme: theme)
+        _form = State(initialValue: EditListFormState(list: list))
     }
 
     /// The snapshot, or the fresh detail the service holds after a co-owner removal.
-    private var resolvedDetail: ListDetail {
+    var resolvedDetail: ListDetail {
         EditListDetailSource.resolve(snapshot: list, live: listService.currentListDetail)
     }
 
-    private var coOwnerState: CoOwnerSectionState {
-        CoOwnerSectionState(detail: resolvedDetail)
-    }
+    var coOwnerCard: EditListCoOwnerCard { EditListCoOwnerCard(list: resolvedDetail) }
 
-    private var hasCoOwnerEmail: Bool {
-        !coOwnerEmail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
+    var isBusy: Bool { isSaving || isRemoving }
 
-    /// The co-owner part of the one update: a typed address (only when the flag offers the change)
-    /// or a removal (only when offered), otherwise unchanged.
-    private var coOwnerChange: CoOwnerChange {
-        if coOwnerState.showsChange, hasCoOwnerEmail {
-            return CoOwnerFormValidation.makeChange(email: coOwnerEmail) ?? .unchanged
-        }
-        return .unchanged
-    }
-
-    private var coOwnerInputAllowsSave: Bool {
-        guard coOwnerState.showsChange, hasCoOwnerEmail else { return true }
-        return CoOwnerFormValidation.canSubmit(email: coOwnerEmail, isMutating: listService.isMutating)
-    }
-
-    private var pendingInput: UpdateListInput? {
-        ListFormValidation.makeUpdateInput(
-            original: list,
-            name: name,
-            theme: theme,
-            visibility: visibility,
-            coOwner: coOwnerChange
-        )
-    }
-
-    private var canRemoveCoOwner: Bool {
-        CoOwnerRemoval.canRemove(isMutating: listService.isMutating, isSaving: isSaving || isRemoving)
-    }
-
-    private var canSave: Bool {
-        validity.isValid && coOwnerInputAllowsSave && pendingInput != nil && !isSaving && !listService.isMutating
-            && removeDialog.isIdle
+    private var canTapRemove: Bool {
+        removeDialog.isIdle && CoOwnerRemoval.canRemove(isMutating: listService.isMutating, isSaving: isBusy)
     }
 
     var body: some View {
         NavigationStack {
-            Form {
+            FormScreen(actionBar: actionBar, header: header) {
                 if let errorBanner {
-                    Section {
-                        InlineErrorBanner(
-                            state: errorBanner,
-                            onTryAgain: {
-                                Task {
-                                    switch EditRetry.action(after: failedAction) {
-                                    case .removeCoOwner: await removeCoOwner()
-                                    case .save, .none: await saveChanges()
-                                    }
-                                }
-                            },
-                            onDismiss: {
-                                self.errorBanner = nil
-                                failedAction = nil
-                            }
-                        )
-                    }
+                    InlineErrorBanner(
+                        state: errorBanner,
+                        onDismiss: { self.errorBanner = nil; failedAction = nil },
+                        onRetry: retry,
+                        messageIdentifier: "editList.banner",
+                        retryIdentifier: "editList.bannerRetry",
+                        dismissIdentifier: "editList.bannerDismiss"
+                    )
                 }
-                Section("List Details") {
-                    TextField("List Name", text: $name)
-                        .autocorrectionDisabled()
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("editList.nameField")
-                    if validity.nameEmptyOrTooLong, !name.isEmpty {
-                        problemText("Use 1 to \(ListFormValidation.nameLimit) characters.")
-                    }
-                    TextField("Theme (optional)", text: $theme)
-                        .autocorrectionDisabled()
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("editList.themeField")
-                    if validity.themeTooLong {
-                        problemText("Use at most \(ListFormValidation.themeLimit) characters.")
-                    }
-                    LabeledContent("Year", value: list.year.yearDisplay)
-                        .foregroundStyle(Color.textMutedColor)
-                }
-                Section("Recipient") {
-                    LabeledContent("Recipient", value: list.recipientName)
-                        .foregroundStyle(Color.textMutedColor)
-                }
-                coOwnerSection
-                Section("Privacy") {
-                    Picker("Visibility", selection: $visibility) {
-                        ForEach(ListFormValidation.selectableVisibilities, id: \.self) { option in
-                            Text(option.title).tag(option)
-                        }
-                    }
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("editList.visibilityPicker")
+                FormGroupLabel(title: "Fixed after creation", iconName: AppIcons.lock)
+                fixedCard
+                FormGroupLabel(title: "Details", iconName: AppIcons.edit)
+                detailsCard
+                FormGroupLabel(title: "Who can see it", iconName: ListVisibility.private.icon)
+                visibilityCard
+                if coOwnerCard.isShown {
+                    FormGroupLabel(title: "Co-owner", iconName: AppIcons.coOwner)
+                    coOwnerCardView
                 }
             }
-            .font(.appBody)
-            .scrollContentBackground(.hidden)
-            .background(Color.backgroundPrimaryColor)
-            .appFitContentSheet(chromeAllowance: AppSize.sheetNavigationBar)
-            .navigationTitle("Edit List")
-            .navigationBarTitleDisplayMode(.inline)
-            .onChange(of: coOwnerState.showsRemove) { _, offered in
-                if !offered {
-                    removeDialog = removeDialog.targetsChanged(existing: [])
-                }
+            .toolbar(.hidden, for: .navigationBar)
+            .keyboardDoneToolbar { focus = nil }
+            .onChange(of: coOwnerCard.showsRemove) { _, offered in
+                if !offered { removeDialog = removeDialog.targetsChanged(existing: []) }
             }
             .onDisappear {
                 removeDialog = removeDialog.reset()
@@ -156,100 +89,104 @@ struct EditListView: View {
                 failedAction = nil
             }
             .onChange(of: listService.goneListId) { _, goneId in
-                if ListScreenExit.shouldDismissEdit(goneListId: goneId, editedListId: list.id) {
-                    dismiss()
-                }
+                if ListScreenExit.shouldDismissEdit(goneListId: goneId, editedListId: list.id) { dismiss() }
             }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                    .frame(minHeight: 44)
-                    .disabled(isSaving || !removeDialog.isIdle)
-                    .accessibilityIdentifier("editList.cancelButton")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        Task { await saveChanges() }
-                    } label: {
-                        if isSaving {
-                            ProgressView()
-                        } else {
-                            Text("Save")
-                        }
-                    }
-                    .frame(minHeight: 44)
-                    .disabled(!canSave)
-                    .accessibilityIdentifier("editList.saveButton")
-                }
+            .onChange(of: focus) { old, new in
+                if let old { timing.blur(old) }
+                if let new { timing.focus(new) }
             }
+            .formDiscardGuard(isDirty: form.isDirty, isSaving: isBusy, isAsking: $isAskingDiscard) { dismiss() }
         }
     }
 
-    @ViewBuilder
-    private var coOwnerSection: some View {
-        let state = coOwnerState
-        if state.showsChange || state.currentCoOwnerName != nil {
-            Section("Co-owner") {
-                if let name = state.currentCoOwnerName {
-                    LabeledContent("Current co-owner", value: name)
-                        .foregroundStyle(Color.textMutedColor)
-                }
-                if state.showsChange {
-                    TextField("Change co-owner email", text: $coOwnerEmail)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("editList.coOwnerEmailField")
-                    if hasCoOwnerEmail, !CoOwnerFormValidation.isValidEmail(coOwnerEmail) {
-                        problemText("Enter a valid email address.")
-                    }
-                }
-                if state.showsRemove {
-                    let displayName = state.currentCoOwnerName ?? "co-owner"
-                    Button(role: .destructive) {
-                        removeDialog = removeDialog.requesting(.removeCoOwner)
-                    } label: {
-                        Text("Remove co-owner")
-                    }
-                    .destructiveTint()
-                    .frame(minHeight: 44)
-                    .disabled(!removeDialog.isIdle || !canRemoveCoOwner)
-                    .accessibilityLabel("Remove co-owner")
-                    .accessibilityHint("Asks you to confirm before removing the co-owner from this list.")
-                    .accessibilityIdentifier("editList.removeCoOwnerButton")
-                    // Attached to this button, not to the Form.
-                    .confirmationDialog(
-                        CoOwnerRemoveConfirmation.title(displayName: displayName),
-                        isPresented: Binding(
-                            get: { removeDialog.isConfirming(.removeCoOwner) },
-                            set: { if !$0 { removeDialog = removeDialog.cancelled() } }
-                        ),
-                        titleVisibility: .visible
-                    ) {
-                        Button(CoOwnerRemoveConfirmation.confirmButtonTitle, role: .destructive) {
-                            confirmRemoveCoOwner()
-                        }
-                        .destructiveTint()
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text(CoOwnerRemoveConfirmation.message(displayName: displayName))
-                    }
-                }
-            }
+    // MARK: Action bar and header
+
+    var actionBar: FormActionBar {
+        FormActionBar(
+            state: form.actionBar, isBusy: isSaving, identifier: "editList.saveButton",
+            onSubmit: { Task { await saveChanges() } }, onRevealErrors: revealErrors
+        )
+    }
+
+
+
+    // MARK: Cards
+
+
+
+
+
+
+    // MARK: Co-owner card
+
+
+
+    func removeButton(name: String) -> some View {
+        Button(role: .destructive) {
+            removeDialog = removeDialog.requesting(.removeCoOwner)
+        } label: {
+            Text("Remove")
+                .appText(.button)
+                .foregroundStyle(Color.destructiveColor)
+                .padding(.horizontal, AppSpacing.sm)
+                .frame(minHeight: AppSize.minTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!canTapRemove)
+        .accessibilityLabel("Remove co-owner")
+        .accessibilityHint("Asks you to confirm before removing the co-owner from this list.")
+        .accessibilityIdentifier("editList.removeCoOwnerButton")
+        // Attached to this button, not to the scroll view.
+        // An alert, not a confirmationDialog: on this OS a dialog anchored to a button is a popover
+        // with no Cancel button.
+        // The wording is the shipped CoOwnerRemoveConfirmation, unchanged.
+        .alert(
+            CoOwnerRemoveConfirmation.title(displayName: name),
+            isPresented: Binding(
+                get: { removeDialog.isConfirming(.removeCoOwner) },
+                set: { if !$0 { removeDialog = removeDialog.cancelled() } }
+            )
+        ) {
+            Button(CoOwnerRemoveConfirmation.confirmButtonTitle, role: .destructive) { confirmRemoveCoOwner() }
+                .destructiveTint()
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(CoOwnerRemoveConfirmation.message(displayName: name))
         }
     }
 
-    private func problemText(_ text: String) -> some View {
-        Text(text)
-            .font(.appCaption1)
-            .foregroundStyle(Color.destructiveColor)
+
+
+
+
+    // MARK: Bindings and events
+
+
+
+
+
+    /// "Add a co-owner" and "Change" both open the email field and put the caret in it.
+    func openEmailField() {
+        form.openCoOwnerEmail()
+        emailNotFoundMessage = nil
+        focus = .coOwnerEmail
     }
 
-    // MARK: - Actions
+    /// A tap on the dimmed button: every error at once, focus on the first one.
+    private func revealErrors() {
+        timing.revealAll()
+        focus = timing.firstFieldToFocus(inOrder: EditListField.allCases) { form.error(for: $0) != nil }
+    }
+
+    private func retry() {
+        Task {
+            switch EditRetry.action(after: failedAction) {
+            case .removeCoOwner: await removeCoOwner()
+            case .save, .none: await saveChanges()
+            }
+        }
+    }
 
     private func confirmRemoveCoOwner() {
         let result = removeDialog.confirmed(.removeCoOwner)
@@ -258,6 +195,8 @@ struct EditListView: View {
             Task { await removeCoOwner() }
         }
     }
+
+    // MARK: Actions
 
     private func removeCoOwner() async {
         isRemoving = true
@@ -270,19 +209,19 @@ struct EditListView: View {
         } catch {
             guard CoOwnerRemoval.presentation(for: error) != nil else { return }
             let listError = (error as? ListError) ?? .server
-            errorBanner = MutationBanner.state(for: listError)
+            errorBanner = MutationBanner.state(for: listError)?.usingRetryWording()
             failedAction = .removeCoOwner
-            if ListScreenExit.shouldDismissEdit(for: listError) {
-                dismiss()
-            }
+            if ListScreenExit.shouldDismissEdit(for: listError) { dismiss() }
         }
     }
 
     private func saveChanges() async {
-        guard validity.isValid, let input = pendingInput else { return }
+        guard !isBusy, let input = form.makeInput() else { return }
         isSaving = true
         errorBanner = nil
         failedAction = nil
+        emailNotFoundMessage = nil
+        focus = nil
         defer { isSaving = false }
 
         do {
@@ -292,12 +231,16 @@ struct EditListView: View {
             return
         } catch {
             let listError = (error as? ListError) ?? .server
-            errorBanner = MutationBanner.state(for: listError)
-            failedAction = .save
-            // The list is gone or read-only: close the sheet; the detail screen leaves as well.
-            if ListScreenExit.shouldDismissEdit(for: listError) {
+            switch EditListFailure.placement(for: listError) {
+            case .coOwnerEmailField(let message):
+                emailNotFoundMessage = message
+            case .closeSheet:
                 dismiss()
+            case .banner:
+                errorBanner = MutationBanner.state(for: listError)?.usingRetryWording()
+                failedAction = .save
             }
+            // 422 CANNOT_EDIT_ARCHIVED_LIST stays a banner: the shipped ListScreenExit does not leave on it.
         }
     }
 }

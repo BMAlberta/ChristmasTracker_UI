@@ -53,7 +53,8 @@ struct DashboardView: View {
                 ArchivedListsView()
             }
             .sheet(isPresented: $showCreateSheet) {
-                CreateListView()
+                // FRM1-3: "Open the existing list" closes the form and opens that list.
+                CreateListView(onOpenExistingList: { selectedListId = $0 })
             }
         }
     }

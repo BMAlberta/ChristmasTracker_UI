@@ -81,7 +81,8 @@ struct ItemAddImageSourceScanTests {
     func buttonUsesCopy() throws {
         let tree = try makeSUT()
         let source = try code(tree, buttonFile)
-        #expect(source.contains("ItemFormCopy.addImageTitle"))
+        // FRM1-5: the Edit action is now "Find a picture"; `addImageTitle` stays in the copy table (ItemAddImageCopyTests).
+        #expect(source.contains("ItemFormCopy.findPictureTitle"))
         #expect(source.contains("ItemFormCopy.addImageFailure"))
         #expect(source.contains("ProgressView"))
         let hint = try NSRegularExpression(pattern: #"accessibilityHint\s*\([^)]*ItemFormCopy\.addImageHint"#)

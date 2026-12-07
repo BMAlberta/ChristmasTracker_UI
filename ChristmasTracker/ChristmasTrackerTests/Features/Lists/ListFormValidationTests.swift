@@ -221,19 +221,20 @@ struct ListFormValidationTests {
 
     // MARK: - selectableVisibilities
 
-    @Test("Four selectable visibilities in order, including friendsOnly")
+    @Test("FRM1-3: only Private and Public are selectable, in that order (spec 04 Q9)")
     func selectableVisibilities() {
-        #expect(ListFormValidation.selectableVisibilities == [.private, .inviteOnly, .friendsOnly, .public])
+        #expect(ListFormValidation.selectableVisibilities == [.private, .public])
     }
 
-    @Test("Visibility titles are non-empty, distinct and recognisable")
+    @Test("Selectable visibility titles are non-empty and distinct; the two retired ones keep their names")
     func visibilityTitles() {
         let titles = ListFormValidation.selectableVisibilities.map(\.title)
         #expect(titles.allSatisfy { !$0.isEmpty })
-        #expect(Set(titles).count == 4)
+        #expect(Set(titles).count == 2)
         #expect(ListVisibility.private.title.lowercased().contains("private"))
+        #expect(ListVisibility.public.title.lowercased().contains("public"))
+        // Still named, for an existing list stored as one of them (shown on Edit until changed).
         #expect(ListVisibility.inviteOnly.title.lowercased().contains("invite"))
         #expect(ListVisibility.friendsOnly.title.lowercased().contains("friends"))
-        #expect(ListVisibility.public.title.lowercased().contains("public"))
     }
 }

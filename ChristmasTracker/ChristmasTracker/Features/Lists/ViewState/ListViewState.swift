@@ -134,7 +134,8 @@ nonisolated enum ListFormValidation {
     static let themeLimit = 500
     static let yearRange = 2000...2100
 
-    static let selectableVisibilities: [ListVisibility] = [.private, .inviteOnly, .friendsOnly, .public]
+    /// FRM1-3 (spec 04 Q9): invite only and friends only behave as private on the server, so only these two are offered.
+    static let selectableVisibilities: [ListVisibility] = [.private, .public]
 
     static func validateCreate(name: String, theme: String, year: Int) -> CreateFormValidity {
         CreateFormValidity(

@@ -60,3 +60,47 @@ Opened: all 12 typedCost frames (light, dark, accessibility 5, accessibility 5 d
 **R8 (Medium, new): the Record purchase cost field clips at accessibility 5 with 7 digits.** "1000000" shows with the "$" overlapping and the first digit cut off. At accessibility sizes put the "Total cost" label above the field and give the field the full width.
 
 **R9 (Low, new): the dimmed "Enter the total cost" button text is low contrast** (white on pale green in light mode, dark green on dark green in dark mode). It carries meaning, so raise the text contrast while keeping the dimmed look.
+
+---
+
+# Full pack review (2026-12-06): the 680-image Screenshots pack, light, dark, accessibility 5, accessibility 5 dark
+
+**Coverage, stated plainly.** All 44 scenario types were opened at least once, usually the first frame in each of the four variants, plus selected scroll frames for shopper, Compact, Gallery, stress, over budget and the component gallery. About 55 of the 680 images were looked at. Scroll frames not opened: most of the 9 to 19 scroll frames per body scenario (coOwner, member, nearLimit, overBudget, stress, stressGallery), confirmInFlight and overPurchaseNote frames 01 to 07 beyond the two samples, toast frames 01 to 07 beyond two. The coOwner and member scenarios were judged from the actions-sheet frames and the shopper frames they share a layout with.
+
+## What holds (no change needed)
+
+- Header sentence rules 1 to 10 and Rule 0 render as specified; no chip or tone is colour only. Blind views (recipient, viewer, blind co-owner) show no cells, pills, counts or hints, in all four variants.
+- Pills: Bought by you, Already bought, Surprise (dashed), Wrapped, Gifted (gold fill, dark text), "n of m bought" all legible in light and dark.
+- Priority words and bars; stat cells (normal, warn, alert; Over by); Archived header; skeleton has no stat cells (B10); empty cards (can add, cannot add, recipient); Leave and Archive copy; budget check; error banner; toast text.
+- Gallery view: equal heights in a row, one column at accessibility 5. Component gallery frames render.
+- Accessibility 5 reflow of the header, stat cells (stacked) and rows is clean everywhere except the findings below.
+
+## Findings
+
+**F1 (High): the Members sheet breaks names mid-word at accessibility 5.** "Casey Member" wraps as "Membe / r" and "Co-owner" as "Co- / owner", because the avatar and the Remove icon leave a narrow text column. Same family as R7. Fix: at accessibility sizes the row stacks (avatar and name on top at full width, Remove as a full-width text button "Remove NAME" below).
+
+**F2 (Medium): group headers split badly at accessibility 5.** "SURPRISES · 3" wraps as "SURPRISE / S · 3" (mid-word), "BOUGHT · 4" wraps as "BOUGHT / · 4" (leading dot, B7 again, now on headers). Fix: the label never breaks inside a word, and "· n" stays attached to the word before it, or the count drops to its own line.
+
+**F3 (Medium): the "items unavailable" state contradicts itself.** The banner says "Couldn't update. Showing saved data." while the card below says "Items unavailable. Pull down to try again." and no items are shown. Fix: when there is no cached item data the banner reads "Couldn't load the items." with Retry, and the card's "Pull down to try again" line goes.
+
+**F4 (Low to Medium): sheets fit the full-height detent.** Actions, Members, Leave and Edit list sheets are 50 to 70% empty at normal sizes. Apply the Archive sheet's fix (detent fits content, scrolls at accessibility sizes).
+
+**F5 (Low): retry wording is inconsistent.** The purchase error banner says "Try Again"; the stale banner and the full-error state say "Retry". Use "Retry" everywhere (Dashboard decision on Retry wording).
+
+**F6 (Low): Compact puts the state pill under the meta line, not on it** ("2 of 3 bought" on its own line). Spec 02 5.1 says the pill sits on the meta line in Compact. Fix to the spec, wrapping below only when it does not fit.
+
+**F7 (Low): the own-list gift avatar tile nearly disappears at accessibility 5 dark** (emptyRecipient, recipient). Lift the tile fill one step in dark.
+
+**F8 (Pack, Low): toast frame 02 caught the toast mid-fade; frame 06 has no toast.** Capture at the settled state.
+
+**Questions, not defects:**
+- Q1: a co-owner of someone else's list sees Archive list in the actions sheet. Is that the API's `editList` flag by design, or should only the owner archive?
+- Q2: the stale banner has a Dismiss button that spec 02 does not list. Dismissing hides that the data may be stale. Keep it, or Retry only?
+- Q3: is a person's hue stable across screens? Mia's list is blue in the shopper scenario, plum in over budget and olive in near limit. If those are fixtures, fine; if the real app assigns by order the colour of a person can change between lists.
+- Q4: Rows tone icon takes the person's hue (asked on 2026-12-06, still open).
+
+**Answers (Brian, 2026-12-06):** Q1 by design (`editList`). Q2 keep Dismiss. Q3 fixtures; hue is stable within a session and can change between launches (differs from design language 3.2, which persists it; open). Q4 decided: tone tile in Rows takes the tag's tone colour, not the person hue (spec 02 section 17 item 14).
+
+**Known and unchanged:** the "Purchases on this list" menu row (B-2) is still not built; Edit list is still the old system form (SF font, fields truncate at accessibility 5: for the Forms spec).
+
+**Spec fix made:** LST-8 said the viewer has no menu actions, but section 6 (and the screenshots) give a viewer a menu with Leave list. LST-8 now says so.

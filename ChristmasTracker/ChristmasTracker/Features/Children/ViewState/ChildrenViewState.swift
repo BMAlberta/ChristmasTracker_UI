@@ -244,9 +244,13 @@ nonisolated struct RecipientOption: Identifiable, Equatable, Sendable {
     let id: String
     let title: String
     let isSelf: Bool
+    /// FRM1-3: the line under the title ("Your own list", "Your child").
+    var subtitle: String = ""
+    /// FRM1-3: the first name as the app stores it, for the name prefill. Nil for yourself ("My 2026 ...").
+    var firstName: String?
 }
 
-/// The recipient picker of the create-list form. "For me" is always offered, so a slow or failed
+/// The recipient picker of the create-list form. "You" is always offered, so a slow or failed
 /// child fetch never blocks creating a list for yourself. Children are offered only once loaded.
 nonisolated struct CreateListRecipientOptions: Equatable, Sendable {
     let options: [RecipientOption]
@@ -261,7 +265,9 @@ nonisolated struct CreateListRecipientOptions: Equatable, Sendable {
 
     init(currentUserId: String, children: [Child], phase: ChildrenLoadPhase) {
         self.currentUserId = currentUserId
-        var offered = [RecipientOption(id: currentUserId, title: "For me", isSelf: true)]
+        var offered = [RecipientOption(
+            id: currentUserId, title: "You", isSelf: true, subtitle: "Your own list", firstName: nil
+        )]
         switch phase {
         case .idle:
             showsLoading = false
@@ -270,7 +276,11 @@ nonisolated struct CreateListRecipientOptions: Equatable, Sendable {
             showsLoading = true
             showsEmptyHint = false
         case .loaded:
-            offered += children.map { RecipientOption(id: $0.id, title: $0.shownName, isSelf: false) }
+            offered += children.map {
+                RecipientOption(
+                    id: $0.id, title: $0.shownName, isSelf: false, subtitle: "Your child", firstName: $0.firstName
+                )
+            }
             showsLoading = false
             showsEmptyHint = children.isEmpty
         case .failed:
@@ -281,7 +291,7 @@ nonisolated struct CreateListRecipientOptions: Equatable, Sendable {
     }
 
     /// The visible selection kept valid: `current` when it is an offered option, otherwise the
-    /// default (so a child that is no longer offered resets the picker to "For me").
+    /// default (so a child that is no longer offered resets the picker to "You").
     func resolvedSelection(current: String?) -> String {
         guard let current, options.contains(where: { $0.id == current }) else { return defaultSelectionId }
         return current

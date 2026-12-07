@@ -37,7 +37,11 @@ extension ListDetailView {
                     Task { await leaveList() }
                 }
             case .addItem:
-                AddItemView(listId: listId, context: ItemListContext(detail: detail))
+                AddItemView(
+                    listId: listId, context: ItemListContext(detail: detail),
+                    recipientName: detail.recipientName, listTitle: detail.name,
+                    onPurchaseCancelled: { toast.show(ItemFormCopy.purchaseCancelledToast) }
+                )
             case .buy(let item):
                 RecordPurchaseQuickSheet(
                     item: item,

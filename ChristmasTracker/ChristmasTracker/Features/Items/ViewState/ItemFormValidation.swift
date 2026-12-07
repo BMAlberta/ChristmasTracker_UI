@@ -19,6 +19,10 @@ nonisolated enum ItemFormCopy {
     static let invalidImageUrl = "The image address must start with https://."
     static let lookingForImage = "Looking for a product image"
     static let addImageTitle = "Add image"
+    /// FRM1-5 (spec 04 section 7.3): the Edit action that replaces "Add image"; the same lookup.
+    static let findPictureTitle = "Find a picture"
+    /// FRM1-5 (spec 04 section 6): the toast on the list when the Record purchase sheet was cancelled.
+    static let purchaseCancelledToast = "Item added. Record the purchase from the item any time."
     static let addImageHint = "Looks for a picture on the product page."
     static let addImageFailure = "Couldn't find an image for this link."
 }

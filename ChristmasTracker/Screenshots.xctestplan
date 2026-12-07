@@ -26,7 +26,11 @@
         "ListDetailBody4ScreenshotPackUITests",
         "ListDetailSheetsScreenshotPackUITests",
         "ListDetailPurchaseScreenshotPackUITests",
-        "ListDetailStatesScreenshotPackUITests"
+        "ListDetailStatesScreenshotPackUITests",
+        "CreateListScreenshotPackUITests",
+        "EditListScreenshotPackUITests",
+        "AddItemScreenshotPackUITests",
+        "EditItemScreenshotPackUITests"
       ],
       "target" : {
         "containerPath" : "container:ChristmasTracker.xcodeproj",

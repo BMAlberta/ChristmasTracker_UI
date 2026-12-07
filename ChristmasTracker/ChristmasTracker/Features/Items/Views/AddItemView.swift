@@ -4,6 +4,10 @@
 //
 //  Created by Brian Alberta on 2/16/26.
 //
+//  FRM1-5 (spec 04 sections 5, 6): a full-height sheet on the shared form anatomy. Green header with the close
+//  circle, the ITEM and DETAILS cards, the PURCHASE card (only when the flags allow it) and the action bar. The
+//  header, banner and summary live in `AddItemView+Sections.swift`; the logic of the form is `AddItemFormState`.
+//
 
 import SwiftUI
 
@@ -12,146 +16,114 @@ import SwiftUI
 struct AddItemView: View {
     let listId: String
     let context: ItemListContext
+    /// The list's title, the header's subtitle.
+    var listTitle: String?
+    /// Called when the item was added but the Record purchase sheet was cancelled: the list shows a toast.
+    var onPurchaseCancelled: (() -> Void)?
 
-    @Environment(\.itemService) private var itemService
+    @Environment(\.itemService) var itemService
     @Environment(\.listService) private var listService
     @Environment(\.spendingCacheInvalidator) private var spendingCacheInvalidator
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) var dismiss
 
     /// One locale for the option's total text and for the Record Purchase model that parses it.
-    private let formLocale = Locale.current
+    private let formLocale: Locale
 
-    @State private var wantsPurchase = true
+    @State var form: AddItemFormState
+    @State var timing = FormErrorTiming<ItemFormField>()
+    @FocusState var focus: ItemFormField?
+    @State var imageFill = ItemImageFillModel(mode: .add)
+    @State var isImageLinkOpen = false
     @State private var step = OffListPurchaseStep.idle
     @State private var purchaseSheetItem: ListItem?
     /// The prefill captured before the create was sent; the sheet uses only this.
     @State private var purchaseStartingInput: RecordPurchaseFormInput?
-    @State private var name = ""
-    @State private var description = ""
-    @State private var url = ""
-    @State private var imageUrl = ""
-    @State private var priceText = ""
-    @State private var quantityRequested = 1
-    @State private var priority = 5
-    @State private var imageFill = ItemImageFillModel(mode: .add)
-    @State private var isCreating = false
-    @State private var creationError: ItemError?
+    @State var isCreating = false
+    @State var creationError: ItemError?
+    @State var isAskingDiscard = false
+    /// Set when the Record purchase sheet was cancelled; the list's toast is shown once this form has gone.
+    @State private var purchaseWasCancelled = false
 
-    private var permissions: ItemPermissions {
-        ItemPermissions(capabilities: context.capabilities)
-    }
-
-    private var input: CreateItemInput? {
-        ItemFormValidation.makeCreateInput(
-            name: name,
-            description: description,
-            url: url,
-            imageUrl: imageUrl,
-            priceText: priceText,
-            quantity: quantityRequested,
-            priority: priority
-        )
-    }
-
-    private var option: OffListPurchaseOption {
-        OffListPurchaseOption(
-            capabilities: context.capabilities,
-            mode: .add,
-            wantsPurchase: wantsPurchase,
-            priceText: priceText,
-            quantity: quantityRequested,
-            locale: formLocale
-        )
+    init(
+        listId: String,
+        context: ItemListContext,
+        recipientName: String = "",
+        listTitle: String? = nil,
+        onPurchaseCancelled: (() -> Void)? = nil
+    ) {
+        self.listId = listId
+        self.context = context
+        self.listTitle = listTitle
+        self.onPurchaseCancelled = onPurchaseCancelled
+        let locale = Locale.current
+        formLocale = locale
+        _form = State(initialValue: AddItemFormState(
+            capabilities: context.capabilities, recipientName: recipientName, locale: locale
+        ))
     }
 
     /// True while a create is running or once the item exists: the form is locked.
-    private var isLocked: Bool { isCreating || !step.allowsCreate }
+    var isLocked: Bool { isCreating || !step.allowsCreate }
 
     var body: some View {
         NavigationStack {
-            Form {
+            FormScreen(actionBar: actionBar, header: header) {
                 creationBanner
                 ItemFormFields(
-                    name: $name,
-                    description: $description,
-                    url: $url,
-                    imageUrl: $imageUrl,
-                    priceText: $priceText,
-                    quantity: $quantityRequested,
-                    priority: $priority,
+                    name: $form.name,
+                    description: $form.description,
+                    url: $form.url,
+                    imageUrl: $form.imageUrl,
+                    priceText: $form.priceText,
+                    quantity: $form.quantity,
+                    isImageLinkOpen: $isImageLinkOpen,
+                    priority: form.priority,
+                    priceLabel: form.priceLabel,
                     imageFill: imageFill,
-                    showsOffListNotice: permissions.showsOffListNotice
+                    idPrefix: "item.add",
+                    shownError: { form.shownError(for: $0, timing: timing) },
+                    focus: $focus,
+                    onEdited: { timing.edited($0) },
+                    onSelectBand: { form.selectPriority($0) }
                 )
-                if option.isToggleShown {
-                    OffListPurchaseToggleSection(isOn: $wantsPurchase, isDisabled: isLocked)
+                if form.isPurchaseToggleShown {
+                    OffListPurchaseToggleSection(isOn: $form.wantsPurchase, isDisabled: isLocked)
+                    purchaseSummaryLine
                 }
             }
             .disabled(isLocked)
-            .navigationTitle("Add Item")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbarContent }
+            .toolbar(.hidden, for: .navigationBar)
+            .keyboardDoneToolbar { focus = nil }
+            .onChange(of: focus) { old, new in
+                if let old { timing.blur(old) }
+                if let new { timing.focus(new) }
+            }
             .onDisappear {
                 imageFill.cancel()
                 creationError = nil
+                if purchaseWasCancelled { onPurchaseCancelled?() }
             }
+            .formDiscardGuard(isDirty: form.isDirty, isSaving: isLocked, isAsking: $isAskingDiscard) { dismiss() }
             .sheet(item: $purchaseSheetItem, onDismiss: sheetDismissed) { item in
                 purchaseSheet(for: item)
             }
         }
     }
 
-    @ViewBuilder
-    private var creationBanner: some View {
-        if let banner = creationError.flatMap({ ItemErrorPresentation.banner(for: $0, hasRetryAction: true) }) {
-            Section {
-                InlineErrorBanner(
-                    state: banner,
-                    onTryAgain: { Task { await createItem() } },
-                    onDismiss: { creationError = nil }
-                )
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Cancel") {
-                creationError = nil
-                dismiss()
-            }
-            .disabled(isLocked)
-        }
-        ToolbarItem(placement: .confirmationAction) {
-            Button {
-                Task { await createItem() }
-            } label: {
-                if isCreating {
-                    ProgressView()
-                } else {
-                    Text("Add")
-                }
-            }
-            .disabled(!option.allowsAdd(formIsValid: input != nil) || isLocked)
-        }
-    }
-
     // MARK: - Create
 
-    private func createItem() async {
-        guard let input, !isCreating, step.beginCreate() else { return }
+    func createItem() async {
+        guard let input = form.makeInput(), !isCreating, step.beginCreate() else { return }
         // Snapshot the purchase request now: after the await only this copy is used, so the
         // Record Purchase form always matches what was sent to the server.
-        let sentOption = option
+        let startingInput = form.purchaseStartingInput
         imageFill.cancel()
         creationError = nil
         isCreating = true
         defer { isCreating = false }
         do {
             let item = try await itemService.createItem(listId: listId, input)
-            created(item, startingInput: sentOption.isPurchaseRequested ? sentOption.startingInput : nil)
+            created(item, startingInput: startingInput)
         } catch is CancellationError {
             // The session ended or the task was cancelled: nothing to show.
             step.createFailed()
@@ -164,6 +136,13 @@ struct AddItemView: View {
                 creationError = itemError
             }
         }
+    }
+
+    /// A tap on the dimmed button: every error at once, focus on the first one.
+    func revealErrors() {
+        timing.revealAll()
+        if form.error(for: .imageUrl) != nil { isImageLinkOpen = true }
+        focus = timing.firstFieldToFocus(inOrder: ItemFormField.allCases) { form.error(for: $0) != nil }
     }
 
     /// With a purchase requested and a starting input, the Record Purchase form opens for the new
@@ -198,7 +177,8 @@ struct AddItemView: View {
     }
 
     /// Every finish closes the sheet and the form. A recorded purchase or a check of the item
-    /// refreshes the screens afterwards; the runner is built before the form goes away.
+    /// refreshes the screens afterwards; the runner is built before the form goes away. A cancelled sheet leaves the
+    /// item on the list, unpurchased, and the list says so in a toast once the form is gone (spec 04 section 6).
     private func finishPurchase(_ finish: RecordPurchaseFinish, item: ListItem) {
         step.purchaseFinished()
         purchaseSheetItem = nil
@@ -213,8 +193,10 @@ struct AddItemView: View {
             let itemId = item.id
             let itemListId = item.listId
             Task { await runner.runAfterPurchase(itemId: itemId, listId: itemListId) }
-        case .itemGone, .cancelled:
+        case .itemGone:
             break
+        case .cancelled:
+            purchaseWasCancelled = true
         }
     }
 
@@ -237,7 +219,10 @@ struct AddItemView: View {
 }
 
 #Preview("Member (surprise item)") {
-    AddItemView(listId: "mock-list-member", context: ItemListContext(capabilities: MockListData.memberCapabilities))
+    AddItemView(
+        listId: "mock-list-member", context: ItemListContext(capabilities: MockListData.memberCapabilities),
+        recipientName: "Jordan Sample", listTitle: "Pat's Holiday List"
+    )
         .environment(\.itemService, ItemService(
             repository: MockItemRepository(),
             dataStore: ItemDataStore()

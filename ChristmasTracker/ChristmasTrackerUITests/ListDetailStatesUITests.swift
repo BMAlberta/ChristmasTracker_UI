@@ -153,7 +153,8 @@ final class ListDetailStatesUITests: ListDetailUITestCase {
         XCTAssertEqual(detail.groups.count, 0, "an empty list has item groups")
 
         detail.emptyAdd.tap()
-        XCTAssertTrue(detail.app.navigationBars["Add Item"].waitForExistence(timeout: 15), "the add button did not open Add item")
+        let nameField = detail.app.descendants(matching: .any)[UITestIdentifiers.ItemAdd.nameField]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 15), "the add button did not open Add item")
     }
 
     @MainActor

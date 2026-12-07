@@ -276,12 +276,15 @@ the base class); the `typedCost` scenario of the Purchase pack has three frames 
 the tests read `ScreenshotMatrix.isFull` (`UITestLaunch.swift`). The counts and mode lists below describe the full matrix.
 
 `Dashboard.xctestplan` runs every Dashboard class (header, sections, states, accessibility, densities, scroll,
-stat cells, archived, E2E personas). `Screenshots.xctestplan` runs thirteen classes, the screenshot packs for design review (they assert no pixels, and `Full`
-skips all thirteen; `Dashboard` includes none of them): the four dashboard packs `DashboardScreenshotPackUITests`,
+stat cells, archived, E2E personas). `Screenshots.xctestplan` runs seventeen classes, the screenshot packs for design review (they assert no pixels, and `Full`
+skips all seventeen; `Dashboard` includes none of them): the four dashboard packs `DashboardScreenshotPackUITests`,
 `DashboardNearScreenshotPackUITests`, `DashboardOverScreenshotPackUITests` and `DashboardAllBoughtScreenshotPackUITests`,
 `FullErrorScreenshotPackUITests`, `ListDetailComponentsScreenshotPackUITests`, the four body packs
 `ListDetailBodyScreenshotPackUITests` and `ListDetailBody2` to `ListDetailBody4ScreenshotPackUITests` (S1 split), and (LST1-9)
-`ListDetailSheetsScreenshotPackUITests`, `ListDetailPurchaseScreenshotPackUITests` and `ListDetailStatesScreenshotPackUITests`.
+`ListDetailSheetsScreenshotPackUITests`, `ListDetailPurchaseScreenshotPackUITests` and `ListDetailStatesScreenshotPackUITests`,
+and (FRM1-6) the four form packs `CreateListScreenshotPackUITests` (ln1 to ln4), `EditListScreenshotPackUITests` (le1 to le3),
+`AddItemScreenshotPackUITests` (in1 to in6) and `EditItemScreenshotPackUITests` (ie1, ie2), on the base `FormsScreenshotPackCase`.
+Names `<createList|editList|addItem|editItem>-<scenario>-<mode>-<nn>`; a frame with the keyboard up ends `-kb`.
 It attaches 43
 named images from the first two packs: 37 from the dashboard pack
 (`<fixture>-<light|dark|accessibility5>-<detailed|compact|rows>`) and 6 from the full-error pack

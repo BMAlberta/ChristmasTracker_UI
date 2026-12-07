@@ -42,6 +42,13 @@ actor MockListRepository: ListRepository {
     private var failingCoOwnerRemovals = 0
     private var failingDeletes = 0
 
+    /// FRM1-3: how many of the first `createList` calls throw `ListError.server` (a failed create with Retry).
+    private var failingCreates = 0
+
+    /// FRM1-3: when true a create for a recipient and year that already has a list throws the 409
+    /// `duplicateRecipientYear` carrying that list's id (the server's `details.existingListId`).
+    private var rejectsDuplicateRecipientYear = false
+
     // MARK: - Initialization
 
     /// - Parameters:
@@ -68,8 +75,13 @@ actor MockListRepository: ListRepository {
         extraLists: [ListDetail] = [],
         failingMemberRemovals: Int = 0,
         failingCoOwnerRemovals: Int = 0,
-        failingDeletes: Int = 0
+        failingDeletes: Int = 0,
+        failingCreates: Int = 0,
+        rejectsDuplicateRecipientYear: Bool = false,
+        extraChildren: [Child] = []
     ) {
+        self.failingCreates = failingCreates
+        self.rejectsDuplicateRecipientYear = rejectsDuplicateRecipientYear
         self.delay = delay
         self.failingMemberRemovals = failingMemberRemovals
         self.failingCoOwnerRemovals = failingCoOwnerRemovals
@@ -89,7 +101,7 @@ actor MockListRepository: ListRepository {
             lists = lists.map { $0.settingYear($0.status == .archived ? currentYear - 1 : currentYear) }
         }
         if !lists.isEmpty {
-            children = [MockListData.seedChild]
+            children = [MockListData.seedChild] + extraChildren
         }
     }
 
@@ -143,6 +155,16 @@ actor MockListRepository: ListRepository {
         try await Task.sleep(for: .seconds(delay))
 
         if shouldFail {
+            throw ListError.server
+        }
+        if rejectsDuplicateRecipientYear,
+           let existing = lists.first(where: {
+               $0.recipient.id == input.recipientId && $0.year == input.year && $0.status != .archived
+           }) {
+            throw ListError.duplicateRecipientYear(existingListId: existing.id)
+        }
+        if failingCreates > 0 {
+            failingCreates -= 1
             throw ListError.server
         }
 
@@ -451,6 +473,11 @@ nonisolated enum MockListData {
     /// The child the mock children start with: the recipient of the owner's child list.
     static let seedChild = Child(
         id: child.id, firstName: "Tommy", lastName: "D.", displayName: "Tommy D.", relationship: .parent
+    )
+
+    /// FRM1-3: a second child, so the Create list picker has two (fixture `createListErrors`).
+    static let secondChild = Child(
+        id: "mock-child-dana", firstName: "Dana", lastName: "D.", displayName: "Dana D.", relationship: .parent
     )
 
     // MARK: Directory

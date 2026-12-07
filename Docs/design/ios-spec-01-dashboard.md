@@ -17,7 +17,7 @@ Entry: cold launch after unlock or sign-in; tab bar Lists tab. Exits: tap a list
 ## 2. Layout, top to bottom
 
 1. **Header** (brand green gradient, rounded bottom, faint snowflake motif). Contains: countdown pill (left) and plus button (right); greeting "Hi, <first name>"; the state sentence (icon, headline, one supporting line, optional tone chip); stat cells.
-2. **Stale banner** (only when a refresh failed): "Couldn't update. Showing saved data." with **Retry** (replaces the old "Try Again").
+2. **Stale banner** (only when a refresh failed): "Couldn't update. Showing saved data." with **Retry** (replaces the old "Try Again") and a Dismiss button (kept, decided 2026-12-06).
 3. **Sections**, in this order, each shown only when it has lists:
    - SHOPPING FOR (carries the list view switch, section 5)
    - NOTHING LEFT TO BUY
@@ -104,7 +104,7 @@ Avatar (initial), person name, list title, optional tag (top right). Three cells
 Smaller avatar, name, one meta line ("n of m bought · k by you · $S of $L"), tag or chevron, segmented bar.
 
 ### 5.3 Rows
-Grouped rows in one card per section: avatar (the tag's icon replaces the initial when a tag shows), name, meta line, tag, chevron. In Detailed density the row adds the list title and the bar.
+Grouped rows in one card per section: avatar (the tag's icon replaces the initial when a tag shows; that tile takes the tag's tone colour, not the person's hue: warn is a gold fill with a dark icon, alert is a cranberry tint with a cranberry icon, decided 2026-12-06), name, meta line, tag, chevron. In Detailed density the row adds the list title and the bar. At accessibility sizes the Rows view drops the tile altogether; the tag chip carries the tone with its icon and text (accepted 2026-12-06, built that way in `DashboardDenseEntryView`).
 
 ### 5.4 Tag, edge and the year rule
 When the person has a limit: "Over by $X" (alert icon, cranberry tint, cranberry card edge) when spent exceeds the limit; "Near limit" (warn icon, gold fill, gold edge) at 90% or more; nothing otherwise. Text is always in the main text colour.

@@ -4,6 +4,10 @@
 //
 //  Created by Brian Alberta on 2/16/26.
 //
+//  FRM1-5 (spec 04 sections 5 and 5.3): a full-height sheet on the shared form anatomy. The same ITEM and DETAILS
+//  cards as Add, no PURCHASE card. It opens on the stored values; only changed fields are sent, the priority only
+//  when its band changes. The logic is `EditItemFormState`.
+//
 
 import SwiftUI
 
@@ -15,105 +19,107 @@ struct EditItemView: View {
     @Environment(\.itemService) private var itemService
     @Environment(\.dismiss) private var dismiss
 
-    @State private var name: String
-    @State private var description: String
-    @State private var url: String
-    @State private var imageUrl: String
-    @State private var priceText: String
-    @State private var quantityRequested: Int
-    @State private var priority: Int
+    @State private var form: EditItemFormState
+    @State private var timing = FormErrorTiming<ItemFormField>()
+    @FocusState private var focus: ItemFormField?
     @State private var imageFill: ItemImageFillModel
+    @State private var isImageLinkOpen = false
     @State private var isSaving = false
     @State private var saveError: ItemError?
+    @State private var isAskingDiscard = false
 
     init(item: ListItem) {
         self.item = item
-        _name = State(initialValue: item.name)
-        _description = State(initialValue: item.description)
-        _url = State(initialValue: item.url ?? "")
-        _imageUrl = State(initialValue: item.imageUrl ?? "")
-        _priceText = State(initialValue: item.expectedUnitPrice.map { "\($0)" } ?? "")
-        _quantityRequested = State(initialValue: item.quantityRequested)
-        _priority = State(initialValue: item.priority)
+        _form = State(initialValue: EditItemFormState(item: item))
         _imageFill = State(initialValue: ItemImageFillModel(
             mode: .edit(savedUrl: item.url),
             initialImageUrl: item.imageUrl ?? ""
         ))
     }
 
-    /// The changed fields, or nil when the form is invalid or nothing changed.
-    private var input: UpdateItemInput? {
-        ItemFormValidation.makeUpdateInput(
-            original: item,
-            name: name,
-            description: description,
-            url: url,
-            imageUrl: imageUrl,
-            priceText: priceText,
-            quantity: quantityRequested,
-            priority: priority
-        )
-    }
-
     var body: some View {
         NavigationStack {
-            Form {
-                if let banner = saveError.flatMap({ ItemErrorPresentation.banner(for: $0, hasRetryAction: true) }) {
-                    Section {
-                        InlineErrorBanner(
-                            state: banner,
-                            onTryAgain: { Task { await saveChanges() } },
-                            onDismiss: { saveError = nil }
-                        )
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    }
-                }
+            FormScreen(actionBar: actionBar, header: header) {
+                banner
                 ItemFormFields(
-                    name: $name,
-                    description: $description,
-                    url: $url,
-                    imageUrl: $imageUrl,
-                    priceText: $priceText,
-                    quantity: $quantityRequested,
-                    priority: $priority,
+                    name: $form.name,
+                    description: $form.description,
+                    url: $form.url,
+                    imageUrl: $form.imageUrl,
+                    priceText: $form.priceText,
+                    quantity: $form.quantity,
+                    isImageLinkOpen: $isImageLinkOpen,
+                    priority: form.priority,
+                    priceLabel: form.priceLabel,
                     imageFill: imageFill,
-                    originalUrl: item.url,
-                    originalImageUrl: item.imageUrl
+                    idPrefix: "item.edit",
+                    shownError: { form.shownError(for: $0, timing: timing) },
+                    focus: $focus,
+                    onEdited: { timing.edited($0) },
+                    onSelectBand: { form.selectPriority($0) }
                 )
             }
-            .navigationTitle("Edit Item")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        saveError = nil
-                        dismiss()
-                    }
-                    .disabled(isSaving)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        Task { await saveChanges() }
-                    } label: {
-                        if isSaving {
-                            ProgressView()
-                        } else {
-                            Text("Save")
-                        }
-                    }
-                    .disabled(input == nil || isSaving)
-                }
+            .disabled(isSaving)
+            .toolbar(.hidden, for: .navigationBar)
+            .keyboardDoneToolbar { focus = nil }
+            .onChange(of: focus) { old, new in
+                if let old { timing.blur(old) }
+                if let new { timing.focus(new) }
             }
             .onDisappear {
                 imageFill.cancel()
                 saveError = nil
             }
+            .formDiscardGuard(isDirty: form.isDirty, isSaving: isSaving, isAsking: $isAskingDiscard) { dismiss() }
         }
     }
 
+    // MARK: - Pieces
+
+    private var actionBar: FormActionBar {
+        FormActionBar(
+            state: form.actionBar, isBusy: isSaving, identifier: "item.edit.saveButton",
+            onSubmit: { Task { await saveChanges() } }, onRevealErrors: revealErrors
+        )
+    }
+
+    private var header: some View {
+        ItemFormHeaderView(
+            header: form.header, subtitle: nil, idPrefix: "item.edit", iconName: AppIcons.edit,
+            onClose: {
+                FormDiscardRule.request(isDirty: form.isDirty, isSaving: isSaving, isAsking: $isAskingDiscard) {
+                    saveError = nil
+                    dismiss()
+                }
+            }
+        )
+    }
+
+    @ViewBuilder
+    private var banner: some View {
+        if let state = saveError.flatMap({ ItemErrorPresentation.banner(for: $0, hasRetryAction: true) }) {
+            InlineErrorBanner(
+                state: state.usingRetryWording(),
+                onDismiss: { saveError = nil },
+                onRetry: { Task { await saveChanges() } },
+                messageIdentifier: "item.edit.banner",
+                retryIdentifier: "item.edit.bannerRetry",
+                dismissIdentifier: "item.edit.bannerDismiss"
+            )
+        }
+    }
+
+    /// A tap on the dimmed button: every error at once, focus on the first one.
+    private func revealErrors() {
+        timing.revealAll()
+        if form.error(for: .imageUrl) != nil { isImageLinkOpen = true }
+        focus = timing.firstFieldToFocus(inOrder: ItemFormField.allCases) { form.error(for: $0) != nil }
+    }
+
+    // MARK: - Save
+
     private func saveChanges() async {
-        guard let input, !isSaving else { return }
+        guard let input = form.makeInput(), !isSaving else { return }
         imageFill.cancel()
         saveError = nil
         isSaving = true

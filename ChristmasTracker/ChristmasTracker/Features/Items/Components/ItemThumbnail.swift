@@ -10,15 +10,19 @@ import SwiftUI
 
 struct ItemThumbnail: View {
     let imageUrl: String?
+    /// FRM1-1: a fixed side in points (the 64pt thumbnail of the image status row). Nil scales with Dynamic Type.
+    var fixedSide: CGFloat?
 
     @ScaledMetric(relativeTo: .body) private var size = ThumbnailLayout.baseSize
 
     var body: some View {
         content
-            .frame(width: ThumbnailLayout.clamped(size), height: ThumbnailLayout.clamped(size))
+            .frame(width: side, height: side)
             .clipShape(RoundedRectangle(cornerRadius: AppSpacing.sm, style: .continuous))
             .accessibilityHidden(true)
     }
+
+    private var side: CGFloat { fixedSide ?? ThumbnailLayout.clamped(size) }
 
     @ViewBuilder
     private var content: some View {

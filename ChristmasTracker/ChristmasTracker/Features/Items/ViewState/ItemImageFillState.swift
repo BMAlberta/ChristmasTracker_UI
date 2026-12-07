@@ -49,6 +49,9 @@ nonisolated struct ItemImageFillState: Equatable, Sendable {
     private var lastFilled: String?
     /// Set when an explicit lookup ended without a usable image; cleared by the next action.
     private var addImageFailed = false
+    /// FRM1-5: set when a lookup finished without a usable image, so the status row can say so; cleared by the next
+    /// lookup. Never an error: no picture still saves.
+    private var lookupFoundNothing = false
 
     var addImageStatus: ItemAddImageStatus {
         if inFlight?.isExplicit == true { return .running }
@@ -77,6 +80,7 @@ nonisolated struct ItemImageFillState: Equatable, Sendable {
         inFlight = lookup
         lastLookedUpUrl = page
         addImageFailed = false
+        lookupFoundNothing = false
         return lookup
     }
 
@@ -104,6 +108,7 @@ nonisolated struct ItemImageFillState: Equatable, Sendable {
         inFlight = lookup
         lastLookedUpUrl = page
         addImageFailed = false
+        lookupFoundNothing = false
         return lookup
     }
 
@@ -117,6 +122,7 @@ nonisolated struct ItemImageFillState: Equatable, Sendable {
         guard Self.trimmed(url) == lookup.url, mayFill(imageUrl: imageUrl) else { return nil }
         guard let accepted = LinkPreviewImageFilter.accepted(result) else {
             if lookup.isExplicit { addImageFailed = true }
+            lookupFoundNothing = true
             return nil
         }
         source = .fetched
@@ -128,6 +134,20 @@ nonisolated struct ItemImageFillState: Equatable, Sendable {
     mutating func cancel() {
         inFlight = nil
         addImageFailed = false
+    }
+
+    // MARK: - Status row (FRM1-5, spec 04 section 7.3)
+
+    /// Which of the three rows to show under the link field. A typed or stored image link is shown as such, never
+    /// overwritten; a running lookup shows Looking; a lookup that found nothing shows None, which is not an error.
+    /// The row names the host of the page link only (`ItemImageStatusState` holds no full link).
+    func statusRow(url: String, imageUrl: String) -> ItemImageStatusState {
+        let hasImage = !Self.isBlank(imageUrl)
+        if hasImage && source != .fetched { return .found(.typedImageLink) }
+        if inFlight != nil { return .looking }
+        if hasImage { return .foundOnPage(link: lastLookedUpUrl ?? Self.trimmed(url)) }
+        if Self.isBlank(url) { return .none(.noLink) }
+        return .none(lookupFoundNothing ? .lookupFoundNothing : .noLink)
     }
 
     // MARK: - Image text

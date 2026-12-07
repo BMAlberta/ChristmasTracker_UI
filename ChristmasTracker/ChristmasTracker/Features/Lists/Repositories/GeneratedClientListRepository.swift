@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import HTTPTypes
 import OpenAPIRuntime
 import TrackerAPI
 import TrackerInstrumentation
@@ -112,9 +113,12 @@ nonisolated final class GeneratedClientListRepository: ListRepository, Sendable 
                     throw ListError.recipientNotFound
                 }
                 throw ListError.notFound
-            case .conflict:
-                // 409 LIST_ALREADY_EXISTS (5002): one list per recipient per year.
-                throw ListError.duplicateRecipientYear
+            case .conflict(let response):
+                // 409 LIST_ALREADY_EXISTS (5002): one list per recipient per year. The existing
+                // list id is present only when the caller can view it; nil when absent or
+                // unparseable. It is carried as data only and never rendered or logged.
+                let envelope = try? response.body.json
+                throw ListError.duplicateRecipientYear(existingListId: envelope?.error.details?.existingListId)
             case .tooManyRequests:
                 throw ListError.rateLimited(retryAfter: 0)
             case .internalServerError:
@@ -123,7 +127,7 @@ nonisolated final class GeneratedClientListRepository: ListRepository, Sendable 
                 throw undocumentedFailure(statusCode)
             }
         } catch {
-            throw listFailure(error)
+            throw createListFailure(error)
         }
     }
 
@@ -275,6 +279,16 @@ nonisolated func validationFailure(_ body: Components.Responses.ValidationError.
 /// response the app cannot interpret.
 nonisolated func undocumentedFailure(_ statusCode: Int) -> ListError {
     statusCode >= 500 ? .server : .invalidResponse
+}
+
+/// createList-specific mapping. The generated client decodes a 409 body eagerly, so an
+/// unparseable body surfaces as a ClientError carrying the 409 response; the status alone still
+/// means a duplicate, with no id.
+nonisolated func createListFailure(_ error: any Error) -> any Error {
+    if let clientError = error as? ClientError, clientError.response?.status.code == 409 {
+        return ListError.duplicateRecipientYear(existingListId: nil)
+    }
+    return listFailure(error)
 }
 
 /// Turns anything thrown while calling the client into a ListError, except cancellation, which
