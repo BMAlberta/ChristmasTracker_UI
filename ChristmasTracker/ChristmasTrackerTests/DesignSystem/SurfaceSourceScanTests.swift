@@ -27,7 +27,9 @@ struct SurfaceSourceScanTests {
         "Features/Authentication/Views/LoginView.swift",
         "Features/Authentication/Views/RegistrationView.swift",
         // POLISH8-1: a button (surface fill, rounded rectangle, line border per design language 5.6), not a card.
-        "DesignSystem/Components/BannerButtonStyle.swift"
+        "DesignSystem/Components/BannerButtonStyle.swift",
+        // FRM1-1: the form card is radius 20 (spec 04 section 7.1); `appCard()` is 12 until the global radius is decided.
+        "DesignSystem/Components/Forms/FormCard.swift"
     ]
 
     private static let scopedPrefixes = ["Features/", "DesignSystem/", "App/", "Navigation/"]

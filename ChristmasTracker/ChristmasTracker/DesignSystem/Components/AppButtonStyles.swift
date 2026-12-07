@@ -13,6 +13,8 @@ struct PrimaryButtonStyle: ButtonStyle {
     /// POLISH1-5 (B3): looks disabled (half opacity) while the button stays tappable, for a button whose tap on
     /// an invalid form explains the problem. A truly disabled button is dimmed either way.
     var dimmed = false
+    /// FRM1-1: a taller button (the form action bar, 54pt or 48pt compact). Nil keeps the normal minimum height.
+    var minimumHeight: CGFloat?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
@@ -30,7 +32,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, AppSpacing.lg)
             // POLISH5 (R11): at accessibility sizes the button grows with its label (padding above and below).
             .padding(.vertical, sizing.verticalPadding)
-            .frame(minHeight: sizing.minimumHeight)
+            .frame(minHeight: minimumHeight ?? sizing.minimumHeight)
             // POLISH3-3 (R9): a dimmed (still tappable) button dims only the fill; the label stays full strength
             // so it keeps 4.5:1. A truly disabled button still dims as a whole.
             .background(Color.primaryColor.opacity(dimmed ? dimmedFillOpacity : 1), in: Capsule())
