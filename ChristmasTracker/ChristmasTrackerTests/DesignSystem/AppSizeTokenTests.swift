@@ -25,6 +25,12 @@ struct AppSizeTokenTests {
         #expect(AppRadius.tag == 10)
     }
 
+    @Test("The list detail header avatar stops at 72pt, above the default 40pt tile (POLISH7-1)")
+    func headerAvatarCap() {
+        #expect(AppSize.headerAvatarMax == 72)
+        #expect(AppSize.headerAvatarMax > AppSize.avatar)
+    }
+
     @Test("Sizes follow the spec")
     func sizes() {
         #expect(AppSize.minTarget == 44)

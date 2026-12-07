@@ -157,7 +157,11 @@ struct ListDetailHeaderView: View {
         let state = AvatarTileState(
             name: content.avatarInitial, style: content.avatarIsOwnList ? .own : .person(hue)
         )
-        return AvatarTile(state: state, iconName: content.avatarIsOwnList ? AppIcons.gift : nil)
+        // G1: the tile follows the text size but stops at AppSize.headerAvatarMax (72pt).
+        return AvatarTile(
+            state: state, maxSize: AppSize.headerAvatarMax, iconName: content.avatarIsOwnList ? AppIcons.gift : nil
+        )
+        .overlay { Color.clear.accessibilityIdentifier(ListDetailHeaderLayout.avatarIdentifier) }
     }
 
     private var divider: some View {

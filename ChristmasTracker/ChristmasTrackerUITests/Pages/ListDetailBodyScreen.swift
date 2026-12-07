@@ -13,9 +13,9 @@ struct ListDetailBodyScreen {
     let app: XCUIApplication
 
     /// Launches the host with one fixture scenario (mock mode, animations off, light).
-    static func launch(scenario: String) -> ListDetailBodyScreen {
+    static func launch(scenario: String, dynamicType: String? = nil) -> ListDetailBodyScreen {
         let app = XCUIApplication()
-        app.launchArguments = UITestLaunch.arguments() + ["-uiTestListDetailBody", scenario]
+        app.launchArguments = UITestLaunch.arguments(dynamicType: dynamicType) + ["-uiTestListDetailBody", scenario]
         app.launch()
         return ListDetailBodyScreen(app: app)
     }
@@ -28,6 +28,7 @@ struct ListDetailBodyScreen {
     var sentence: XCUIElement { element(UITestIdentifiers.ListBody.sentence) }
     var statSpent: XCUIElement { element(UITestIdentifiers.ListBody.statSpent) }
     var addButton: XCUIElement { element(UITestIdentifiers.ListBody.add) }
+    var headerAvatar: XCUIElement { element(UITestIdentifiers.ListBody.headerAvatar) }
 
     func row(id: String) -> XCUIElement { element(UITestIdentifiers.ListBody.item(id: id)) }
     func buy(id: String) -> XCUIElement { element(UITestIdentifiers.ListBody.buy(id: id)) }

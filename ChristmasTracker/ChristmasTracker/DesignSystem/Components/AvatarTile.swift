@@ -14,19 +14,30 @@ struct AvatarTile: View {
     let iconName: String?
     /// POLISH5-3 (Q4): when a tag's icon replaces the initial, the tile takes the tag's tone; nil keeps the hue.
     let tagColors: TagTileColors?
+    /// POLISH7-1 (G1): the tile follows the text size but never grows past this many points; nil is no cap.
+    let maxSize: CGFloat?
     @ScaledMetric private var size: CGFloat
 
-    init(state: AvatarTileState, size: CGFloat = AppSize.avatar, iconName: String? = nil, tagColors: TagTileColors? = nil) {
+    init(
+        state: AvatarTileState, size: CGFloat = AppSize.avatar, maxSize: CGFloat? = nil,
+        iconName: String? = nil, tagColors: TagTileColors? = nil
+    ) {
         self.state = state
         self.iconName = iconName
         self.tagColors = tagColors
+        self.maxSize = maxSize
         _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+    }
+
+    /// The scaled size, held at `maxSize` when there is one.
+    private var side: CGFloat {
+        maxSize.map { min(size, $0) } ?? size
     }
 
     var body: some View {
         content
             .foregroundStyle((tagColors?.iconPair ?? state.style.initialPair).color)
-            .frame(width: size, height: size)
+            .frame(width: side, height: side)
             .background(
                 (tagColors?.fillPair ?? state.style.tileFillPair).color,
                 in: RoundedRectangle(cornerRadius: AppRadius.avatar, style: .continuous)
