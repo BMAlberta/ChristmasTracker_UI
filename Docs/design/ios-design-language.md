@@ -145,6 +145,7 @@ Priority is shown as bars plus the word (see the item spec). The priority-to-wor
 
 - **Primary:** green fill, 54pt tall (48 compact), radius 18. One per screen.
 - **Secondary:** surface fill, 1.5pt line border, same size.
+- **Banner button** (Retry, Dismiss, decided 2026-12-06): a compact variant of the secondary button for buttons inside an error or notice banner. Surface fill, 1.5pt line border, label in `primary` (at least 4.5:1 on the surface in both themes; measured 9.63:1 light and 4.79:1 dark), 17pt (scaled) weight 800, radius 16. Height hugs the label: 10pt vertical padding above and below the text, 44pt minimum, 16pt horizontal padding; at accessibility sizes it keeps the same 10pt padding and grows with the label. Never the system `.bordered` grey fill, which reads as disabled on a tinted banner. One shared component, used by every banner (list detail, purchase, forms, Dashboard).
 - **Destructive:** cranberry fill only inside the destructive sheet. Otherwise destructive actions are plain text rows in cranberry. One non-destructive exception, a named variant of the shared button: "Record anyway" in the budget check step, because it confirms going over budget, which cranberry means. It has no destructive VoiceOver role.
 - **Circular nav buttons:** 44pt, on the header.
 - Disabled primary shows what is missing in its label ("Add an amount"), not a greyed-out "Save".
