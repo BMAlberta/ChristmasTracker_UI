@@ -106,10 +106,8 @@ struct InlineErrorBanner: View {
                 perform(action)
             } label: {
                 Text(action.title)
-                    .font(.appHeadline)
-                    .frame(minHeight: InlineErrorBannerState.minimumButtonHeight)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(BannerButtonStyle())
             .optionalAccessibilityIdentifier(action == .retry ? retryIdentifier : nil)
         }
     }

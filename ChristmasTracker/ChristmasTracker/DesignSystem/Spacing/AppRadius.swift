@@ -31,6 +31,8 @@ enum AppRadius {
     /// The 24pt group header icon tile (LST1-5b). Design language 5.5 says icon tiles are 13, but 13 on a
     /// 24pt tile is a full circle, so the small tile takes the pill radius value.
     static let groupTile: CGFloat = 8
+    /// The banner button (Retry, Dismiss), a compact secondary button (design language 5.6; POLISH8-1).
+    static let bannerButton: CGFloat = 16
 }
 
 enum AppSize {
@@ -68,6 +70,12 @@ enum AppSize {
     /// Largest the list detail header's avatar tile (the initial tile and the own-list gift tile) grows to with
     /// Dynamic Type (POLISH7-1, G1). It was about 112pt at accessibility 5; the circular buttons stop at 56.
     static let headerAvatarMax: CGFloat = 72
+    /// Banner button (design language 5.6, POLISH8-1): the minimum height, the padding that hugs the label (above and
+    /// below, and left and right) and the border stroke. The padding stays 10pt at accessibility sizes.
+    static let bannerButtonMinHeight: CGFloat = 44
+    static let bannerButtonVerticalPadding: CGFloat = 10
+    static let bannerButtonHorizontalPadding: CGFloat = 16
+    static let bannerButtonBorderWidth: CGFloat = 1.5
     /// Stroke of an outlined pill.
     static let pillOutlineWidth: CGFloat = 1
     /// Dash and gap lengths of the surprise pill outline.
