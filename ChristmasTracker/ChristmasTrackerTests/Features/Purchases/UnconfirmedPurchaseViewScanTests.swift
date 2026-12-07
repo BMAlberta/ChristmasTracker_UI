@@ -68,10 +68,11 @@ struct UnconfirmedPurchaseViewScanTests {
         #expect(body.contains("onRecordAgain?()"))
     }
 
-    @Test("The banner keeps the 44-point button height and the DesignSystem tokens")
+    @Test("The banner keeps the 44-point button height (now in BannerButtonStyle, POLISH8-1) and the DesignSystem tokens")
     func bannerKeepsRules() throws {
         let banner = try source(Self.bannerPath)
-        #expect(banner.bare.contains("minimumButtonHeight"))
+        #expect(banner.bare.contains("BannerButtonStyle()"))
+        #expect(try source("DesignSystem/Components/BannerButtonStyle.swift").bare.contains("bannerButtonMinHeight"))
         #expect(Rules.rawStyleViolations(inBare: banner.bare).isEmpty, "\(Rules.rawStyleViolations(inBare: banner.bare))")
         #expect(Rules.combineAndDispatchViolations(inBare: banner.bare).isEmpty)
         #expect(Rules.logAndIdentifierViolations(inCode: banner.code).isEmpty)

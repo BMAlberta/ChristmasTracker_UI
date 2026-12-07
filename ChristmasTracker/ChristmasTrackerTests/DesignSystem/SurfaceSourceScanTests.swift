@@ -25,7 +25,9 @@ struct SurfaceSourceScanTests {
 
     static let handBuiltCardAllowlist: Set<String> = [
         "Features/Authentication/Views/LoginView.swift",
-        "Features/Authentication/Views/RegistrationView.swift"
+        "Features/Authentication/Views/RegistrationView.swift",
+        // POLISH8-1: a button (surface fill, rounded rectangle, line border per design language 5.6), not a card.
+        "DesignSystem/Components/BannerButtonStyle.swift"
     ]
 
     private static let scopedPrefixes = ["Features/", "DesignSystem/", "App/", "Navigation/"]

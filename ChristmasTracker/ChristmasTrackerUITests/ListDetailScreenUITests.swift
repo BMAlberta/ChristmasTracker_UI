@@ -272,6 +272,23 @@ final class ListDetailScreenUITests: DashboardUITestCase {
         XCTAssertTrue(detail.row(id: openItem).exists)
     }
 
+    /// POLISH8-1 (H1): the restyled banner button still takes the tap: Dismiss clears the stale banner and the saved
+    /// data stays.
+    @MainActor
+    func testStaleBanner_dismissClearsIt() throws {
+        let (_, detail) = openList(child, fixture: "dashStale")
+        XCTAssertTrue(detail.row(id: openItem).waitForExistence(timeout: 15), "the first load did not show the items")
+
+        detail.pullToRefresh()
+        XCTAssertTrue(detail.bannerStale.waitForExistence(timeout: 20), "the stale banner did not appear after a failed refresh")
+        let dismiss = detail.app.buttons["Dismiss"].firstMatch
+        XCTAssertTrue(dismiss.exists, "the stale banner has no Dismiss")
+
+        dismiss.tap()
+        XCTAssertTrue(detail.waitUntilGone(detail.bannerStale, timeout: 20), "the stale banner is still shown after Dismiss")
+        XCTAssertTrue(detail.row(id: openItem).exists, "the saved data disappeared with the banner")
+    }
+
     // MARK: Recipient (blind)
 
     @MainActor

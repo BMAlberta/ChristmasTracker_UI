@@ -1,0 +1,37 @@
+[
+  {
+    "file": "h1-listDetailStates-itemsUnavailable-dark-01.png",
+    "source": "listDetailStates-itemsUnavailable-dark-01_0_C0974D80-A46A-48AB-83E7-5CB2AAC08B25.png",
+    "device": "iPhone 17"
+  },
+  {
+    "file": "h1-listDetailStates-itemsUnavailable-light-01.png",
+    "source": "listDetailStates-itemsUnavailable-light-01_0_F6137C1E-6F6B-4B4D-B1D0-859E5BE406B6.png",
+    "device": "iPhone 17"
+  },
+  {
+    "file": "h1-listDetailStates-staleBanner-dark-01.png",
+    "source": "listDetailStates-staleBanner-dark-01_0_4A70AC53-C502-460B-9625-B1C8FD001A89.png",
+    "device": "iPhone 17"
+  },
+  {
+    "file": "h1-listDetailStates-staleBanner-light-01.png",
+    "source": "listDetailStates-staleBanner-light-01_0_62F29646-1510-4102-8BD3-D52D211404E1.png",
+    "device": "iPhone 17"
+  },
+  {
+    "file": "h1-listDetailPurchase-errorBanner-accessibility5-01.png",
+    "source": "listDetailPurchase-errorBanner-accessibility5-01_0_A8D72F5D-A4FA-4F6B-9B0D-F3B5D6B5297A.png",
+    "device": "iPhone 17"
+  },
+  {
+    "file": "h1-listDetailPurchase-errorBanner-dark-01.png",
+    "source": "listDetailPurchase-errorBanner-dark-01_0_D0D9ADB3-1870-4F64-B018-08E2A8380A62.png",
+    "device": "iPhone 17"
+  },
+  {
+    "file": "h1-listDetailPurchase-errorBanner-light-01.png",
+    "source": "listDetailPurchase-errorBanner-light-01_0_935CB8F7-D1F7-468F-8521-34DB23384359.png",
+    "device": "iPhone 17"
+  }
+]
