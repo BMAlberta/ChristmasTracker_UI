@@ -16,6 +16,8 @@ nonisolated enum InlineErrorBannerAction: Equatable, Sendable {
     case dismiss
     case checkItem
     case recordAgain
+    /// FRM1-3 (spec 04 section 3.4): the Create list 409 banner opens the list that already exists.
+    case openExistingList
 
     var title: String {
         switch self {
@@ -24,6 +26,7 @@ nonisolated enum InlineErrorBannerAction: Equatable, Sendable {
         case .dismiss: "Dismiss"
         case .checkItem: "Check Item"
         case .recordAgain: "Record Again"
+        case .openExistingList: "Open the existing list"
         }
     }
 }
@@ -33,6 +36,8 @@ nonisolated struct InlineErrorBannerState: Equatable, Sendable {
     /// Every banner button is at least this high (points).
     static let minimumButtonHeight: CGFloat = 44
 
+    /// FRM1-3: an optional bold line above the message ("Couldn't create the list"). Nil for every older banner.
+    let title: String?
     let message: String
     let actions: [InlineErrorBannerAction]
 
@@ -45,6 +50,13 @@ nonisolated struct InlineErrorBannerState: Equatable, Sendable {
 
     /// The actions are kept exactly as given, in that order.
     init(message: String, actions: [InlineErrorBannerAction]) {
+        self.init(title: nil, message: message, actions: actions)
+    }
+
+    /// FRM1-3: a banner with a title line. A blank title is dropped.
+    init(title: String?, message: String, actions: [InlineErrorBannerAction]) {
+        let trimmedTitle = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        self.title = trimmedTitle.isEmpty ? nil : title
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         self.message = trimmed.isEmpty ? Self.fallbackMessage : message
         self.actions = actions
@@ -52,10 +64,13 @@ nonisolated struct InlineErrorBannerState: Equatable, Sendable {
 
     /// POLISH5 (F5): the same banner with "Retry" in place of "Try Again" (the wording of the list detail path).
     func usingRetryWording() -> InlineErrorBannerState {
-        InlineErrorBannerState(message: message, actions: actions.map { $0 == .tryAgain ? .retry : $0 })
+        InlineErrorBannerState(title: title, message: message, actions: actions.map { $0 == .tryAgain ? .retry : $0 })
     }
 
-    var accessibilityLabel: String { "Error. " + message }
+    var accessibilityLabel: String {
+        guard let title else { return "Error. " + message }
+        return "Error. \(title). \(message)"
+    }
 
     /// Posted to VoiceOver when the banner appears.
     var announcement: String { accessibilityLabel }

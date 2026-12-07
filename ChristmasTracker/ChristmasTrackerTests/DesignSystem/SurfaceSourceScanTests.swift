@@ -222,10 +222,12 @@ struct SurfaceSourceScanTests {
         let files = [
             "Features/Authentication/Views/RegistrationView.swift",
             "Features/Lists/Views/AddMemberView.swift",
-            "Features/Lists/Views/CreateListView.swift",
             "Features/Lists/Views/EditListView.swift",
             "Features/Children/Views/AddChildView.swift"
         ]
+        // FRM1-3: CreateListView no longer draws its own error text; the field errors are the shared
+        // FormFieldErrorRow (destructive icon, `text` words) and the banner. Same rule, one place.
+        #expect(try code("DesignSystem/Components/Forms/FormFieldErrorRow.swift", in: tree).contains("Color.destructiveColor"))
         for file in files {
             #expect(try code(file, in: tree).contains("Color.destructiveColor"), "\(file) lacks Color.destructiveColor")
         }

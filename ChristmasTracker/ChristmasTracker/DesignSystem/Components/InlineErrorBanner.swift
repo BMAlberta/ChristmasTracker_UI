@@ -22,6 +22,7 @@ struct InlineErrorBanner: View {
     var onCheckItem: (() -> Void)?
     var onRecordAgain: (() -> Void)?
     var onRetry: (() -> Void)?
+    var onOpenExistingList: (() -> Void)?
     /// Optional identifier hooks for UI tests: the message element and the Retry button.
     var messageIdentifier: String?
     var retryIdentifier: String?
@@ -35,6 +36,7 @@ struct InlineErrorBanner: View {
         onRecordAgain: (() -> Void)? = nil,
         onDismiss: (() -> Void)? = nil,
         onRetry: (() -> Void)? = nil,
+        onOpenExistingList: (() -> Void)? = nil,
         messageIdentifier: String? = nil,
         retryIdentifier: String? = nil
     ) {
@@ -44,6 +46,7 @@ struct InlineErrorBanner: View {
         self.onRecordAgain = onRecordAgain
         self.onDismiss = onDismiss
         self.onRetry = onRetry
+        self.onOpenExistingList = onOpenExistingList
         self.messageIdentifier = messageIdentifier
         self.retryIdentifier = retryIdentifier
     }
@@ -70,12 +73,19 @@ struct InlineErrorBanner: View {
         HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(Color.destructiveColor)
-            Text(state.message)
-                .font(.appBody)
-                .foregroundStyle(Color.textPrimaryColor)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                if let title = state.title {
+                    Text(title)
+                        .appText(.rowTitle)
+                        .foregroundStyle(Color.textPrimaryColor)
+                }
+                Text(state.message)
+                    .font(.appBody)
+                    .foregroundStyle(Color.textPrimaryColor)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.accessibilityLabel)
@@ -119,6 +129,7 @@ struct InlineErrorBanner: View {
         case .dismiss: onDismiss?()
         case .checkItem: onCheckItem?()
         case .recordAgain: onRecordAgain?()
+        case .openExistingList: onOpenExistingList?()
         }
     }
 }

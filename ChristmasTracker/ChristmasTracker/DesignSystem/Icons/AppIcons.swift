@@ -56,6 +56,8 @@ nonisolated enum AppIcons {
 
     /// FRM1-1: the close circle of a form. Not in `all`, like `removePerson`.
     static let close = "xmark"
+    /// FRM1-3: the previous year button of the Create list YEAR card. Not in `all`.
+    static let minus = "minus"
     /// FRM1-1: the image status row placeholder. Not in `all`.
     static let image = "photo"
 

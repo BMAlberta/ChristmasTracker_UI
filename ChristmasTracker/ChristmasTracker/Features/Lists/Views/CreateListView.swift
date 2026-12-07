@@ -4,38 +4,70 @@
 //
 //  Created by Brian Alberta on 2/13/26.
 //
+//  FRM1-3 (spec 04 section 3): a full-height sheet on the shared form anatomy. Green header with the close circle,
+//  WHO IT'S FOR radio rows, the YEAR card with two circle buttons, DETAILS (name, theme), WHO CAN SEE IT (Private
+//  or Public), and the action bar. Nobody else is added on this form.
+//
 
 import SwiftUI
 
 /// Creates a list for yourself or for one of your children.
 struct CreateListView: View {
 
-    @Environment(\.listService) private var listService
+    /// Called with the id of the list that already exists (409 `LIST_ALREADY_EXISTS`); the host opens it.
+    var onOpenExistingList: ((String) -> Void)?
+
     @Environment(\.authenticationService) private var authenticationService
+    @Environment(\.dateProvider) private var dateProvider
+
+    var body: some View {
+        CreateListForm(
+            currentUserId: authenticationService.currentUser?.id ?? "",
+            year: dateProvider.calendar.component(.year, from: dateProvider.now),
+            onOpenExistingList: onOpenExistingList
+        )
+    }
+}
+
+private struct CreateListForm: View {
+
+    let onOpenExistingList: ((String) -> Void)?
+
+    @Environment(\.listService) private var listService
     @Environment(\.childService) private var childService
+    @Environment(\.personHueAssigner) private var hueAssigner
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
 
-    @State private var name: String = ""
-    @State private var theme: String = ""
-    @State private var visibility: ListVisibility = .private
-    @State private var year: Int = Calendar.current.component(.year, from: Date())
+    private let currentUserId: String
 
-    @State private var selectedRecipientId: String?
+    @State private var form: CreateListFormState
+    @State private var prefill: CreateListNamePrefill
+    @State private var timing = FormErrorTiming<CreateListField>()
+    @FocusState private var focus: CreateListField?
 
     @State private var isCreating = false
-    @State private var errorBanner: InlineErrorBannerState?
+    @State private var banner: InlineErrorBannerState?
+    @State private var bannerError: ListError?
+    @State private var isAskingDiscard = false
     @State private var dismissedLoads = DismissedLoads()
 
-    private var validity: CreateFormValidity {
-        ListFormValidation.validateCreate(name: name, theme: theme, year: year)
+    init(currentUserId: String, year: Int, onOpenExistingList: ((String) -> Void)?) {
+        self.currentUserId = currentUserId
+        self.onOpenExistingList = onOpenExistingList
+        let prefill = CreateListNamePrefill(recipientFirstName: nil, year: year)
+        _prefill = State(initialValue: prefill)
+        _form = State(initialValue: CreateListFormState(recipientId: currentUserId, name: prefill.name, year: year))
     }
 
     private var recipientOptions: CreateListRecipientOptions {
-        CreateListRecipientOptions(
-            currentUserId: authenticationService.currentUser?.id ?? "",
-            children: childService.children,
-            phase: childService.phase
-        )
+        CreateListRecipientOptions(currentUserId: currentUserId, children: childService.children, phase: childService.phase)
+    }
+
+    private var selectedOption: RecipientOption? {
+        let options = recipientOptions
+        let id = options.resolvedSelection(current: form.recipientId)
+        return options.options.first { $0.id == id }
     }
 
     /// A failed children load: the picker offers no children then, so there is nothing saved to show.
@@ -45,87 +77,119 @@ struct CreateListView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: AppSpacing.xl) {
-                    if let errorBanner {
-                        InlineErrorBanner(
-                            state: errorBanner,
-                            onTryAgain: { Task { await createList() } },
-                            onDismiss: { self.errorBanner = nil }
-                        )
-                    }
-                    recipientCard
-                    listDetailsCard
-                    visibilityCard
-                    yearCard
+            FormScreen(actionBar: actionBar, header: header) {
+                if let banner {
+                    InlineErrorBanner(
+                        state: banner,
+                        onDismiss: { self.banner = nil; bannerError = nil },
+                        onRetry: { Task { await submit() } },
+                        onOpenExistingList: openExistingList,
+                        messageIdentifier: "createList.banner",
+                        retryIdentifier: "createList.bannerRetry"
+                    )
                 }
-                .padding(EdgeInsets.appScreenPadding)
+                FormGroupLabel(title: "Who it's for", iconName: AppIcons.viewer)
+                recipientCard
+                FormGroupLabel(title: "Year", iconName: AppIcons.clock)
+                yearCard
+                FormGroupLabel(title: "Details", iconName: AppIcons.edit)
+                detailsCard
+                FormGroupLabel(title: "Who can see it", iconName: ListVisibility.private.icon)
+                visibilityCard
             }
-            .background(Color.backgroundPrimaryColor)
-            .navigationTitle("New List")
-            .navigationBarTitleDisplayMode(.inline)
-            .task {
-                await childService.loadChildren()
-            }
+            .toolbar(.hidden, for: .navigationBar)
+            .keyboardDoneToolbar { focus = nil }
+            .task { await childService.loadChildren() }
             .onDisappear {
-                errorBanner = nil
+                banner = nil
                 dismissedLoads.reset()
                 childService.clearLoadFailure()
             }
             .onChange(of: recipientOptions) { _, options in
-                selectedRecipientId = options.resolvedSelection(current: selectedRecipientId)
+                let resolved = options.resolvedSelection(current: form.recipientId)
+                if resolved != form.recipientId { select(options.options.first { $0.id == resolved }) }
             }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                    .frame(minHeight: 44)
-                    .disabled(isCreating)
-                    .accessibilityIdentifier("createList.cancelButton")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        Task { await createList() }
-                    } label: {
-                        if isCreating {
-                            ProgressView()
-                        } else {
-                            Text("Create")
-                        }
-                    }
-                    .frame(minHeight: 44)
-                    .disabled(!validity.isValid || isCreating)
-                    .accessibilityIdentifier("createList.createButton")
-                }
+            .onChange(of: focus) { old, new in
+                if let old { timing.blur(old) }
+                if let new { timing.focus(new) }
             }
+            .formDiscardGuard(isDirty: form.isDirty, isSaving: isCreating, isAsking: $isAskingDiscard) { dismiss() }
         }
     }
 
-    // MARK: - Cards
+    // MARK: Header
+
+    private var actionBar: FormActionBar {
+        FormActionBar(
+            state: form.actionBar, isBusy: isCreating, identifier: "createList.createButton",
+            onSubmit: { Task { await submit() } }, onRevealErrors: revealErrors
+        )
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            FormCloseCircle(identifier: "createList.cancelButton") {
+                FormDiscardRule.request(isDirty: form.isDirty, isSaving: isCreating, isAsking: $isAskingDiscard) {
+                    dismiss()
+                }
+            }
+            let layout = ListDetailHeaderLayout.stacksAvatar(dynamicTypeSize: dynamicTypeSize)
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppSpacing.sm))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: AppSpacing.md))
+            layout {
+                if let option = selectedOption {
+                    AvatarTile(
+                        state: tile(for: option), maxSize: AppSize.headerAvatarMax,
+                        iconName: option.isSelf ? AppIcons.gift : nil
+                    )
+                }
+                Text("New list")
+                    .appText(.screenTitle)
+                    .foregroundStyle(HeaderGradientSpec.textColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Rectangle()
+                .fill(HeaderGradientSpec.motifColor)
+                .frame(height: AppCardStyle.borderWidth)
+                .accessibilityHidden(true)
+            HeaderSentenceView(
+                headline: "Who's it for?", supporting: "One list per person each year.",
+                displayHeadline: "Who's it for?", displaySupporting: "One list per person each year.",
+                iconName: AppIcons.viewRows, chip: nil, identifier: "createList.sentence"
+            )
+        }
+        .padding(.horizontal, AppSpacing.lg)
+        .padding(.top, AppSpacing.sm)
+        .padding(.bottom, AppSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { HeaderBackground() }
+    }
+
+    private func tile(for option: RecipientOption) -> AvatarTileState {
+        AvatarTileState(
+            name: option.title, style: option.isSelf ? .own : .person(hueAssigner.hue(forPersonID: option.id))
+        )
+    }
+
+    // MARK: Cards
 
     private var recipientCard: some View {
         let options = recipientOptions
-        let selection = Binding<String>(
-            get: { options.resolvedSelection(current: selectedRecipientId) },
-            set: { selectedRecipientId = $0 }
-        )
-        return VStack(alignment: .leading, spacing: AppSpacing.md) {
-            Text("Who is it for?")
-                .font(.appHeadline)
-                .foregroundStyle(Color.textPrimaryColor)
-
-            Picker("Recipient", selection: selection) {
-                ForEach(options.options) { option in
-                    Text(option.title).tag(option.id)
-                }
+        let selectedId = options.resolvedSelection(current: form.recipientId)
+        return FormCard {
+            ForEach(Array(options.options.enumerated()), id: \.element.id) { index, option in
+                if index > 0 { FormRowSeparator() }
+                FormRadioRow(
+                    title: option.title, subtitle: option.subtitle, isSelected: option.id == selectedId,
+                    action: { select(option) },
+                    leading: { AvatarTile(state: tile(for: option), iconName: option.isSelf ? AppIcons.gift : nil) }
+                )
+                .accessibilityIdentifier(AccessibilityID.make("createList.recipient", id: option.id))
             }
-            .pickerStyle(.menu)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("createList.recipientPicker")
-
             if options.showsLoading {
                 ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: FormMetrics.fieldRowMinHeight)
                     .accessibilityLabel("Loading your children")
             }
             if let childrenFailure = childrenLoad.fullError {
@@ -138,137 +202,176 @@ struct CreateListView: View {
                 )
             }
             if options.showsEmptyHint {
+                FormRowSeparator()
                 Text("Children you add in your profile can be chosen here.")
-                    .font(.appCaption1)
+                    .appText(.secondary)
                     .foregroundStyle(Color.textMutedColor)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(AppSpacing.lg)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .appCard()
-    }
-
-    private var listDetailsCard: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            Text("List Details")
-                .font(.appHeadline)
-                .foregroundStyle(Color.textPrimaryColor)
-
-            field(title: "List Name", prompt: "e.g., Christmas 2026", text: $name, identifier: "createList.nameField")
-            if validity.nameEmptyOrTooLong, !name.isEmpty {
-                problemText("Use 1 to \(ListFormValidation.nameLimit) characters.")
-            }
-
-            field(
-                title: "Theme (Optional)",
-                prompt: "e.g., Star Wars, Princess, etc.",
-                text: $theme,
-                identifier: "createList.themeField"
-            )
-            if validity.themeTooLong {
-                problemText("Use at most \(ListFormValidation.themeLimit) characters.")
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .appCard()
-    }
-
-    private func field(
-        title: String,
-        prompt: String,
-        text: Binding<String>,
-        identifier: String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            Text(title)
-                .font(.appCaption1)
-                .foregroundStyle(Color.textMutedColor)
-            TextField(prompt, text: text)
-                .textFieldStyle(.plain)
-                .font(.appBody)
-                .foregroundStyle(Color.textPrimaryColor)
-                .frame(minHeight: 44)
-                .padding(.horizontal, AppSpacing.md)
-                .background(Color.backgroundSecondaryColor, in: .rect(cornerRadius: AppSpacing.sm))
-                .accessibilityLabel(title)
-                .accessibilityIdentifier(identifier)
-        }
-    }
-
-    private func problemText(_ text: String) -> some View {
-        Text(text)
-            .font(.appCaption1)
-            .foregroundStyle(Color.destructiveColor)
-    }
-
-    private var visibilityCard: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            Text("Visibility")
-                .font(.appHeadline)
-                .foregroundStyle(Color.textPrimaryColor)
-
-            Picker("Visibility", selection: $visibility) {
-                ForEach(ListFormValidation.selectableVisibilities, id: \.self) { option in
-                    Label(option.title, systemImage: option.icon)
-                        .tag(option)
-                }
-            }
-            .pickerStyle(.menu)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("createList.visibilityPicker")
-
-            Text(visibility.summary)
-                .font(.appCaption1)
-                .foregroundStyle(Color.textMutedColor)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .appCard()
+        .formRadioGroup(label: "Who it's for")
     }
 
     private var yearCard: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.md) {
-            Text("Year")
-                .font(.appHeadline)
-                .foregroundStyle(Color.textPrimaryColor)
-
-            Stepper(value: $year, in: ListFormValidation.yearRange) {
-                Text(year.yearDisplay)
-                    .font(.appTitle2)
-                    .foregroundStyle(Color.textPrimaryColor)
+        let year = form.year
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AppSpacing.md))
+            : AnyLayout(HStackLayout(spacing: AppSpacing.md))
+        return FormCard {
+            layout {
+                VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                    Text(CreateListYear.title(for: year))
+                        .appText(.rowTitle)
+                        .foregroundStyle(Color.textPrimaryColor)
+                    Text("One list per person each year")
+                        .appText(.secondary)
+                        .foregroundStyle(Color.textMutedColor)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: AppSpacing.md) {
+                    CircleIconButton(
+                        iconName: AppIcons.minus, label: "Previous year, currently \(year)"
+                    ) { stepYear(to: CreateListYear.previous(from: year)) }
+                        .disabled(!CreateListYear.canStepPrevious(from: year))
+                        .accessibilityIdentifier("createList.year.previous")
+                    CircleIconButton(
+                        iconName: AppIcons.plus, label: "Next year, currently \(year)"
+                    ) { stepYear(to: CreateListYear.next(from: year)) }
+                        .disabled(!CreateListYear.canStepNext(from: year))
+                        .accessibilityIdentifier("createList.year.next")
+                }
             }
-            .accessibilityLabel("Year")
-            .accessibilityValue(year.yearDisplay)
-            .accessibilityIdentifier("createList.yearStepper")
+            .padding(AppSpacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .appCard()
     }
 
-    // MARK: - Actions
+    private var detailsCard: some View {
+        let nameError = form.shownError(for: .name, timing: timing)
+        let themeError = form.shownError(for: .theme, timing: timing)
+        return FormCard {
+            FormFieldRow(label: "Name", errorMessage: nameError, isFocused: focus == .name) {
+                TextField("Name of the list", text: nameBinding)
+                    .focused($focus, equals: .name)
+                    .submitLabel(.next)
+                    .onSubmit { focus = .theme }
+                    .accessibilityLabel("Name")
+                    .accessibilityValue(fieldValue(form.name, error: nameError))
+                    .accessibilityIdentifier("createList.nameField")
+            }
+            FormRowSeparator()
+            FormFieldRow(label: "Theme (optional)", errorMessage: themeError, isFocused: focus == .theme) {
+                TextField("e.g., Star Wars, Princess", text: themeBinding)
+                    .focused($focus, equals: .theme)
+                    .submitLabel(.done)
+                    .onSubmit { focus = nil }
+                    .accessibilityLabel("Theme")
+                    .accessibilityValue(fieldValue(form.theme, error: themeError))
+                    .accessibilityIdentifier("createList.themeField")
+            }
+        }
+    }
 
-    private func createList() async {
-        guard authenticationService.currentUser?.id != nil else { return }
-        guard validity.isValid else { return }
-        let recipientId = recipientOptions.resolvedSelection(current: selectedRecipientId)
+    private var visibilityCard: some View {
+        FormCard {
+            ForEach(Array(ListFormValidation.selectableVisibilities.enumerated()), id: \.element) { index, option in
+                if index > 0 { FormRowSeparator() }
+                FormRadioRow(
+                    title: option.title, subtitle: option.formSummary, isSelected: form.visibility == option,
+                    action: { form.visibility = option },
+                    leading: { AvatarTile(state: AvatarTileState(name: option.title, style: .own), iconName: option.icon) }
+                )
+                .accessibilityIdentifier(visibilityIdentifier(option))
+            }
+        }
+        .formRadioGroup(label: "Who can see it")
+        .accessibilityIdentifier("createList.visibilityPicker")
+    }
 
+    private func visibilityIdentifier(_ option: ListVisibility) -> String {
+        option == .public ? "createList.visibility.public" : "createList.visibility.private"
+    }
+
+    /// The field's accessibility value is its text, then the error when one shows (spec 04 section 8).
+    private func fieldValue(_ text: String, error: String?) -> String {
+        guard let error else { return text }
+        return text.isEmpty ? error : "\(text). \(error)"
+    }
+
+    // MARK: Bindings and events
+
+    private var nameBinding: Binding<String> {
+        Binding(
+            get: { form.name },
+            set: { newValue in
+                let clipped = String(newValue.prefix(CreateListFormState.nameInputLimit))
+                form.name = clipped
+                prefill.edited(to: clipped)
+                timing.edited(.name)
+            }
+        )
+    }
+
+    private var themeBinding: Binding<String> {
+        Binding(
+            get: { form.theme },
+            set: { newValue in
+                form.theme = String(newValue.prefix(CreateListFormState.themeInputLimit))
+                timing.edited(.theme)
+            }
+        )
+    }
+
+    private func select(_ option: RecipientOption?) {
+        guard let option else { return }
+        form.recipientId = option.id
+        prefill.recipientChanged(firstName: option.firstName)
+        form.name = prefill.name
+    }
+
+    private func stepYear(to year: Int) {
+        form.year = year
+        prefill.yearChanged(year)
+        form.name = prefill.name
+    }
+
+    /// A tap on the dimmed button: every error at once, focus on the first one.
+    private func revealErrors() {
+        timing.revealAll()
+        focus = timing.firstFieldToFocus(inOrder: CreateListField.allCases) { form.error(for: $0) != nil }
+    }
+
+    private func openExistingList() {
+        guard let error = bannerError, let id = CreateListBanner.existingListId(in: error) else { return }
+        onOpenExistingList?(id)
+        dismiss()
+    }
+
+    // MARK: Create
+
+    private func submit() async {
+        guard !isCreating, !currentUserId.isEmpty, form.firstFieldWithError == nil else { return }
         isCreating = true
-        errorBanner = nil
+        banner = nil
+        bannerError = nil
+        focus = nil
         defer { isCreating = false }
 
-        let input = ListFormValidation.makeCreateInput(
-            recipientId: recipientId,
-            name: name,
-            theme: theme,
-            year: year,
-            visibility: visibility
-        )
-
         do {
-            try await listService.createList(input)
+            try await listService.createList(form.makeInput())
             dismiss()
         } catch is CancellationError {
             return
         } catch {
-            errorBanner = MutationBanner.state(for: (error as? ListError) ?? .server)
+            let listError = (error as? ListError) ?? .server
+            bannerError = listError
+            banner = CreateListBanner.state(
+                for: listError, recipientName: selectedOption?.firstName ?? "You", year: form.year
+            )
+            if CreateListBanner.refreshesChildren(after: listError) {
+                await childService.loadChildren()
+            }
         }
     }
 }

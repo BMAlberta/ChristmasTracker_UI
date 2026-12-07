@@ -63,6 +63,9 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     case listOlderYear
     /// LST1-9: as `listMembers`, and the first co-owner removal and the first Archive also throw a server error.
     case listActionErrors
+    /// FRM1-3: the standard lists with a second child (Dana); the FIRST create throws a server error (Retry), and a
+    /// create for a recipient and year that already has a list throws the 409 with that list's id (FRM-3, FRM-4).
+    case createListErrors
     /// The list repository takes `slowLoadDelay` seconds per call.
     case dashSlowLoad
     /// Every dashboard section filled, with the over figures.
@@ -110,6 +113,11 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
                 extraLists: [MockListData.ownerWithCoOwnerList], failingMemberRemovals: 1,
                 failingCoOwnerRemovals: 1, failingDeletes: 1
             )
+        case .createListErrors:
+            MockListRepository(
+                currentYear: currentYear, failingCreates: 1, rejectsDuplicateRecipientYear: true,
+                extraChildren: [MockListData.secondChild]
+            )
         case .dashFullError:
             MockListRepository(currentYear: currentYear, fetchListsScript: [false, true])
         case .childrenFullError:
@@ -150,7 +158,7 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         case .dashOverTotal: .overTotal
         case .listOlderYear: .olderYear
         case .emptyLists, .dashSolo, .dashSoloShared, .dashViewerOnly, .dashArchivedOnly: .empty
-        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .purchaseError, .listScenarios, .listActionErrors, .dashSlowLoad: nil
+        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .purchaseError, .listScenarios, .listActionErrors, .dashSlowLoad, .createListErrors: nil
         }
     }
 

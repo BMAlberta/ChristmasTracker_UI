@@ -48,8 +48,8 @@ struct MockFixtureTests {
     // LST1-9: 26 with `listScenarios`, `listOlderYear` and `listActionErrors` (ListScenarioFixtureTests).
     @Test("there are exactly twenty-six fixtures")
     func caseCount() {
-        #expect(MockFixture.allCases.count == 26)
-        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 26)
+        #expect(MockFixture.allCases.count == 27)
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 27)
         #expect(Set(MockFixture.allCases.map(\.rawValue)).isSuperset(of: ["listScenarios", "listOlderYear", "listActionErrors"]))
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("purchaseError"))
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("listMembers"))

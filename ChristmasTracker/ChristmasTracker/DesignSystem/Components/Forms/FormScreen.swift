@@ -10,9 +10,17 @@
 
 import SwiftUI
 
-struct FormScreen<Content: View>: View {
+struct FormScreen<Header: View, Content: View>: View {
     let actionBar: FormActionBar
+    /// FRM1-3: the green header scrolls with the content, edge to edge above the padded cards.
+    let header: Header
     @ViewBuilder var content: () -> Content
+
+    init(actionBar: FormActionBar, header: Header, @ViewBuilder content: @escaping () -> Content) {
+        self.actionBar = actionBar
+        self.header = header
+        self.content = content
+    }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -20,15 +28,18 @@ struct FormScreen<Content: View>: View {
         let placement = FormActionBarPlacement.rule(
             isAccessibilitySize: dynamicTypeSize.isAccessibilitySize, isCompact: actionBar.isCompact)
         ScrollView {
-            VStack(alignment: .leading, spacing: AppSpacing.lg) {
-                content()
-                if placement.mode == .endOfContent {
-                    actionBar
-                        .padding(.top, AppSpacing.sm)
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                    content()
+                    if placement.mode == .endOfContent {
+                        actionBar
+                            .padding(.top, AppSpacing.sm)
+                    }
                 }
+                .padding(.horizontal, AppSpacing.lg)
+                .padding(.bottom, AppSpacing.xl)
             }
-            .padding(.horizontal, AppSpacing.lg)
-            .padding(.bottom, AppSpacing.xl)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.backgroundPrimaryColor)
@@ -51,6 +62,12 @@ struct FormScreen<Content: View>: View {
                 .padding(.bottom, AppSpacing.sm)
                 .background(Color.backgroundPrimaryColor)
         }
+    }
+}
+
+extension FormScreen where Header == EmptyView {
+    init(actionBar: FormActionBar, @ViewBuilder content: @escaping () -> Content) {
+        self.init(actionBar: actionBar, header: EmptyView(), content: content)
     }
 }
 

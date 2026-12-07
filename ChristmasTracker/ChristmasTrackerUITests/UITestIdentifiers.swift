@@ -89,6 +89,25 @@ enum UITestIdentifiers {
         static let nameField = "createList.nameField"
         /// Existing in CreateListView.
         static let createButton = "createList.createButton"
+        /// FRM1-3: kept, now the field of the DETAILS card.
+        static let themeField = "createList.themeField"
+        /// FRM1-3: kept, now the close circle of the header.
+        static let cancelButton = "createList.cancelButton"
+        /// FRM1-3: the two circle buttons that replace the stepper; the year is in their label.
+        static let yearPrevious = "createList.year.previous"
+        static let yearNext = "createList.year.next"
+        /// FRM1-3: one radio row per recipient, `AccessibilityID.make("createList.recipient", id:)`.
+        static let recipientPrefix = "createList.recipient"
+        static func recipient(id: String) -> String { "\(recipientPrefix).\(id)" }
+        /// FRM1-3: the radio group of the visibility card and its two rows.
+        static let visibilityPicker = "createList.visibilityPicker"
+        static let visibilityPrivate = "createList.visibility.private"
+        static let visibilityPublic = "createList.visibility.public"
+        /// FRM1-3: the failure banner (its message element) and its Retry button.
+        static let banner = "createList.banner"
+        static let bannerRetry = "createList.bannerRetry"
+        /// FRM1-3: the 409 banner action has no identifier of its own; it is found by its words.
+        static let openExistingTitle = "Open the existing list"
     }
 
     enum ListDetail {
