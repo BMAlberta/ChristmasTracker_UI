@@ -37,6 +37,8 @@ actor MockItemRepository: ItemRepository {
     /// LST1-6c: scripted `fetchItems` outcomes (true = answers, false = throws `ItemError.server`), in order.
     private var fetchItemsScript: [Bool] = []
     private var fetchItemsCalls = 0
+    /// FRM1-5: how many of the first `createItem` calls throw `ItemError.server` (fixture `itemFormErrors`).
+    private var failingCreates = 0
 
     // MARK: - Initialization
 
@@ -46,9 +48,11 @@ actor MockItemRepository: ItemRepository {
         },
         currentUser: ListItemPerson = MockItemRepository.defaultUser,
         seed: [ListItem]? = nil,
-        fetchItemsScript: [Bool]? = nil
+        fetchItemsScript: [Bool]? = nil,
+        failingCreates: Int = 0
     ) {
         self.fetchItemsScript = fetchItemsScript ?? []
+        self.failingCreates = failingCreates
         self.capabilitiesForList = capabilities
         self.currentUser = currentUser
         self.items = seed ?? MockItemSeed.items
@@ -81,6 +85,10 @@ actor MockItemRepository: ItemRepository {
         try await Task.sleep(for: .seconds(delay))
         let caps = capabilitiesForList(listId)
         guard caps.canCreateItem else { throw ItemError.forbidden }
+        if failingCreates > 0 {
+            failingCreates -= 1
+            throw ItemError.server
+        }
 
         let now = Date()
         let created = ListItem(
@@ -267,7 +275,8 @@ nonisolated enum MockItemSeed {
     private static func item(
         _ id: String, _ listId: String, _ name: String, cents: Int?, quantity: Int = 1, priority: Int = 5,
         status: ItemStatus = .available, offList: Bool = false, by creator: ListItemPerson = me,
-        purchasedBy buyer: ListItemPerson? = nil, purchased: Int = 0
+        purchasedBy buyer: ListItemPerson? = nil, purchased: Int = 0,
+        url: String? = nil, imageUrl: String? = nil
     ) -> ListItem {
         let purchases = buyer.map { person in
             [ListItemPurchaseSummary(
@@ -277,7 +286,7 @@ nonisolated enum MockItemSeed {
         }
         return ListItem(
             id: id, listId: listId, name: name, description: "A fake description for \(name)",
-            url: nil, imageUrl: nil, expectedUnitPrice: cents.map(money),
+            url: url, imageUrl: imageUrl, expectedUnitPrice: cents.map(money),
             quantityRequested: quantity, priority: priority, status: status, offList: offList,
             createdBy: creator, createdAt: created,
             canEdit: false, canDelete: false, // placeholder: the repository overwrites it via mockFlags
@@ -366,6 +375,15 @@ nonisolated enum MockItemSeed {
         let label = number < 10 ? "0\(number)" : "\(number)"
         return item("mock-item-long-\(number)", "mock-list-long", "Long Item \(label)", cents: 1000 + number * 10)
     }
+
+    /// FRM1-5 (fixture `itemFormErrors`): two open items of `mock-list-child` with links. A stored legacy `http` image
+    /// link (FRM-21: an unchanged one shows no error), and a page link with no picture (the "Find a picture" action).
+    static let formItems: [ListItem] = [
+        item("mock-item-form-legacy", "mock-list-child", "Legacy Lamp", cents: 2000, priority: 5,
+             url: "https://shop.example.test/p/9", imageUrl: "http://legacy.example.test/old.png"),
+        item("mock-item-form-link", "mock-list-child", "Linked Mug", cents: 1500, priority: 5,
+             url: "https://shop.example.test/p/1")
+    ]
 
     /// Items the item mock shows but the purchase access does not know: recording on one answers 404.
     static let ghostItems: [ListItem] = [

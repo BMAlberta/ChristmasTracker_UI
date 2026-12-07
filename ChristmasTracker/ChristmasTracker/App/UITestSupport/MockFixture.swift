@@ -66,6 +66,9 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     /// FRM1-3: the standard lists with a second child (Dana); the FIRST create throws a server error (Retry), and a
     /// create for a recipient and year that already has a list throws the 409 with that list's id (FRM-3, FRM-4).
     case createListErrors
+    /// FRM1-5: the standard lists; the FIRST item create throws a server error (Retry, FRM-17), and `mock-list-child` has
+    /// two items with links: one with a legacy `http` image link (FRM-21) and one with a link and no picture.
+    case itemFormErrors
     /// The list repository takes `slowLoadDelay` seconds per call.
     case dashSlowLoad
     /// Every dashboard section filled, with the over figures.
@@ -89,7 +92,8 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
     @MainActor
     func makeListRepository(currentYear: Int) -> MockListRepository {
         switch self {
-        case .standard, .budgetNearLimit, .listItemsError, .purchaseError: MockListRepository(currentYear: currentYear)
+        case .standard, .budgetNearLimit, .listItemsError, .purchaseError, .itemFormErrors:
+            MockListRepository(currentYear: currentYear)
         case .allListScenarios: MockListRepository(includeAllScenarios: true, currentYear: currentYear)
         case .emptyLists: MockListRepository(withMockData: false, currentYear: currentYear)
         case .dashStale:
@@ -144,6 +148,10 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
                 capabilities: capabilities,
                 seed: MockItemSeed.items + MockItemSeed.listScenarioItems + MockItemSeed.ghostItems
             )
+        case .itemFormErrors:
+            MockItemRepository(
+                capabilities: capabilities, seed: MockItemSeed.items + MockItemSeed.formItems, failingCreates: 1
+            )
         default: MockItemRepository(capabilities: capabilities)
         }
     }
@@ -158,7 +166,7 @@ nonisolated enum MockFixture: String, CaseIterable, Equatable, Sendable {
         case .dashOverTotal: .overTotal
         case .listOlderYear: .olderYear
         case .emptyLists, .dashSolo, .dashSoloShared, .dashViewerOnly, .dashArchivedOnly: .empty
-        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .purchaseError, .listScenarios, .listActionErrors, .dashSlowLoad, .createListErrors: nil
+        case .standard, .allListScenarios, .dashAllBought, .dashDuplicates, .dashStale, .dashFullError, .childrenFullError, .listItemsError, .listMembers, .purchaseError, .listScenarios, .listActionErrors, .dashSlowLoad, .createListErrors, .itemFormErrors: nil
         }
     }
 

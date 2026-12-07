@@ -46,10 +46,11 @@ struct MockFixtureTests {
     // LST1-7: 22 with `listMembers` (a co-owned owner list; the first member Remove throws).
     // LST1-8: 23 with `purchaseError` (the first record-purchase call throws a server error).
     // LST1-9: 26 with `listScenarios`, `listOlderYear` and `listActionErrors` (ListScenarioFixtureTests).
+    // FRM1-3: 27 with `createListErrors`. FRM1-5: 28 with `itemFormErrors` (the first item create throws; two linked items).
     @Test("there are exactly twenty-six fixtures")
     func caseCount() {
-        #expect(MockFixture.allCases.count == 27)
-        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 27)
+        #expect(MockFixture.allCases.count == 28)
+        #expect(Set(MockFixture.allCases.map(\.rawValue)).count == 28)
         #expect(Set(MockFixture.allCases.map(\.rawValue)).isSuperset(of: ["listScenarios", "listOlderYear", "listActionErrors"]))
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("purchaseError"))
         #expect(Set(MockFixture.allCases.map(\.rawValue)).contains("listMembers"))

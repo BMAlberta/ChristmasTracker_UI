@@ -2,12 +2,12 @@
 //  ItemLinksSection.swift
 //  ChristmasTracker
 //
-//  IMG1-P3: the Links section of the item form, shared by Add and Edit. It is the ONE place that
-//  triggers the link-preview lookup: when focus leaves the URL field and when it is submitted
-//  (never per keystroke). The image field reports every text change to the model so a typed value
-//  is never overwritten. A spinner shows while a lookup runs and a small decorative thumbnail shows
-//  when the image text is not blank. The invalid-value lines come from ItemFormValidation; on Edit
-//  an unchanged stored value shows nothing. No URL is logged.
+//  IMG1-P3, FRM1-5 (spec 04 section 7.3): the link rows of the item form card, shared by Add and Edit: the LINK
+//  field, the one image status row (Looking, Found, None), "Find a picture" on Edit, and the disclosure "Use a
+//  different image link" that reveals the image link field. It is the ONE place that triggers the link-preview
+//  lookup: when focus leaves the link field and when it is submitted (never per keystroke). The image field reports
+//  every text change to the model so a typed value is never overwritten. Errors arrive already timed by the form.
+//  No URL is logged.
 //
 
 import SwiftUI
@@ -15,20 +15,19 @@ import SwiftUI
 struct ItemLinksSection: View {
     @Binding var url: String
     @Binding var imageUrl: String
+    @Binding var isImageLinkOpen: Bool
     let imageFill: ItemImageFillModel
-    /// The stored values on Edit (nil on Add), so an unchanged legacy value shows no message.
-    var originalUrl: String?
-    var originalImageUrl: String?
+    /// "item.add" or "item.edit".
+    let idPrefix: String
+    let urlError: String?
+    let imageUrlError: String?
+    let focus: FocusState<ItemFormField?>.Binding
+    let onEdited: (ItemFormField) -> Void
 
     @Environment(\.linkPreviewService) private var linkPreviewService
-    @FocusState private var urlFocused: Bool
 
-    private var validity: ItemFormValidity {
-        ItemFormValidation.validate(
-            name: "x", description: "x", url: url, imageUrl: imageUrl,
-            priceText: "", quantity: 1, priority: 1,
-            originalUrl: originalUrl, originalImageUrl: originalImageUrl
-        )
+    private var linkTextBinding: Binding<String> {
+        Binding(get: { url }, set: { url = $0; onEdited(.url) })
     }
 
     private var imageTextBinding: Binding<String> {
@@ -37,6 +36,7 @@ struct ItemLinksSection: View {
             set: { newValue in
                 imageUrl = newValue
                 imageFill.imageTextChanged(to: newValue)
+                onEdited(.imageUrl)
             }
         )
     }
@@ -46,47 +46,66 @@ struct ItemLinksSection: View {
     }
 
     var body: some View {
-        Section("Links") {
-            TextField("URL (optional)", text: $url)
+        FormFieldRow(label: "Link (optional)", errorMessage: urlError, isFocused: focus.wrappedValue == .url) {
+            TextField("URL (optional)", text: linkTextBinding)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .keyboardType(.URL)
                 .submitLabel(.done)
-                .focused($urlFocused)
-                .onSubmit { startLookup() }
-                .onChange(of: urlFocused) { wasFocused, isFocused in
-                    if wasFocused && !isFocused { startLookup() }
+                .focused(focus, equals: .url)
+                .onSubmit {
+                    startLookup()
+                    focus.wrappedValue = nil
                 }
-            if validity.urlInvalid {
-                invalidLine(ItemFormCopy.invalidUrl)
-            }
-            HStack(spacing: AppSpacing.sm) {
+                .accessibilityLabel("Link")
+                .accessibilityValue(ItemFormFieldValue.make(url, error: urlError))
+                .accessibilityIdentifier(idPrefix + ".urlField")
+        }
+        .onChange(of: focus.wrappedValue) { old, new in
+            if old == .url && new != .url { startLookup() }
+        }
+        FormRowSeparator()
+        ItemImageStatusRow(
+            state: imageFill.state.statusRow(url: url, imageUrl: imageUrl),
+            thumbnailLink: trimmedImageUrl.isEmpty ? nil : trimmedImageUrl
+        )
+        // Edit only (the state returns false on Add); see ItemAddImageButton.
+        if imageFill.state.addImageVisible(url: url, imageUrl: imageUrl) {
+            ItemAddImageButton(url: $url, imageUrl: $imageUrl, imageFill: imageFill)
+        }
+        FormRowSeparator()
+        imageLinkToggle
+        if isImageLinkOpen {
+            FormRowSeparator()
+            FormFieldRow(
+                label: "Image link (optional)", errorMessage: imageUrlError, isFocused: focus.wrappedValue == .imageUrl
+            ) {
                 TextField("Image URL (optional)", text: imageTextBinding)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .keyboardType(.URL)
-                if imageFill.isLooking && imageFill.addImageStatus != .running {
-                    ProgressView()
-                        .accessibilityLabel(ItemFormCopy.lookingForImage)
-                }
-                if !trimmedImageUrl.isEmpty {
-                    ItemThumbnail(imageUrl: trimmedImageUrl)
-                }
-            }
-            if validity.imageUrlInvalid {
-                invalidLine(ItemFormCopy.invalidImageUrl)
-            }
-            // Edit only (the state returns false on Add); see ItemAddImageButton.
-            if imageFill.state.addImageVisible(url: url, imageUrl: imageUrl) {
-                ItemAddImageButton(url: $url, imageUrl: $imageUrl, imageFill: imageFill)
+                    .submitLabel(.done)
+                    .focused(focus, equals: .imageUrl)
+                    .onSubmit { focus.wrappedValue = nil }
+                    .accessibilityLabel("Image link")
+                    .accessibilityValue(ItemFormFieldValue.make(imageUrl, error: imageUrlError))
+                    .accessibilityIdentifier(idPrefix + ".imageUrlField")
             }
         }
     }
 
-    private func invalidLine(_ text: String) -> some View {
-        Text(text)
-            .font(.appCaption1)
-            .foregroundStyle(Color.destructiveColor)
+    private var imageLinkToggle: some View {
+        Button {
+            isImageLinkOpen.toggle()
+        } label: {
+            Text(isImageLinkOpen ? "Hide image link" : "Use a different image link")
+                .appText(.button)
+                .foregroundStyle(Color.primaryColor)
+                .frame(maxWidth: .infinity, minHeight: AppSize.minTarget, alignment: .leading)
+                .padding(.horizontal, AppSpacing.lg)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("item.imageLinkToggle")
     }
 
     private func startLookup() {
@@ -100,13 +119,4 @@ struct ItemLinksSection: View {
             apply: { applyBinding.wrappedValue = $0 }
         )
     }
-}
-
-#Preview("Links") {
-    @Previewable @State var url = "https://\(MockLinkPreviewRepository.knownHost)/p/1"
-    @Previewable @State var imageUrl = ""
-    Form {
-        ItemLinksSection(url: $url, imageUrl: $imageUrl, imageFill: ItemImageFillModel(mode: .add))
-    }
-    .environment(\.linkPreviewService, LinkPreviewService(repository: MockLinkPreviewRepository()))
 }

@@ -93,7 +93,8 @@ final class ListDetailScreenUITests: DashboardUITestCase {
         XCTAssertTrue(detail.addButton.waitForExistence(timeout: 15), "list.add is missing for an owner")
         XCTAssertEqual(detail.addButton.label, "Add item")
         detail.addButton.tap()
-        XCTAssertTrue(detail.app.navigationBars["Add Item"].waitForExistence(timeout: 15), "plus did not open Add item")
+        let nameField = detail.app.descendants(matching: .any)[UITestIdentifiers.ItemAdd.nameField]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 15), "plus did not open Add item")
     }
 
     // MARK: Menu

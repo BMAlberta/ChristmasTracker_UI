@@ -142,6 +142,60 @@ enum UITestIdentifiers {
         static let discardKeepEditing = "form.discard.keepEditing"
     }
 
+    /// FRM1-5 (spec 04 section 10): the Add item form. The spec keeps "item.add.*" and "item.edit.*" but no such
+    /// identifier exists in the app yet; every id below is ASSUMED (names mirror the list forms).
+    enum ItemAdd {
+        static let nameField = "item.add.nameField"
+        static let descriptionField = "item.add.descriptionField"
+        static let urlField = "item.add.urlField"
+        static let imageUrlField = "item.add.imageUrlField"
+        static let priceField = "item.add.priceField"
+        /// SwiftUI splits a stepper's identifier: the buttons are `item.add.quantity-Increment` and `-Decrement`.
+        static let quantity = "item.add.quantity"
+        /// The action bar button (its label is the state words).
+        static let addButton = "item.add.addButton"
+        /// The close circle.
+        static let cancelButton = "item.add.cancelButton"
+        /// The header sentence, ONE element: the chip words (when shown), the headline and the supporting line.
+        static let sentence = "item.add.sentence"
+        static let banner = "item.add.banner"
+        static let bannerRetry = "item.add.bannerRetry"
+        static let bannerDismiss = "item.add.bannerDismiss"
+    }
+
+    /// FRM1-5: the Edit item form (same ASSUMED naming as `ItemAdd`).
+    enum ItemEdit {
+        static let nameField = "item.edit.nameField"
+        static let descriptionField = "item.edit.descriptionField"
+        static let urlField = "item.edit.urlField"
+        static let imageUrlField = "item.edit.imageUrlField"
+        static let priceField = "item.edit.priceField"
+        static let quantity = "item.edit.quantity"
+        static let saveButton = "item.edit.saveButton"
+        static let cancelButton = "item.edit.cancelButton"
+        static let sentence = "item.edit.sentence"
+        static let banner = "item.edit.banner"
+        static let bannerRetry = "item.edit.bannerRetry"
+        static let bannerDismiss = "item.edit.bannerDismiss"
+    }
+
+    /// FRM1-5: identifiers shared by both item forms (named in spec 04 section 10).
+    enum ItemForm {
+        /// The three-way High, Medium, Low control; its segments are buttons labelled with the words.
+        static let prioritySegmented = "item.priority.segmented"
+        /// The line under it; its label is the word with the number ("Medium (4)").
+        static let priorityValue = "item.priority.value"
+        /// The image status row (a live region; label is title and detail).
+        static let imageStatus = "item.imageStatus"
+        /// The disclosure "Use a different image link" / "Hide image link".
+        static let imageLinkToggle = "item.imageLinkToggle"
+        /// The "I already bought this" switch (Add only) and the summary line under the card.
+        static let purchaseToggle = "item.purchaseToggle"
+        static let purchaseSummary = "item.purchaseSummary"
+        /// The Edit action "Find a picture" (FRM1-5; appears for an item with a link and no picture).
+        static let findPicture = "item.findPicture"
+    }
+
     enum ListDetail {
         /// NEW (UT2): a marker on the root container of the list detail screen (the ScrollView in
         /// ListDetailView.detailContent), present once the detail has loaded.
