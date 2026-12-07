@@ -26,6 +26,8 @@ struct InlineErrorBanner: View {
     /// Optional identifier hooks for UI tests: the message element and the Retry button.
     var messageIdentifier: String?
     var retryIdentifier: String?
+    /// FRM1-4: the identifier of the Dismiss button.
+    var dismissIdentifier: String?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -38,7 +40,8 @@ struct InlineErrorBanner: View {
         onRetry: (() -> Void)? = nil,
         onOpenExistingList: (() -> Void)? = nil,
         messageIdentifier: String? = nil,
-        retryIdentifier: String? = nil
+        retryIdentifier: String? = nil,
+        dismissIdentifier: String? = nil
     ) {
         self.state = state
         self.onTryAgain = onTryAgain
@@ -49,6 +52,7 @@ struct InlineErrorBanner: View {
         self.onOpenExistingList = onOpenExistingList
         self.messageIdentifier = messageIdentifier
         self.retryIdentifier = retryIdentifier
+        self.dismissIdentifier = dismissIdentifier
     }
 
     var body: some View {
@@ -118,7 +122,15 @@ struct InlineErrorBanner: View {
                 Text(action.title)
             }
             .buttonStyle(BannerButtonStyle())
-            .optionalAccessibilityIdentifier(action == .retry ? retryIdentifier : nil)
+            .optionalAccessibilityIdentifier(identifier(for: action))
+        }
+    }
+
+    private func identifier(for action: InlineErrorBannerAction) -> String? {
+        switch action {
+        case .retry: retryIdentifier
+        case .dismiss: dismissIdentifier
+        default: nil
         }
     }
 

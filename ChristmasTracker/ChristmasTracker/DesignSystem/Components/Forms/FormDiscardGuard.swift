@@ -30,7 +30,8 @@ private struct FormDiscardGuardModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .interactiveDismissDisabled(FormDiscardRule.blocksInteractiveDismiss(isDirty: isDirty, isSaving: isSaving))
-            .confirmationDialog(FormDiscardRule.title, isPresented: $isAsking, titleVisibility: .visible) {
+            // An alert: a confirmationDialog is a popover without the Keep editing button on this OS (FRM1-4).
+            .alert(FormDiscardRule.title, isPresented: $isAsking) {
                 Button(FormDiscardRule.discardTitle, role: .destructive, action: onDiscard)
                     .tint(Color.destructiveColor)
                     .accessibilityIdentifier("form.discard.confirm")

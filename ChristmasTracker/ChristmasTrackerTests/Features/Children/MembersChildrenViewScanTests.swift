@@ -368,8 +368,10 @@ struct MembersChildrenViewScanTests {
         #expect(!sheetText.contains("leaveConfirmation"), "the members sheet must not have a Leave confirmation")
 
         let edit = scope.file("EditListView.swift", in: scope.lists)
-        try requireText("CoOwnerSectionState(", in: edit, label: "EditListView")
-        try requireText("CoOwnerFormValidation.canSubmit", in: edit, label: "EditListView")
+        // FRM1-4: the co-owner rules moved into EditListCoOwnerCard (over CoOwnerSectionState) and EditListFormState
+        // (over CoOwnerFormValidation); the view builds both.
+        try requireText("EditListCoOwnerCard(", in: edit, label: "EditListView")
+        try requireText("EditListFormState(", in: edit, label: "EditListView")
 
         let create = scope.file("CreateListView.swift", in: scope.lists)
         try requireText("CreateListRecipientOptions(", in: create, label: "CreateListView")
@@ -382,7 +384,11 @@ struct MembersChildrenViewScanTests {
     private func editListCode() throws -> String {
         let scope = try makeSUT()
         let edit = try #require(scope.file("EditListView.swift", in: scope.lists), "EditListView.swift is missing")
-        return try code(edit)
+        // FRM1-4: the sections moved to EditListView+Sections.swift; every scan reads both files.
+        let sections = try #require(
+            scope.file("EditListView+Sections.swift", in: scope.lists), "EditListView+Sections.swift is missing"
+        )
+        return try code(sections) + "\n" + code(edit)
     }
 
     @Test("(h) EditListView drops the dead removesCoOwner state and calls the removeCoOwner operation")
@@ -400,8 +406,8 @@ struct MembersChildrenViewScanTests {
     @Test("(h) EditListView confirms with a confirmationDialog built from the pure view states")
     func editViewConfirmsWithDialog() throws {
         let text = try editListCode()
-        #expect(try !Self.matches(#"\.confirmationDialog\s*\("#, in: text).isEmpty,
-                "EditListView must present a confirmationDialog before removing")
+        #expect(try !Self.matches(#"\.(?:confirmationDialog|alert)\s*\("#, in: text).isEmpty,
+                "EditListView must present a confirmation (FRM1-4: an alert, a dialog has no Cancel button on this OS) before removing")
         try requireText("CoOwnerRemoveConfirmation.title(", in: editListURL(), label: "EditListView")
         try requireText("CoOwnerRemoveConfirmation.message(", in: editListURL(), label: "EditListView")
         try requireText("CoOwnerRemoveConfirmation.confirmButtonTitle", in: editListURL(), label: "EditListView")
@@ -432,11 +438,14 @@ struct MembersChildrenViewScanTests {
     func editViewTokensAndNoLogging() throws {
         let scope = try makeSUT()
         let edit = try #require(scope.file("EditListView.swift", in: scope.lists), "EditListView.swift is missing")
-        let tokens = try offenders(ListViewScanTests.tokenPatterns, in: [edit], scope: scope)
+        let sections = try #require(
+            scope.file("EditListView+Sections.swift", in: scope.lists), "EditListView+Sections.swift is missing"
+        )
+        let tokens = try offenders(ListViewScanTests.tokenPatterns, in: [edit, sections], scope: scope)
         #expect(tokens.isEmpty, "Raw styling found:\n\(tokens.joined(separator: "\n"))")
-        let logging = try offenders(Self.loggingPatterns, in: [edit], scope: scope)
+        let logging = try offenders(Self.loggingPatterns, in: [edit, sections], scope: scope)
         #expect(logging.isEmpty, "Logging in EditListView:\n\(logging.joined(separator: "\n"))")
-        #expect(try Self.matches(Self.queuePattern, in: try code(edit)).isEmpty)
+        #expect(try Self.matches(Self.queuePattern, in: try code(edit) + code(sections)).isEmpty)
     }
 
     /// The lines of the Remove co-owner button: the 14 lines up to and including the line of its
@@ -457,7 +466,8 @@ struct MembersChildrenViewScanTests {
     @Test("(h) The Remove co-owner button has a 44-point target, a label, a hint and a plain identifier")
     func removeButtonAccessibility() throws {
         let window = try removeButtonWindow()
-        #expect(try !Self.matches(#"minHeight:\s*44\b"#, in: window).isEmpty, "Remove needs a 44-point target")
+        #expect(try !Self.matches(#"minHeight:\s*(?:44\b|AppSize\.minTarget\b)"#, in: window).isEmpty,
+                "Remove needs a 44-point target (FRM1-4: AppSize.minTarget is the token)")
         #expect(try !Self.matches(#"accessibilityLabel\(\s*"Remove co-owner"\s*\)"#, in: window).isEmpty,
                 "Remove needs the accessibility label \"Remove co-owner\"")
         #expect(try !Self.matches(#"accessibilityHint\("#, in: window).isEmpty, "Remove needs an accessibility hint")
@@ -502,15 +512,16 @@ struct MembersChildrenViewScanTests {
         let text = try editListCode()
         #expect(text.contains("InlineErrorBanner("), "EditListView shows its mutation error in an InlineErrorBanner")
         let lines = text.components(separatedBy: "\n")
-        let retryLine = try #require(lines.firstIndex { $0.contains("onTryAgain:") }, "EditListView has no onTryAgain")
+        // FRM1-4: the banner says Retry (spec 04 section 4.3), so the closure is `onRetry: retry` and `retry()` holds the routing.
+        #expect(text.contains("onRetry: retry"), "EditListView has no onRetry")
+        let retryLine = try #require(lines.firstIndex { $0.contains("func retry()") }, "EditListView has no retry()")
         let closure = lines[retryLine...min(retryLine + 8, lines.count - 1)].joined(separator: "\n")
         #expect(closure.contains("EditRetry.action(after"),
                 "onTryAgain must ask EditRetry.action(after:) which action failed")
         #expect(closure.contains("saveChanges()"), "onTryAgain must still be able to re-run saveChanges()")
         #expect(closure.contains("removeCoOwner()"), "onTryAgain must be able to re-run removeCoOwner()")
-        #expect(try Self.matches(#"onTryAgain:\s*\{\s*Task\s*\{\s*await\s+saveChanges\(\)\s*\}\s*\}"#, in: text).isEmpty,
-                "onTryAgain must not be hard-wired to saveChanges() alone")
-        #expect(try Self.matches(#"onRetry:"#, in: text).isEmpty, "the removed ListErrorBanner callback must be gone")
+        #expect(try Self.matches(#"onRetry:\s*\{\s*Task\s*\{\s*await\s+saveChanges\(\)\s*\}\s*\}"#, in: text).isEmpty,
+                "onRetry must not be hard-wired to saveChanges() alone")
     }
 
     @Test("(h) removeCoOwner() records .removeCoOwner as the failed action and saveChanges() records .save")

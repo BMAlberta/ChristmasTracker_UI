@@ -17,7 +17,6 @@ struct ListDetailFitSheetsScanTests {
 
     private let actions = "Features/Lists/Views/ListActionsSheet.swift"
     private let members = "Features/Lists/Views/ListMembersSheet.swift"
-    private let edit = "Features/Lists/Views/EditListView.swift"
     private let modifier = "DesignSystem/Components/FitContentSheet.swift"
 
     private func code(_ path: String) throws -> String {
@@ -25,9 +24,9 @@ struct ListDetailFitSheetsScanTests {
         return ItemSourceScan.codeOnly(try #require(tree.source(path), "missing \(path)"))
     }
 
-    @Test("The actions, members and edit sheets use the fit-content modifier")
+    @Test("The actions and members sheets use the fit-content modifier (FRM1-4: Edit list is a full-height form sheet, spec 04 D1)")
     func sheetsFitTheirContent() throws {
-        for path in [actions, members, edit] {
+        for path in [actions, members] {
             #expect(try code(path).contains(".appFitContentSheet("), "\(path) does not fit its content")
         }
     }

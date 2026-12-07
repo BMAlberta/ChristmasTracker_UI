@@ -110,6 +110,38 @@ enum UITestIdentifiers {
         static let openExistingTitle = "Open the existing list"
     }
 
+    /// FRM1-4 (spec 04 section 10): the Edit list form. Ids marked ASSUMED are not in the spec's list.
+    enum EditList {
+        static let nameField = "editList.nameField"
+        static let themeField = "editList.themeField"
+        static let coOwnerEmailField = "editList.coOwnerEmailField"
+        static let removeCoOwnerButton = "editList.removeCoOwnerButton"
+        static let saveButton = "editList.saveButton"
+        /// The close circle.
+        static let cancelButton = "editList.cancelButton"
+        static let visibilityPicker = "editList.visibilityPicker"
+        static let visibilityPrivate = "editList.visibility.private"
+        static let visibilityPublic = "editList.visibility.public"
+        static let coOwnerChange = "editList.coOwner.change"
+        static let coOwnerAdd = "editList.coOwner.add"
+        /// ASSUMED: the Cancel row under the opened email field.
+        static let coOwnerCancel = "editList.coOwner.cancel"
+        /// ASSUMED: the co-owner's own row (name, "Co-owner").
+        static let coOwnerRow = "editList.coOwner.row"
+        /// ASSUMED: the two read-only rows of the FIXED AFTER CREATION card.
+        static let fixedRecipient = "editList.fixed.recipient"
+        static let fixedYear = "editList.fixed.year"
+        /// ASSUMED: the stored Invite only or Friends only row, `editList.visibility.<inviteOnly|friendsOnly>`.
+        static let visibilityPrefix = "editList.visibility"
+        /// ASSUMED: banner message, Retry and Dismiss of a failed save or removal.
+        static let banner = "editList.banner"
+        static let bannerRetry = "editList.bannerRetry"
+        static let bannerDismiss = "editList.bannerDismiss"
+        /// FRM1-1 shared discard prompt.
+        static let discardConfirm = "form.discard.confirm"
+        static let discardKeepEditing = "form.discard.keepEditing"
+    }
+
     enum ListDetail {
         /// NEW (UT2): a marker on the root container of the list detail screen (the ScrollView in
         /// ListDetailView.detailContent), present once the detail has loaded.

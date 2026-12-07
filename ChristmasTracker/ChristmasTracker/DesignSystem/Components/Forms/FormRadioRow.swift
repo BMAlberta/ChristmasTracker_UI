@@ -10,6 +10,16 @@
 
 import SwiftUI
 
+/// The spoken label of a radio row: "TITLE. SUBTITLE", without a second period when the title already ends in one
+/// ("Tommy D." reads "Tommy D. Your child", FRM1-4).
+nonisolated enum FormRadioRowLabel {
+    static func make(title: String, subtitle: String?) -> String {
+        guard let subtitle else { return title }
+        let separator = title.hasSuffix(".") ? " " : ". "
+        return title + separator + subtitle
+    }
+}
+
 struct FormRadioRow<Leading: View>: View {
     let title: String
     var subtitle: String?
@@ -41,7 +51,7 @@ struct FormRadioRow<Leading: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(subtitle.map { "\(title). \($0)" } ?? title)
+        .accessibilityLabel(FormRadioRowLabel.make(title: title, subtitle: subtitle))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
