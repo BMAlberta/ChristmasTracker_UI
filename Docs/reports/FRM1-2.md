@@ -39,5 +39,6 @@ Unit tests had no failures (no failure marks in /tmp/ct-test.log).
 - Coordinator-requested: `ChristmasTrackerTests/DesignSystem/FormChromeScanTests.swift` line 44 now builds the banned patterns from parts (`"import " + "Combine"`, `"Dispatch" + "Queue"`) instead of literals.
 
 ## Not done or partial
-- verify.sh still reports FAILED after the scan fix. Its grep runs `git diff main...HEAD`, which sees only committed changes. The literal lives in the committed FRM1-1 commit (0855f94), and my fix is uncommitted (no commits allowed), so the grep still prints the old line. It should go green once the fix is committed (the net diff against the merge-base then has no literal). Unit tests, build and all other steps passed.
+- UPDATE (FRM1-6): after commit 37f12d8 (the story commit, which contains the scan fix) `scripts/verify.sh` ended `=== verify: OK ===` (see FRM1-3 to FRM1-5, each OK). The FAILED below was the state before the commit and is no longer true.
+- (As written at the time) verify.sh still reports FAILED after the scan fix. Its grep runs `git diff main...HEAD`, which sees only committed changes. The literal lives in the committed FRM1-1 commit (0855f94), and my fix is uncommitted (no commits allowed), so the grep still prints the old line. It should go green once the fix is committed (the net diff against the merge-base then has no literal). Unit tests, build and all other steps passed.
 - UI consumption of existingListId is left to the Create list story.
