@@ -45,7 +45,7 @@ nonisolated enum ListError: Error, LocalizedError, Equatable, Sendable {
     case forbidden
     case notFound
     case recipientNotFound
-    case duplicateRecipientYear
+    case duplicateRecipientYear(existingListId: String?)
     case archivedReadOnly
     case validation(message: String)
     case rateLimited(retryAfter: TimeInterval)

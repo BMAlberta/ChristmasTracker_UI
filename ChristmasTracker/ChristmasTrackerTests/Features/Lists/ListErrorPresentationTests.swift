@@ -23,7 +23,7 @@ struct ListErrorPresentationTests {
         (.forbidden, false, false),
         (.notFound, false, true),
         (.recipientNotFound, false, false),
-        (.duplicateRecipientYear, false, false),
+        (.duplicateRecipientYear(existingListId: nil), false, false),
         (.archivedReadOnly, false, false),
         (.validation(message: "Name is too long."), false, false),
         (.rateLimited(retryAfter: 12), true, false),

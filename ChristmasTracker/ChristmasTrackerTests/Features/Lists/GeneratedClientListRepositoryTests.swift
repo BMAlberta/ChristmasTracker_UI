@@ -774,7 +774,40 @@ struct GeneratedClientListRepositoryTests {
         await sut.transport.enqueue(status: 409, json: ListWire.listAlreadyExists)
         let repo = sut.repo
 
-        await #expect(throws: ListError.duplicateRecipientYear) {
+        await #expect(throws: ListError.duplicateRecipientYear(existingListId: nil)) {
+            _ = try await repo.createList(sampleCreateInput())
+        }
+    }
+
+    @Test("createList 409 with details.existingListId carries the id")
+    func createList409CarriesExistingId() async throws {
+        let sut = try makeSUT()
+        await sut.transport.enqueue(status: 409, json: ListWire.listAlreadyExists(existingListId: "list-123"))
+        let repo = sut.repo
+
+        await #expect(throws: ListError.duplicateRecipientYear(existingListId: "list-123")) {
+            _ = try await repo.createList(sampleCreateInput())
+        }
+    }
+
+    @Test("createList 409 with details but no existingListId carries nil")
+    func createList409DetailsWithoutId() async throws {
+        let sut = try makeSUT()
+        await sut.transport.enqueue(status: 409, json: ListWire.listAlreadyExistsEmptyDetails)
+        let repo = sut.repo
+
+        await #expect(throws: ListError.duplicateRecipientYear(existingListId: nil)) {
+            _ = try await repo.createList(sampleCreateInput())
+        }
+    }
+
+    @Test("createList 409 with an unparseable body carries nil")
+    func createList409Unparseable() async throws {
+        let sut = try makeSUT()
+        await sut.transport.enqueue(status: 409, json: "not json at all")
+        let repo = sut.repo
+
+        await #expect(throws: ListError.duplicateRecipientYear(existingListId: nil)) {
             _ = try await repo.createList(sampleCreateInput())
         }
     }

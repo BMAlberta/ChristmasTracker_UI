@@ -170,7 +170,7 @@ struct ListServiceDeletedListGuardTests {
     /// left this list. It no longer drops the list or sets goneListId (see ListServiceArchivedReadOnlyTests).
     nonisolated static let goneErrors: [ListError] = [.notFound]
     nonisolated static let otherErrors: [ListError] = [
-        .forbidden, .recipientNotFound, .duplicateRecipientYear,
+        .forbidden, .recipientNotFound, .duplicateRecipientYear(existingListId: nil),
         .validation(message: "Name must be between 1 and 200 characters"),
         .rateLimited(retryAfter: 3), .unauthorized, .network, .invalidResponse, .server
     ]

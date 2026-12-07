@@ -24,7 +24,7 @@ struct ListErrorTests {
         .forbidden,
         .notFound,
         .recipientNotFound,
-        .duplicateRecipientYear,
+        .duplicateRecipientYear(existingListId: nil),
         .archivedReadOnly,
         .validation(message: serverText),
         .rateLimited(retryAfter: 30),
@@ -40,7 +40,7 @@ struct ListErrorTests {
 
     /// Cases whose message is fixed text with no server data.
     nonisolated static let fixedCases: [ListError] = [
-        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear, .archivedReadOnly,
+        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear(existingListId: nil), .archivedReadOnly,
         .unauthorized, .sessionEnded, .network, .invalidResponse, .server,
         .memberEmailNotFound, .alreadyMember, .membershipNotFound
     ]
@@ -83,10 +83,20 @@ struct ListErrorTests {
         }
     }
 
+    @Test("duplicateRecipientYear never shows the existing list id in any text")
+    func duplicateYearHidesExistingId() {
+        let withId = ListError.duplicateRecipientYear(existingListId: "list-123-secret")
+        let without = ListError.duplicateRecipientYear(existingListId: nil)
+        #expect(withId.userMessage == without.userMessage)
+        #expect(!withId.userMessage.contains("list-123-secret"))
+        #expect(!(withId.errorDescription ?? "").contains("list-123-secret"))
+        #expect(!withId.localizedDescription.contains("list-123-secret"))
+    }
+
     @Test("the fixed cases have distinct messages so the user can tell them apart")
     func fixedMessagesAreDistinct() {
         let distinct: [ListError] = [
-            .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear,
+            .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear(existingListId: nil),
             .archivedReadOnly, .network, .invalidResponse, .server,
             .memberEmailNotFound, .alreadyMember, .membershipNotFound
         ]

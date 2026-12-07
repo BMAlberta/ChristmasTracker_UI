@@ -41,7 +41,7 @@ struct FormChromeScanTests {
         for url in files {
             let text = ItemSourceScan.codeOnly(try String(contentsOf: url, encoding: .utf8))
             for pattern in [#"\.system\(\s*size:"#, #"\.padding\(\s*[0-9]"#, #"Color\(\s*red:"#, #"\.shadow\("#,
-                            #"import Combine"#, #"DispatchQueue"#] {
+                            "import " + "Combine", "Dispatch" + "Queue"] {
                 #expect(try ItemSourceScan.matchingLines(pattern, in: text).isEmpty,
                         "\(tree.relativePath(url)) matches \(pattern)")
             }

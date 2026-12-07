@@ -98,6 +98,14 @@ nonisolated enum ListWire {
     /// Same shape as `recipientNotFound`, different code (a plain not-found that must stay `.notFound`).
     static let personNotFound = errorJSON(code: 4011, errorCode: "PERSON_NOT_FOUND", message: "Recipient not found")
     static let listAlreadyExists = errorJSON(code: 5002, errorCode: "LIST_ALREADY_EXISTS", message: "List already exists")
+    /// FRM-3: the 409 carries the id of the list that already exists (`error.details.existingListId`).
+    static func listAlreadyExists(existingListId: String) -> String {
+        errorJSON(code: 5002, errorCode: "LIST_ALREADY_EXISTS", message: "List already exists",
+                  details: "{ \"existingListId\": \"\(existingListId)\" }")
+    }
+    /// 409 whose `details` object is present but has no `existingListId`.
+    static let listAlreadyExistsEmptyDetails = errorJSON(
+        code: 5002, errorCode: "LIST_ALREADY_EXISTS", message: "List already exists", details: "{ \"other\": \"x\" }")
     static let archivedList = errorJSON(code: 6402, errorCode: "CANNOT_EDIT_ARCHIVED_LIST", message: "Cannot edit an archived list")
     static let internalError = errorJSON(code: 9000, errorCode: "INTERNAL_ERROR", message: "Unexpected server error")
     static let rateLimit = errorJSON(code: 8001, errorCode: "RATE_LIMIT_EXCEEDED", message: "Too many requests. Please try again later")

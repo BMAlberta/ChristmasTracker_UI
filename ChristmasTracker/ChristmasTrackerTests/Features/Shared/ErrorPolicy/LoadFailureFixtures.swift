@@ -96,7 +96,7 @@ enum LoadFailureFixtures {
     // MARK: - Every case of each enum (representative associated values)
 
     static let allListErrors: [ListError] = [
-        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear, .archivedReadOnly,
+        .forbidden, .notFound, .recipientNotFound, .duplicateRecipientYear(existingListId: nil), .archivedReadOnly,
         .validation(message: "fake validation"), .rateLimited(retryAfter: 30), .unauthorized,
         .sessionEnded, .network, .invalidResponse, .server, .memberEmailNotFound, .alreadyMember,
         .membershipNotFound
